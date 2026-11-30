@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Heart, ShieldCheck, Truck, Gift, Instagram, PhoneCall, Facebook } from 'lucide-react';
+import { Heart, ShieldCheck, Truck, Gift, Instagram, PhoneCall } from 'lucide-react';
 
 export const Footer = () => {
   return (
@@ -47,8 +47,12 @@ export const Footer = () => {
           {/* Brand Info */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-full btn-luminous flex items-center justify-center text-white">
-                <Sparkles className="w-5 h-5" />
+              <div className="medallion-ring w-10 h-10 p-1 shrink-0">
+                <img
+                  src="/logo.png"
+                  alt="DD Mystery Box Logo"
+                  className="w-full h-full rounded-full object-cover"
+                />
               </div>
               <span className="font-display text-xl font-extrabold text-white tracking-[-0.02em]">
                 DD MYSTERY BOX
