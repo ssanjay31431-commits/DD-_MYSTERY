@@ -152,22 +152,28 @@ export const Home = () => {
   // Marvel Edition is the hero ad, so fetch it directly instead of hoping it is among the first products.
   const [marvelProduct, setMarvelProduct] = useState(null);
   const [marvelLoading, setMarvelLoading] = useState(true);
+  const [marvelError, setMarvelError] = useState(false);
+  const [marvelReloadKey, setMarvelReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    setMarvelLoading(true);
+    setMarvelError(false);
     API.get('/products', { params: { search: 'marvel', limit: 5 }, signal: controller.signal })
       .then(({ data }) => {
         const list = Array.isArray(data?.products) ? data.products : Array.isArray(data) ? data : [];
         setMarvelProduct(list.find((p) => /marvel/i.test(p.name || '')) || null);
       })
       .catch((err) => {
-        if (!controller.signal.aborted) console.error('Marvel product request failed:', err);
+        if (controller.signal.aborted) return;
+        console.error('Marvel product request failed:', err);
+        setMarvelError(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setMarvelLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [marvelReloadKey]);
 
   const marvelSavings = marvelProduct?.originalPrice > marvelProduct?.price
     ? Math.round((1 - marvelProduct.price / marvelProduct.originalPrice) * 100)
@@ -336,6 +342,22 @@ export const Home = () => {
                 />
               ) : marvelProduct ? (
                 <MarvelCard product={marvelProduct} savings={marvelSavings} />
+              ) : marvelError ? (
+                <div
+                  className="glass-3 rounded-[28px] mt-14 sm:mt-10 p-8 text-center space-y-4"
+                  style={{ '--accent-rgb': CRIMSON }}
+                  role="alert"
+                >
+                  <p className="font-display text-2xl font-bold text-white">Marvel Edition</p>
+                  <p className="text-sm text-white/65">We couldn't load this drop right now. Check your connection and try again.</p>
+                  <button
+                    type="button"
+                    onClick={() => setMarvelReloadKey((key) => key + 1)}
+                    className="btn btn-glass h-11 px-6 text-xs uppercase tracking-wider"
+                  >
+                    Retry
+                  </button>
+                </div>
               ) : null}
             </div>
             )}
