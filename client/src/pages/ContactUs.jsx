@@ -98,7 +98,7 @@ export const ContactUs = () => {
             <label className="block text-xs text-slate-300 mb-1">Message / Inquiry</label>
             <textarea required rows="4" value={message} onChange={(e) => setMessage(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs" />
           </div>
-          <button type="submit" className="w-full py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold text-xs uppercase flex items-center justify-center gap-2">
+          <button type="submit" className="w-full py-3 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-bold text-xs uppercase flex items-center justify-center gap-2">
             <Send className="w-4 h-4" /> Send Message
           </button>
         </form>

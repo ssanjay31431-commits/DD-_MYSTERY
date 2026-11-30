@@ -1,12 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Gift, Star, ArrowRight, ChevronRight } from 'lucide-react';
+import { Sparkles, Gift, Star, ArrowRight, Ticket, Truck, ShieldCheck, RotateCw } from 'lucide-react';
 import API from '../services/api';
 import { ProductCard } from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/common/SkeletonLoader';
-import { useMagnetic, useTilt } from '../hooks/useGlassFx';
-
-const CRIMSON = '225, 29, 72';
+import { OptimizedImage } from '../components/common/OptimizedImage';
 
 const occasions = [
   '🎂 Birthday',
@@ -22,105 +20,101 @@ const occasions = [
 ];
 
 const steps = [
-  { title: 'Select & Customize Box', body: 'Pick your favorite mystery box tier or customize birthday details in seconds.', accent: '124, 92, 255' },
-  { title: 'Instant Full Online Payment', body: 'Complete 100% full online payment for your item safely at checkout.', accent: '61, 217, 255' },
-  { title: 'Express Dispatch & Delivery', body: 'Your surprise gift box is packed and delivered directly to your doorstep!', accent: '255, 79, 163' }
+  { title: 'Select & Customize Box', body: 'Pick your favorite mystery box tier or customize birthday details in seconds.' },
+  { title: 'Instant Full Online Payment', body: 'Complete 100% full online payment for your item safely at checkout.' },
+  { title: 'Express Dispatch & Delivery', body: 'Your surprise gift box is packed and delivered directly to your doorstep!' }
 ];
 
-const MarvelCard = ({ product, savings }) => {
-  const cardRef = useRef(null);
-  useTilt(cardRef, { max: 8 });
+const SectionHeader = ({ eyebrow, title, action }) => (
+  <div data-reveal className="flex items-end justify-between gap-6 mb-8">
+    <div>
+      <p className="eyebrow mb-2">{eyebrow}</p>
+      <h2 className="text-2xl sm:text-3xl font-bold">{title}</h2>
+    </div>
+    {action}
+  </div>
+);
+
+const FeaturedSkeleton = () => (
+  <div className="surface rounded-3xl overflow-hidden grid sm:grid-cols-2" aria-label="Loading Marvel Edition">
+    <div className="skeleton aspect-square sm:aspect-auto sm:min-h-[420px]" />
+    <div className="p-6 lg:p-8 space-y-4">
+      <div className="skeleton h-5 w-28 rounded-md" />
+      <div className="skeleton h-9 w-3/4 rounded-lg" />
+      <div className="skeleton h-4 w-1/3 rounded-md" />
+      <div className="space-y-3 pt-2">
+        <div className="skeleton h-4 w-full rounded-md" />
+        <div className="skeleton h-4 w-5/6 rounded-md" />
+        <div className="skeleton h-4 w-2/3 rounded-md" />
+      </div>
+      <div className="skeleton h-12 w-full rounded-xl mt-6" />
+    </div>
+  </div>
+);
+
+/* Hero product showcase, built from the live Marvel Edition product */
+const FeaturedProduct = ({ product, savings }) => {
+  const productUrl = `/product/${product._id}`;
 
   return (
-    <Link
-      ref={cardRef}
-      to={`/product/${product._id}`}
-      style={{ '--accent-rgb': CRIMSON }}
-      className="group tilt glass-3 block rounded-[28px] p-5 pt-6 sm:p-7 mt-14 sm:mt-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300"
-      aria-label={`${product.name}: view details and order for ₹${product.price}`}
-    >
-      <span className="halftone" aria-hidden="true" />
-      <span className="tilt-glare" aria-hidden="true" />
+    <article className="surface rounded-3xl overflow-hidden grid sm:grid-cols-2 shadow-[var(--shadow-lg)]">
+      <Link to={productUrl} className="group product-media block aspect-square sm:aspect-auto sm:h-full" aria-label={`View ${product.name}`}>
+        <OptimizedImage
+          src={product.image}
+          alt={product.name}
+          loading="eager"
+          fetchpriority="high"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
+          className="w-full h-full object-cover"
+        />
+      </Link>
 
-      <div className="relative grid grid-cols-1 sm:grid-cols-[1fr_auto] items-start gap-4">
-        {/* Product image floats out past the card's top edge */}
-        <div className="sm:order-2 relative mx-auto -mt-20 sm:-mt-20 sm:-mr-10 lg:-mr-12 w-44 sm:w-48 lg:w-52 aspect-square">
-          <div className="absolute inset-x-4 bottom-0 h-1/3 rounded-full bg-[rgba(225,29,72,0.55)] blur-2xl" aria-hidden="true" />
-          <img
-            src={`${product.image}${product.image?.includes('?') ? '&' : '?'}width=640`}
-            alt={product.name}
-            width="416"
-            height="416"
-            className="marvel-image relative h-full w-full rounded-[22px] object-cover ring-1 ring-white/20"
-            onError={(e) => { e.currentTarget.src = product.image; }}
-          />
+      <div className="p-6 lg:p-7 flex flex-col">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="badge badge-new uppercase">New Drop</span>
+          {savings > 0 && <span className="badge badge-sale">Save {savings}%</span>}
         </div>
 
-        <div className="sm:order-1 text-left">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="pill pill-live px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em]">
-              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-white opacity-75 animate-ping" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
-              </span>
-              New Drop
-            </span>
-            {savings > 0 && (
-              <span className="pill pill-gold px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-                Save {savings}%
-              </span>
-            )}
-          </div>
-
-          <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.3em] text-rose-200/80">Limited Edition</p>
-          <h2 className="marvel-title font-display text-4xl sm:text-5xl font-extrabold leading-none tracking-[-0.02em]">
-            MARVEL
-            <span className="block text-2xl sm:text-3xl tracking-[0.25em]">EDITION</span>
-          </h2>
-          <div className="mt-3 flex items-center gap-1 text-[#FFB84D] text-xs font-semibold">
-            <Star className="h-3.5 w-3.5 fill-[#FFB84D]" /> {product.rating || 4.9}
-            <span className="text-white/45 font-normal">({product.numReviews || 0} reviews)</span>
-          </div>
+        <p className="eyebrow mt-5">Limited Edition</p>
+        <h2 className="mt-1 text-3xl font-bold leading-tight">Marvel Edition</h2>
+        <div className="mt-2 flex items-center gap-1.5 text-sm text-white/70">
+          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+          {product.rating || 4.9}
+          <span className="text-white/40">({product.numReviews || 0} reviews)</span>
         </div>
-      </div>
 
-      {/* Perks */}
-      <ul className="relative mt-5 space-y-2 text-left">
-        <li className="glass-1 edge-gold flex items-center gap-3 rounded-[18px] px-3 py-2.5">
-          <span className="glass-icon w-10 h-10 text-lg" aria-hidden="true">🎟️</span>
-          <span className="text-sm font-bold text-[#FFE2A8]">2 FREE Avengers: Doomsday movie tickets</span>
-        </li>
-        <li className="glass-1 flex items-center gap-3 rounded-[18px] px-3 py-2.5">
-          <span className="glass-icon w-10 h-10 text-lg" aria-hidden="true">🦸</span>
-          <span className="text-sm font-medium text-white/85">₹500+ worth of Marvel goodies inside</span>
-        </li>
-        <li className="glass-1 flex items-center gap-3 rounded-[18px] px-3 py-2.5">
-          <span className="glass-icon w-10 h-10 text-lg" aria-hidden="true">🚚</span>
-          <span className="text-sm font-medium text-white/85">
-            {product.deliveryCharge === 0 ? 'Free delivery' : 'Fast delivery'} to your doorstep
-          </span>
-        </li>
-      </ul>
+        <ul className="mt-5 space-y-3 text-sm">
+          <li className="flex items-start gap-3 text-white">
+            <Ticket className="w-[18px] h-[18px] mt-px shrink-0 text-amber-400" strokeWidth={1.75} />
+            <span className="font-medium">2 FREE Avengers: Doomsday movie tickets</span>
+          </li>
+          <li className="flex items-start gap-3 text-white/70">
+            <Gift className="w-[18px] h-[18px] mt-px shrink-0 text-white/50" strokeWidth={1.75} />
+            <span>₹500+ worth of Marvel goodies inside</span>
+          </li>
+          <li className="flex items-start gap-3 text-white/70">
+            <Truck className="w-[18px] h-[18px] mt-px shrink-0 text-white/50" strokeWidth={1.75} />
+            <span>{product.deliveryCharge === 0 ? 'Free delivery' : 'Fast delivery'} to your doorstep</span>
+          </li>
+        </ul>
 
-      {/* Price + CTA */}
-      <div className="relative mt-5 flex flex-col sm:flex-row items-center justify-between gap-4 pt-5">
-        <div className="glass-divider absolute inset-x-0 top-0 opacity-60" aria-hidden="true" />
-        <div className="text-center sm:text-left">
-          <div className="flex items-baseline gap-2.5">
-            <span className="text-gold font-display text-5xl font-extrabold tracking-[-0.03em]">₹{product.price}</span>
+        <div className="mt-auto pt-6">
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-white tracking-[-0.03em]">₹{product.price}</span>
             {product.originalPrice > product.price && (
-              <span className="text-base font-medium text-white/35 line-through">₹{product.originalPrice}</span>
+              <span className="text-base text-white/40 line-through">₹{product.originalPrice}</span>
             )}
           </div>
           {product.stock > 0 && product.stock <= 50 && (
-            <p className="mt-0.5 text-[11px] font-semibold text-rose-300">Only {product.stock} left!</p>
+            <p className="mt-1 text-xs font-medium text-rose-300">Only {product.stock} left!</p>
           )}
+          <Link to={productUrl} className="group btn btn-light w-full h-12 mt-4">
+            Grab It Now
+            <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </Link>
         </div>
-        <span className="btn btn-gold w-full sm:w-auto px-7 py-3.5 text-sm font-extrabold uppercase tracking-wide">
-          Grab It Now <ArrowRight className="h-4 w-4 transition-transform duration-500 ease-out-expo group-hover:translate-x-1.5" />
-        </span>
       </div>
-    </Link>
+    </article>
   );
 };
 
@@ -186,113 +180,72 @@ export const Home = () => {
   const diwaliCampaignActive =
     Date.now() >= Date.parse('2026-10-29T00:00:00+05:30') &&
     Date.now() < Date.parse('2026-11-09T00:00:00+05:30');
-  const exploreRef = useRef(null);
-  useMagnetic(exploreRef);
-
   return (
-    <div className="space-y-24 pb-16">
+    <div className="pb-4">
 
-      {/* Hero Section */}
-      <section className="relative w-full max-w-full pt-8 pb-12 lg:pt-16 lg:pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-14 items-center">
+      {/* Hero */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14 lg:pt-14 lg:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
 
-            {/* Left Content */}
-            <div className="text-center lg:text-left space-y-7">
-
-              {/* Logo medallion + badge */}
-              <div data-reveal className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-5">
-                <div className="medallion shrink-0 group">
-                  <div className="medallion-ring w-24 h-24 sm:w-28 sm:h-28 p-2">
-                    <img
-                      src="/logo.png"
-                      alt="DD Mystery Box Official Logo"
-                      width="112"
-                      height="112"
-                      className="w-full h-full object-contain rounded-full transition-transform duration-700 ease-out-expo group-hover:scale-105"
-                      onError={(e) => {
-                        e.target.style.display = 'none';
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="pill pill-aurora px-4 py-1.5 text-white/90 text-xs font-semibold tracking-wide max-w-full">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#3DD9FF]" aria-hidden="true" />
-                  <span className="truncate">The Surprise Box for Every Moment</span>
-                </div>
-              </div>
-
-              {/* Main Hero Heading */}
-              <h1 data-reveal style={{ '--reveal-delay': '80ms' }} className="font-display font-extrabold text-white leading-[0.95] tracking-[-0.03em] text-[2.25rem] sm:text-6xl lg:text-[4rem] xl:text-[4.5rem]">
-                <span className="text-shimmer">DD MYSTERY BOX</span>
-                <span className="block mt-5 font-accent italic font-normal tracking-normal leading-[1.1] text-aurora text-[1.75rem] sm:text-4xl lg:text-[2.6rem]">
-                  "Not Just a Gift.
-                  <br className="hidden sm:inline" /> A Mystery Waiting to Be Yours!"
-                </span>
-              </h1>
-
-              {/* Description */}
-              <p data-reveal style={{ '--reveal-delay': '160ms' }} className="text-white/70 text-sm sm:text-base lg:text-lg max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                From birthdays and anniversaries to friendship, celebrations, nostalgia, thank-you moments, or simply 'just because' — choose a mystery box made to turn ordinary moments into unforgettable surprises.
-              </p>
-
-              {/* Highlight Callout */}
-              <div data-reveal style={{ '--reveal-delay': '200ms' }} className="flex items-center justify-center lg:justify-start gap-2 text-sm font-semibold text-white/85 select-none">
-                <span className="text-lg shrink-0" aria-hidden="true">🎁</span>
-                <span>One Box. Endless Reasons to Surprise.</span>
-              </div>
-
-              {/* Action Buttons */}
-              <div data-reveal style={{ '--reveal-delay': '260ms' }} className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
-                <Link
-                  ref={exploreRef}
-                  to="/shop"
-                  className="btn btn-luminous magnetic w-full sm:w-auto h-[52px] px-8 text-sm tracking-wide"
-                >
-                  <Gift className="w-4 h-4" /> <span>Explore Mystery Boxes</span>
-                </Link>
-
-                <Link
-                  to={nostalgiaBox ? `/customize/${nostalgiaBox._id}` : '/shop'}
-                  className="btn btn-glass glass-sheen w-full sm:w-auto h-[52px] px-8 text-sm"
-                >
-                  <Sparkles className="w-4 h-4 text-[#3DD9FF]" /> <span>Customize Surprise</span>
-                </Link>
-              </div>
-
-              {/* Occasion Tags List */}
-              <div data-reveal style={{ '--reveal-delay': '320ms' }}>
-                <p className="eyebrow mb-3">Surprise Someone For:</p>
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-                  {occasions.map((occasion) => (
-                    <span key={occasion} className="chip px-3 py-1.5 text-white/80 hover:text-white text-xs font-medium">
-                      {occasion}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Trust Badges */}
-              <div data-reveal style={{ '--reveal-delay': '380ms' }} className="glass-2 p-5 rounded-[18px] grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-lg mx-auto lg:mx-0">
-                <div className="text-center lg:text-left">
-                  <span className="block text-2xl font-extrabold text-aurora font-display tracking-[-0.02em]">10,000+</span>
-                  <span className="text-xs text-white/55">Happy Surprises</span>
-                </div>
-                <div className="text-center lg:text-left">
-                  <span className="block text-2xl font-extrabold text-gold font-display tracking-[-0.02em]">4.9 ★</span>
-                  <span className="text-xs text-white/55">Customer Rating</span>
-                </div>
-                <div className="text-center lg:text-left">
-                  <span className="block text-2xl font-extrabold text-white font-display tracking-[-0.02em]">Full Payment</span>
-                  <span className="text-xs text-white/55">100% Safe & Instant</span>
-                </div>
-              </div>
+          <div className="lg:col-span-6 text-center lg:text-left">
+            <div data-reveal className="inline-flex items-center gap-2.5">
+              <img
+                src="/logo-96.webp"
+                alt="DD Mystery Box Official Logo"
+                width="32"
+                height="32"
+                className="hidden sm:block w-8 h-8 rounded-full object-cover ring-1 ring-white/10"
+                onError={(e) => { e.currentTarget.src = '/logo-96.png'; }}
+              />
+              <span className="eyebrow text-white/60">DD MYSTERY BOX · The Surprise Box for Every Moment</span>
             </div>
 
-            {/* Right: featured product */}
+            <h1 data-reveal style={{ '--reveal-delay': '60ms' }} className="mt-6 text-[2.5rem] sm:text-6xl lg:text-[3.6rem] xl:text-[4rem] font-bold leading-[1.03] tracking-[-0.04em]">
+              Not Just a Gift.
+              <span className="block text-white/55">A Mystery Waiting to Be Yours!</span>
+            </h1>
+
+            <p data-reveal style={{ '--reveal-delay': '120ms' }} className="mt-6 text-base lg:text-lg text-white/60 leading-relaxed max-w-xl mx-auto lg:mx-0">
+              From birthdays and anniversaries to friendship, celebrations, nostalgia, thank-you moments, or simply 'just because' — choose a mystery box made to turn ordinary moments into unforgettable surprises.
+            </p>
+
+            <div data-reveal style={{ '--reveal-delay': '180ms' }} className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
+              <Link to="/shop" className="group btn btn-primary h-12 px-7 text-[15px]">
+                Shop Now
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+              </Link>
+              <Link
+                to={nostalgiaBox ? `/customize/${nostalgiaBox._id}` : '/shop'}
+                className="btn btn-secondary h-12 px-7 text-[15px]"
+              >
+                <Sparkles className="w-4 h-4" strokeWidth={1.75} /> Customize Surprise
+              </Link>
+            </div>
+
+            {/* Trust */}
+            <dl data-reveal style={{ '--reveal-delay': '240ms' }} className="mt-10 grid grid-cols-3 max-w-lg mx-auto lg:mx-0 divide-x divide-white/[0.08] border-y border-white/[0.08] py-4">
+              <div className="px-2 sm:px-4 first:pl-0">
+                <dt className="sr-only">Happy Surprises</dt>
+                <dd className="text-base sm:text-xl font-bold text-white tracking-[-0.02em] whitespace-nowrap">10,000+</dd>
+                <dd className="text-xs text-white/45 mt-0.5">Happy Surprises</dd>
+              </div>
+              <div className="px-2 sm:px-4">
+                <dt className="sr-only">Customer Rating</dt>
+                <dd className="text-base sm:text-xl font-bold text-white tracking-[-0.02em] whitespace-nowrap">4.9 ★</dd>
+                <dd className="text-xs text-white/45 mt-0.5">Customer Rating</dd>
+              </div>
+              <div className="px-2 sm:px-4">
+                <dt className="sr-only">Full Payment</dt>
+                <dd className="text-base sm:text-xl font-bold text-white tracking-[-0.02em] whitespace-nowrap">Full Payment</dd>
+                <dd className="text-xs text-white/45 mt-0.5">100% Safe & Instant</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Product showcase */}
+          <div data-reveal style={{ '--reveal-delay': '120ms' }} className="lg:col-span-6">
             {diwaliCampaignActive ? (
-              <div style={{ '--accent-rgb': '255, 160, 60' }} className="diwali-ad glass-3 min-h-[390px] rounded-[28px] p-6 sm:p-8 flex flex-col items-center justify-between overflow-hidden">
+              <div className="diwali-ad surface min-h-[390px] rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between overflow-hidden">
                 <div className="absolute -top-20 -right-16 h-56 w-56 rounded-full bg-amber-400/20 blur-3xl" />
                 <div className="absolute -bottom-20 -left-16 h-56 w-56 rounded-full bg-rose-500/20 blur-3xl" />
                 <div className="relative z-10 w-full text-center">
@@ -326,128 +279,121 @@ export const Home = () => {
                   </p>
                   <Link
                     to={diwaliProduct ? `/product/${diwaliProduct._id}` : '/shop'}
-                    className="btn btn-gold w-full px-6 py-3.5 text-sm font-bold tracking-wide"
+                    className="btn btn-light w-full px-6 py-3.5 text-sm font-bold tracking-wide"
                   >
                     <Gift className="h-4 w-4" /> Open Your Surprise · Order Now <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
               </div>
-            ) : (
-            <div data-reveal style={{ '--reveal-delay': '200ms' }} className="lg:self-start lg:pt-6">
-              {marvelLoading ? (
-                <div
-                  className="glass-3 rounded-[28px] h-[460px] mt-14 sm:mt-10 animate-pulse"
-                  style={{ '--accent-rgb': CRIMSON }}
-                  aria-label="Loading Marvel Edition"
-                />
-              ) : marvelProduct ? (
-                <MarvelCard product={marvelProduct} savings={marvelSavings} />
-              ) : marvelError ? (
-                <div
-                  className="glass-3 rounded-[28px] mt-14 sm:mt-10 p-8 text-center space-y-4"
-                  style={{ '--accent-rgb': CRIMSON }}
-                  role="alert"
+            ) : marvelLoading ? (
+              <FeaturedSkeleton />
+            ) : marvelProduct ? (
+              <FeaturedProduct product={marvelProduct} savings={marvelSavings} />
+            ) : marvelError ? (
+              <div className="surface rounded-3xl p-10 text-center" role="alert">
+                <p className="text-xl font-semibold text-white">Marvel Edition</p>
+                <p className="mt-2 text-sm text-white/55">We couldn't load this drop right now. Check your connection and try again.</p>
+                <button
+                  type="button"
+                  onClick={() => setMarvelReloadKey((key) => key + 1)}
+                  className="btn btn-secondary h-10 px-5 mt-5"
                 >
-                  <p className="font-display text-2xl font-bold text-white">Marvel Edition</p>
-                  <p className="text-sm text-white/65">We couldn't load this drop right now. Check your connection and try again.</p>
-                  <button
-                    type="button"
-                    onClick={() => setMarvelReloadKey((key) => key + 1)}
-                    className="btn btn-glass h-11 px-6 text-xs uppercase tracking-wider"
-                  >
-                    Retry
-                  </button>
-                </div>
-              ) : null}
-            </div>
-            )}
-
+                  <RotateCw className="w-4 h-4" strokeWidth={1.75} /> Retry
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
 
-      {/* Featured Mystery Boxes Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div data-reveal className="flex flex-col sm:flex-row items-center justify-between mb-12 gap-4 text-center sm:text-left">
-          <div>
-            <span className="eyebrow block mb-2">Featured Products</span>
-            <h2 className="text-3xl sm:text-4xl font-bold ice-text font-display">
-              Our Signature Mystery Boxes
-            </h2>
+      {/* Occasions */}
+      <section className="border-y border-white/[0.06] bg-white/[0.015]">
+        <div data-reveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-8">
+          <div className="shrink-0">
+            <p className="eyebrow">Surprise Someone For:</p>
+            <p className="mt-1 text-sm text-white/70">🎁 One Box. Endless Reasons to Surprise.</p>
           </div>
-          <Link to="/shop" className="btn btn-glass h-10 px-5 text-xs">
-            View All Boxes <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
+          <ul className="chip-row -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap" aria-label="Occasions">
+            {occasions.map((occasion) => (
+              <li key={occasion} className="chip pointer-events-none">{occasion}</li>
+            ))}
+          </ul>
         </div>
+      </section>
+
+      {/* Featured Mystery Boxes */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
+        <SectionHeader
+          eyebrow="Featured Products"
+          title="Our Signature Mystery Boxes"
+          action={
+            <Link to="/shop" className="group hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white transition-colors">
+              View All Boxes <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+            </Link>
+          }
+        />
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
             <CardSkeleton /><CardSkeleton /><CardSkeleton />
           </div>
         ) : productsError ? (
-          <div className="text-center text-sm text-rose-300" role="alert">
-            <p>{productsError}</p>
-            <button onClick={() => setReloadKey((key) => key + 1)} className="btn btn-glass mt-4 h-10 px-5 text-xs">Retry</button>
+          <div className="surface rounded-2xl p-8 text-center" role="alert">
+            <p className="text-sm text-white/70">{productsError}</p>
+            <button onClick={() => setReloadKey((key) => key + 1)} className="btn btn-secondary h-10 px-5 mt-4">
+              <RotateCw className="w-4 h-4" strokeWidth={1.75} /> Retry
+            </button>
           </div>
         ) : products.length > 0 ? (
-          <div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-7xl mx-auto">
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
               {products.map((product, idx) => (
-                <div key={product._id} data-reveal style={{ '--reveal-delay': `${idx * 110}ms` }} className="flex">
+                <div key={product._id} data-reveal style={{ '--reveal-delay': `${idx * 80}ms` }} className="flex">
                   <ProductCard product={product} />
                 </div>
               ))}
             </div>
-            <div data-reveal className="mt-12 text-center">
-              <Link
-                to="/shop"
-                className="btn btn-glass glass-sheen h-12 px-7 text-xs uppercase tracking-wider"
-              >
-                Browse Full Mystery Collection <ArrowRight className="w-4 h-4 text-[#3DD9FF]" />
+            <div data-reveal className="mt-10 text-center">
+              <Link to="/shop" className="btn btn-secondary h-12 px-7 w-full sm:w-auto">
+                Browse Full Mystery Collection <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-          </div>
+          </>
         ) : (
           <p className="text-center text-sm text-white/50">No products are currently available.</p>
         )}
       </section>
 
-      {/* How Ordering & Full Payment Works Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div data-reveal className="glass-2 p-6 sm:p-12 rounded-[28px]">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="eyebrow block mb-2">Secure &amp; Fast Process</span>
-            <h2 className="text-3xl sm:text-4xl font-bold ice-text font-display">
-              How Full Online Payment Works
-            </h2>
-            <p className="text-white/60 text-sm mt-3">
-              Simple 3-step checkout. Complete full online payment securely and get fast dispatch of your mystery surprise box!
-            </p>
-          </div>
+      {/* How it works */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
+        <div data-reveal className="max-w-2xl mb-8">
+          <p className="eyebrow mb-2">Secure &amp; Fast Process</p>
+          <h2 className="text-2xl sm:text-3xl font-bold">How Full Online Payment Works</h2>
+          <p className="mt-3 text-white/55">
+            Simple 3-step checkout. Complete full online payment securely and get fast dispatch of your mystery surprise box!
+          </p>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-center">
-            {steps.map((step, idx) => (
-              <div
-                key={step.title}
-                data-reveal
-                style={{ '--reveal-delay': `${idx * 110}ms` }}
-              >
-                <div
-                  className="glass-1 glass-lift glass-sheen h-full p-6 rounded-[18px]"
-                  style={{ '--accent-rgb': step.accent }}
-                >
-                  <span
-                    className="glass-icon w-11 h-11 rounded-full font-display font-bold text-sm text-white mb-4"
-                    style={{ boxShadow: `inset 0 1px 0 rgba(255,255,255,0.3), 0 0 24px -4px rgba(${step.accent}, 0.8)`, background: `linear-gradient(135deg, rgba(${step.accent}, 0.45), rgba(${step.accent}, 0.1))` }}
-                  >
-                    {idx + 1}
-                  </span>
-                  <h3 className="font-semibold text-white text-base mb-1.5">{step.title}</h3>
-                  <p className="text-sm text-white/55 leading-relaxed">{step.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+        <ol className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
+          {steps.map((step, idx) => (
+            <li
+              key={step.title}
+              data-reveal
+              style={{ '--reveal-delay': `${idx * 80}ms` }}
+              className="surface rounded-2xl p-6"
+            >
+              <span className="inline-flex w-8 h-8 items-center justify-center rounded-full border border-white/15 text-sm font-semibold text-white">
+                {idx + 1}
+              </span>
+              <h3 className="mt-5 text-base font-semibold">{step.title}</h3>
+              <p className="mt-1.5 text-sm text-white/55 leading-relaxed">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div data-reveal className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/50">
+          <span className="inline-flex items-center gap-2"><ShieldCheck className="w-4 h-4" strokeWidth={1.75} /> Secure checkout with Cashfree</span>
+          <span className="inline-flex items-center gap-2"><Truck className="w-4 h-4" strokeWidth={1.75} /> Delivery across India</span>
         </div>
       </section>
 

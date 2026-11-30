@@ -30,14 +30,14 @@ export const FAQ = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
       <div data-reveal className="text-center max-w-xl mx-auto space-y-3">
-        <span className="pill pill-aurora px-3.5 py-1 text-xs font-semibold text-white/90 tracking-wide">
-          <HelpCircle className="w-3.5 h-3.5 text-[#3DD9FF]" /> Help Center
+        <span className="eyebrow inline-flex items-center gap-1.5">
+          <HelpCircle className="w-3.5 h-3.5" /> Help Center
         </span>
-        <h1 className="text-3xl sm:text-5xl font-extrabold font-display text-shimmer">Frequently Asked Questions</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold">Frequently Asked Questions</h1>
         <p className="text-white/60 text-sm sm:text-base">Everything you need to know about customizing and ordering DD Mystery Boxes.</p>
       </div>
 
-      <div className="space-y-3">
+      <div className="surface rounded-2xl divide-y divide-white/[0.08]">
         {faqs.map((faq, idx) => {
           const isOpen = openIdx === idx;
           return (
@@ -46,17 +46,17 @@ export const FAQ = () => {
               data-reveal
               style={{ '--reveal-delay': `${idx * 70}ms` }}
             >
-              <div className={`glass-2 rounded-[18px] transition-shadow duration-500 ${isOpen ? 'glass-glow' : ''}`}>
+              <div>
                 <h2 className="text-base">
                   <button
                     id={`faq-q-${idx}`}
                     onClick={() => setOpenIdx(isOpen ? null : idx)}
                     aria-expanded={isOpen}
                     aria-controls={`faq-a-${idx}`}
-                    className="w-full p-5 sm:px-6 text-left font-semibold text-white text-[15px] sm:text-base flex justify-between items-center gap-4 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3DD9FF]"
+                    className="w-full px-5 py-5 sm:px-6 text-left font-medium text-white text-[15px] sm:text-base flex justify-between items-center gap-4 hover:bg-white/[0.02] transition-colors"
                   >
                     <span>{faq.q}</span>
-                    <span className="accordion-icon glass-icon w-8 h-8 rounded-full text-white" aria-hidden="true">
+                    <span className="accordion-icon w-8 h-8 rounded-full border border-white/15 flex items-center justify-center text-white/80 shrink-0" aria-hidden="true">
                       <Plus className="w-4 h-4" />
                     </span>
                   </button>
@@ -70,7 +70,7 @@ export const FAQ = () => {
                   inert={isOpen ? undefined : ''}
                 >
                   <div>
-                    <p className="mx-5 sm:mx-6 pb-5 pt-4 border-t border-white/10 text-sm text-white/65 leading-relaxed">
+                    <p className="px-5 sm:px-6 pb-5 -mt-1 text-sm text-white/60 leading-relaxed max-w-3xl">
                       {faq.a}
                     </p>
                   </div>

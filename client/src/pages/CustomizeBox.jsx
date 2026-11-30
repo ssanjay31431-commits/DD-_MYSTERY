@@ -304,7 +304,7 @@ export const CustomizeBox = () => {
                       onClick={() => setTheme(t)}
                       className={`p-2.5 rounded-xl text-xs font-bold border text-center transition-all ${
                         theme === t
-                          ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white border-pink-300 shadow-lg'
+                          ? 'bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white border-pink-300 shadow-lg'
                           : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
                       }`}
                     >
@@ -402,7 +402,7 @@ export const CustomizeBox = () => {
                 <button
                   type="button"
                   onClick={handleBuyNow}
-                  className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-amber-500 text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-pink-500/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                  className="px-6 py-3.5 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-black/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
                 >
                   <Zap className="w-4 h-4 fill-white" /> Buy Now (₹{(selectedProduct?.price || 499) * quantity})
                 </button>

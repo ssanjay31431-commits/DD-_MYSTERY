@@ -56,7 +56,7 @@ export const Register = () => {
         
         {/* Header */}
         <div className="space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center text-white mx-auto shadow-xl shadow-pink-500/30">
+          <div className="w-14 h-14 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors flex items-center justify-center text-white mx-auto shadow-xl shadow-black/30">
             <Gift className="w-8 h-8" />
           </div>
           <span className="text-[10px] font-black uppercase tracking-widest text-pink-400 block">
@@ -174,7 +174,7 @@ export const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-pink-500/25 hover:scale-[1.02] transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+            className="w-full py-3.5 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-black/30 hover:scale-[1.02] transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
           >
             {loading ? 'Creating Account...' : 'CREATE ACCOUNT'} <ArrowRight className="w-4 h-4" />
           </button>

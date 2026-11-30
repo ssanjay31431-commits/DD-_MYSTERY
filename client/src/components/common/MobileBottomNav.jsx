@@ -53,8 +53,11 @@ export const MobileBottomNav = () => {
   };
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
-      <div className="glass-1 nav-pill is-scrolled pointer-events-auto flex items-center justify-around max-w-md mx-auto h-16 rounded-full px-1.5">
+    <nav
+      className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#07080c]/95 backdrop-blur-md border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)]"
+      aria-label="Primary"
+    >
+      <div className="flex items-stretch justify-around max-w-md mx-auto h-16">
         {navItems.map((item) => {
           const active = isItemActive(item);
           const Icon = item.icon;
@@ -63,30 +66,22 @@ export const MobileBottomNav = () => {
             <Link
               key={item.label}
               to={item.path}
-              className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 rounded-full transition-all duration-300 active:scale-95 ${
-                active
-                  ? 'text-white font-semibold'
-                  : 'text-white/50 hover:text-white/80 font-medium'
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex flex-col items-center justify-center flex-1 gap-1 transition-colors ${
+                active ? 'text-white' : 'text-white/45 hover:text-white/75'
               }`}
             >
-              {/* Active Indicator Top Pill */}
-              {active && (
-                <span className="absolute inset-y-1 inset-x-0.5 rounded-full bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]" aria-hidden="true">
-                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-gradient-to-r from-[#7C5CFF] to-[#3DD9FF] shadow-[0_0_10px_rgba(61,217,255,0.9)]" />
-                </span>
-              )}
-
-              <div className="relative flex items-center justify-center z-[1]">
-                <Icon className={`w-5 h-5 transition-transform duration-200 ${active ? 'scale-110 text-white' : ''}`} />
+              {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-[#7C5CFF]" aria-hidden="true" />}
+              <span className="relative">
+                <Icon className="w-[21px] h-[21px]" strokeWidth={active ? 2 : 1.75} />
                 {item.badge > 0 && (
-                  <span className="glow-badge absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-0.5 rounded-full font-bold text-[9px] flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#7C5CFF] text-white font-bold text-[9px] leading-4 text-center ring-2 ring-[#07080c]">
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
-              </div>
-
-              <span className={`relative z-[1] text-[9px] uppercase tracking-wider mt-1 leading-none ${active ? 'text-white' : ''}`}>
-                {item.label}
+              </span>
+              <span className={`text-[10px] tracking-wide leading-none ${active ? 'font-semibold' : 'font-medium'}`}>
+                {item.label.charAt(0) + item.label.slice(1).toLowerCase()}
               </span>
             </Link>
           );
