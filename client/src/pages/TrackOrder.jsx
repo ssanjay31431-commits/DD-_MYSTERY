@@ -67,7 +67,7 @@ export const TrackOrder = () => {
         </div>
         <button
           type="submit"
-          className="px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold text-xs uppercase"
+          className="px-6 py-3 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-bold text-xs uppercase"
         >
           Track
         </button>

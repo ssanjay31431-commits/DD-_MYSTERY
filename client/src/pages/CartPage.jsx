@@ -215,7 +215,7 @@ export const CartPage = () => {
 
             <button
               onClick={() => navigate('/checkout')}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-amber-500 text-white font-black text-sm uppercase tracking-wider shadow-2xl shadow-pink-500/25 hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+              className="w-full py-4 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-sm uppercase tracking-wider shadow-2xl shadow-black/30 hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
             >
               Proceed to Checkout <ArrowRight className="w-4 h-4" />
             </button>

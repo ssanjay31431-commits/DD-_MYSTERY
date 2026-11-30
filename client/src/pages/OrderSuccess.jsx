@@ -87,7 +87,7 @@ export const OrderSuccess = () => {
         <div className="pt-4 flex flex-wrap justify-center gap-3">
           <Link
             to="/my-orders"
-            className="py-3 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-amber-500 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-pink-500/30 hover:scale-105 transition-all inline-flex items-center gap-2"
+            className="py-3 px-6 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-black/30 hover:scale-105 transition-all inline-flex items-center gap-2"
           >
             [ VIEW MY ORDER ]
           </Link>

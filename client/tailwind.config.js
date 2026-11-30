@@ -7,14 +7,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        glass: {
-          midnight: '#060B1F',
-          indigo: '#14103A',
-          plum: '#2A0F2E',
-          violet: '#7C5CFF',
-          cyan: '#3DD9FF',
-          magenta: '#FF4FA3',
-          gold: '#FFB84D'
+        store: {
+          bg: '#07080C',
+          navy: '#0A0E1C',
+          surface: '#0F121B',
+          surface2: '#151926',
+          accent: '#7C5CFF',
+          accentHover: '#8D71FF',
+          sale: '#F43F5E'
         },
         brand: {
           dark: '#0f0c1b',
@@ -32,12 +32,12 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        display: ['Sora', 'Inter', 'system-ui', 'sans-serif'],
-        accent: ['"Instrument Serif"', 'Georgia', 'serif']
+        display: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        accent: ['Inter', 'system-ui', 'sans-serif']
       },
       borderRadius: {
-        'glass-lg': '28px',
-        'glass-md': '18px'
+        'card': '16px',
+        'panel': '24px'
       },
       transitionTimingFunction: {
         'out-expo': 'cubic-bezier(0.22, 1, 0.36, 1)'

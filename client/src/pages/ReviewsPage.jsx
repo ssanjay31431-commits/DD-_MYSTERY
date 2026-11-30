@@ -73,16 +73,16 @@ export const ReviewsPage = () => {
           <span className="eyebrow block mb-2">
             Verified Unboxing Experiences
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold font-display text-shimmer">Customer Birthday Reviews</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold">Customer Birthday Reviews</h1>
         </div>
 
         <div className="flex items-center gap-2">
           {reviews.length > 1 && (
             <div className="hidden sm:flex items-center gap-2">
-              <button onClick={() => scrollReviews(-1)} className="glass-round w-11 h-11" aria-label="Previous reviews">
+              <button onClick={() => scrollReviews(-1)} className="icon-btn border border-white/15" aria-label="Previous reviews">
                 <ChevronLeft className="w-5 h-5" />
               </button>
-              <button onClick={() => scrollReviews(1)} className="glass-round w-11 h-11" aria-label="Next reviews">
+              <button onClick={() => scrollReviews(1)} className="icon-btn border border-white/15" aria-label="Next reviews">
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
@@ -90,7 +90,7 @@ export const ReviewsPage = () => {
           {user && (
             <button
               onClick={() => setShowAddModal(!showAddModal)}
-              className="btn btn-luminous h-11 px-5 text-xs uppercase tracking-wide"
+              className="btn btn-primary h-10 px-4"
             >
               <MessageSquarePlus className="w-4 h-4" /> Write a Review
             </button>
@@ -99,7 +99,7 @@ export const ReviewsPage = () => {
       </div>
 
       {showAddModal && (
-        <form onSubmit={handleAddReview} className="glass-2 p-6 sm:p-8 rounded-[28px] space-y-4 max-w-xl mx-auto">
+        <form onSubmit={handleAddReview} className="surface p-6 sm:p-8 rounded-2xl space-y-4 max-w-xl mx-auto">
           <h3 className="text-base font-semibold text-white">Share Your Birthday Surprise Review</h3>
           <div>
             <label htmlFor="review-rating" className="block text-xs text-white/60 mb-1.5">Rating (1 to 5 Stars)</label>
@@ -107,7 +107,7 @@ export const ReviewsPage = () => {
               id="review-rating"
               value={rating}
               onChange={(e) => setRating(Number(e.target.value))}
-              className="glass-input px-3.5 py-2.5 text-sm"
+              className="input px-3.5 py-2.5 text-sm"
             >
               <option value="5">5 ★ - Outstanding Birthday Surprise!</option>
               <option value="4">4 ★ - Great Experience</option>
@@ -123,10 +123,10 @@ export const ReviewsPage = () => {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Tell us about the unboxing reaction..."
-              className="glass-input px-3.5 py-2.5 text-sm placeholder:text-white/35"
+              className="input px-3.5 py-2.5 text-sm placeholder:text-white/35"
             />
           </div>
-          <button type="submit" className="btn btn-luminous h-11 px-6 text-xs uppercase tracking-wide">
+          <button type="submit" className="btn btn-primary h-11 px-6">
             Submit Verified Review
           </button>
         </form>
@@ -134,13 +134,13 @@ export const ReviewsPage = () => {
 
       {/* Reviews: horizontal glass carousel */}
       {reviews.length === 0 ? (
-        <div className="glass-1 rounded-[28px] text-center py-14 text-white/55">
+        <div className="surface rounded-2xl text-center py-14 text-white/55">
           {loading ? 'Loading reviews...' : 'No reviews published yet. Be the first to review!'}
         </div>
       ) : (
         <div
           ref={scrollerRef}
-          className="h-scroller -mx-4 sm:-mx-6 lg:-mx-8"
+          className="h-scroller"
           role="region"
           aria-label="Customer reviews"
           tabIndex={0}
@@ -153,29 +153,29 @@ export const ReviewsPage = () => {
                 data-reveal
                 style={{ '--reveal-delay': `${Math.min(idx, 5) * 80}ms` }}
               >
-                <div className="glass-2 glass-lift h-full p-6 rounded-[28px] flex flex-col justify-between gap-5">
+                <div className="surface h-full p-6 rounded-2xl flex flex-col justify-between gap-5">
                   <div>
                     <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-0.5 text-[#FFB84D]" aria-label={`${rev.rating || 5} out of 5 stars`}>
+                      <div className="flex items-center gap-0.5 text-amber-400" aria-label={`${rev.rating || 5} out of 5 stars`}>
                         {[...Array(rev.rating || 5)].map((_, i) => (
-                          <Star key={i} className="w-4 h-4 fill-[#FFB84D]" aria-hidden="true" />
+                          <Star key={i} className="w-4 h-4 fill-amber-400" aria-hidden="true" />
                         ))}
                       </div>
                       {rev.isVerifiedPurchase && (
-                        <span className="pill text-[10px] font-semibold text-emerald-300 bg-emerald-400/10 ring-1 ring-emerald-300/20 px-2.5 py-0.5">
+                        <span className="badge badge-success">
                           <CheckCircle2 className="w-3 h-3" /> Verified Purchase
                         </span>
                       )}
                     </div>
 
-                    <p className="font-accent italic text-lg sm:text-xl text-white/85 leading-snug">
+                    <p className="text-[15px] text-white/80 leading-relaxed">
                       "{rev.comment}"
                     </p>
                   </div>
 
                   <div className="pt-4 border-t border-white/10 flex items-center gap-3">
-                    <span className="avatar-ring w-10 h-10 shrink-0">
-                      <span className="w-full h-full rounded-full bg-[#14103A] flex items-center justify-center font-display font-bold text-sm text-white">
+                    <span className="w-10 h-10 shrink-0 rounded-full bg-[#7C5CFF]/15 text-[#c4b5ff] flex items-center justify-center font-semibold text-sm">
+                      <span>
                         {name.trim().charAt(0).toUpperCase() || 'H'}
                       </span>
                     </span>
