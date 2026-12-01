@@ -4,6 +4,7 @@ import { Mail, Lock, Gift, ArrowRight, Info, AlertTriangle, CheckCircle2 } from 
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { safeRedirectPath } from '../utils/safeRedirect';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -17,7 +18,7 @@ export const Login = () => {
   const [searchParams] = useSearchParams();
   const redirectParam = searchParams.get('redirect');
   const savedRedirect = sessionStorage.getItem('dd_redirect_after_login');
-  const redirect = redirectParam || savedRedirect || '/';
+  const redirect = safeRedirectPath(redirectParam || savedRedirect || '/');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,7 +26,7 @@ export const Login = () => {
     try {
       await login(email, password);
       sessionStorage.removeItem('dd_redirect_after_login');
-      navigate(redirect.startsWith('/') ? redirect : `/${redirect}`);
+      navigate(redirect);
     } catch (err) {
       console.error(err);
     } finally {
@@ -38,7 +39,7 @@ export const Login = () => {
     try {
       await googleLogin(credentialResponse.credential);
       sessionStorage.removeItem('dd_redirect_after_login');
-      navigate(redirect.startsWith('/') ? redirect : `/${redirect}`);
+      navigate(redirect);
     } catch (err) {
       console.error(err);
     }
@@ -141,7 +142,7 @@ export const Login = () => {
 
         <div className="pt-2 text-xs text-slate-400">
           Don't have an account?{' '}
-          <Link to={`/register?redirect=${redirect}`} className="font-bold text-pink-400 hover:underline">
+          <Link to={`/register?redirect=${encodeURIComponent(redirect)}`} className="font-bold text-pink-400 hover:underline">
             Create Account
           </Link>
         </div>

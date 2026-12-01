@@ -1,53 +1,34 @@
 const Coupon = require('../models/Coupon');
+const { findUsableCoupon } = require('../utils/coupons');
 
 // @desc Validate coupon code
 // @route POST /api/coupons/validate
 const validateCoupon = async (req, res) => {
   try {
-    const { code, orderAmount = 0 } = req.body;
-    if (!code) {
+    const { code } = req.body;
+    const orderAmount = Math.max(0, Number(req.body.orderAmount) || 0);
+    if (!code || typeof code !== 'string') {
       return res.status(400).json({ message: 'Coupon code is required' });
     }
 
-    const coupon = await Coupon.findOne({ code: code.toUpperCase(), isActive: true });
-    if (!coupon) {
-      return res.status(404).json({ message: 'Invalid or expired coupon code' });
+    // Same rules the checkout applies when it charges the customer.
+    const result = await findUsableCoupon(code, orderAmount);
+    if (result.error) {
+      return res.status(result.status || 400).json({ message: result.error });
     }
-
-    if (new Date() > new Date(coupon.expiryDate)) {
-      return res.status(400).json({ message: 'This coupon has expired' });
-    }
-
-    if (coupon.timesUsed >= coupon.usageLimit) {
-      return res.status(400).json({ message: 'Coupon usage limit reached' });
-    }
-
-    if (orderAmount < coupon.minOrderAmount) {
-      return res.status(400).json({
-        message: `Minimum order amount of ₹${coupon.minOrderAmount} required for coupon ${coupon.code}`
-      });
-    }
-
-    let discount = 0;
-    if (coupon.discountType === 'percentage') {
-      discount = (orderAmount * coupon.discountValue) / 100;
-      if (coupon.maxDiscount > 0 && discount > coupon.maxDiscount) {
-        discount = coupon.maxDiscount;
-      }
-    } else {
-      discount = coupon.discountValue;
-    }
+    const { coupon, discount } = result;
 
     res.json({
       valid: true,
       code: coupon.code,
       discountType: coupon.discountType,
       discountValue: coupon.discountValue,
-      calculatedDiscount: Math.round(discount),
+      calculatedDiscount: discount,
       message: `Coupon '${coupon.code}' applied successfully!`
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('[Coupon] Validate failed', { name: error?.name || 'Error' });
+    res.status(500).json({ message: 'Could not check this coupon right now' });
   }
 };
 

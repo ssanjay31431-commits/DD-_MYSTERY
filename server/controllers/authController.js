@@ -1,23 +1,18 @@
 const User = require('../models/User');
 const generateToken = require('../utils/generateToken');
 const { OAuth2Client } = require('google-auth-library');
+const { isEmail, isPlainString } = require('../middleware/securityMiddleware');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-// Helper function to decode JWT payload safely in Node.js
-const decodeGoogleJwtPayload = (token) => {
-  try {
-    const parts = token.split('.');
-    if (parts.length < 2) return null;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = Buffer.from(base64, 'base64').toString('utf-8');
-    return JSON.parse(jsonPayload);
-  } catch (err) {
-    console.error('[JWT Decode Error]', err.message);
-    return null;
-  }
-};
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
+const isAcceptablePassword = (value) =>
+  typeof value === 'string' && value.length >= MIN_PASSWORD_LENGTH && value.length <= MAX_PASSWORD_LENGTH;
+const PASSWORD_RULE_MESSAGE = `Password must be ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} characters long`;
+
+const SERVER_ERROR = 'Something went wrong. Please try again.';
+const logAuthError = (operation, error) => console.error(`[Auth] ${operation}`, { name: error?.name || 'Error' });
 
 // @desc Register a new user (Email + Password)
 // @route POST /api/auth/register
@@ -27,6 +22,18 @@ const registerUser = async (req, res) => {
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Please provide all required fields' });
+    }
+    if (!isPlainString(name, 100) || !name.trim()) {
+      return res.status(400).json({ message: 'Please enter a valid name' });
+    }
+    if (!isEmail(email)) {
+      return res.status(400).json({ message: 'Please enter a valid email address' });
+    }
+    if (phone !== undefined && phone !== null && !isPlainString(String(phone), 20)) {
+      return res.status(400).json({ message: 'Please enter a valid phone number' });
+    }
+    if (!isAcceptablePassword(password)) {
+      return res.status(400).json({ message: PASSWORD_RULE_MESSAGE });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -38,9 +45,9 @@ const registerUser = async (req, res) => {
     }
 
     const user = await User.create({
-      name,
+      name: name.trim(),
       email: normalizedEmail,
-      phone: phone || '',
+      phone: phone ? String(phone).trim() : '',
       password,
       role: 'customer',
       profileImage: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=8b5cf6&color=fff`,
@@ -70,7 +77,8 @@ const registerUser = async (req, res) => {
       res.status(400).json({ message: 'Invalid user data' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logAuthError('Register failed', error);
+    res.status(500).json({ message: SERVER_ERROR });
   }
 };
 
@@ -79,7 +87,10 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const normalizedEmail = email?.toLowerCase().trim();
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || password.length > MAX_PASSWORD_LENGTH) {
+      return res.status(400).json({ message: 'Please enter your email and password' });
+    }
+    const normalizedEmail = email.toLowerCase().trim();
 
     const configuredAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const configuredAdminPassword = process.env.ADMIN_PASSWORD;
@@ -131,7 +142,8 @@ const loginUser = async (req, res) => {
       res.status(401).json({ message: 'Invalid email or password' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logAuthError('Login failed', error);
+    res.status(500).json({ message: SERVER_ERROR });
   }
 };
 
@@ -142,13 +154,17 @@ const googleAuth = async (req, res) => {
     const { idToken, credential } = req.body;
     const tokenToVerify = idToken || credential;
 
-    if (!tokenToVerify) {
+    if (typeof tokenToVerify !== 'string' || !tokenToVerify || tokenToVerify.length > 4096) {
       return res.status(400).json({ message: 'Google credential / ID token is required' });
     }
 
-    let payload = null;
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      console.error('[Auth] Google sign-in attempted but GOOGLE_CLIENT_ID is not configured');
+      return res.status(503).json({ message: 'Google sign-in is not available right now' });
+    }
 
-    // 1. Try verifying Google ID Token via google-auth-library
+    // Only a token whose signature, issuer, audience and expiry Google's library accepts is trusted.
+    let payload = null;
     try {
       const ticket = await googleClient.verifyIdToken({
         idToken: tokenToVerify,
@@ -156,16 +172,18 @@ const googleAuth = async (req, res) => {
       });
       payload = ticket.getPayload();
     } catch (err) {
-      console.warn('[Google Auth Library Verification Notice]', err.message);
-      // Fallback: Safe Node.js Buffer JWT Payload decoding
-      payload = decodeGoogleJwtPayload(tokenToVerify);
+      console.warn('[Auth] Google ID token rejected', { name: err?.name || 'Error' });
+      return res.status(401).json({ message: 'Google sign-in could not be verified. Please try again.' });
     }
 
-    if (!payload || !payload.email) {
+    if (!payload || !payload.email || !payload.sub) {
       return res.status(400).json({ message: 'Invalid Google authentication token payload' });
     }
+    if (payload.email_verified === false) {
+      return res.status(401).json({ message: 'Please verify your Google email address first' });
+    }
 
-    const googleSub = payload.sub || payload.user_id || payload.id;
+    const googleSub = payload.sub;
     const email = payload.email;
     const name = payload.name || payload.given_name || 'Google Customer';
     const picture = payload.picture || '';
@@ -227,8 +245,8 @@ const googleAuth = async (req, res) => {
       token
     });
   } catch (error) {
-    console.error('[Google Auth Controller Critical Error]', error.message);
-    res.status(500).json({ message: error.message });
+    logAuthError('Google sign-in failed', error);
+    res.status(500).json({ message: SERVER_ERROR });
   }
 };
 
@@ -236,14 +254,15 @@ const googleAuth = async (req, res) => {
 // @route GET /api/auth/profile
 const getUserProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('-password');
+    const user = await User.findById(req.user._id).select('-password -passwordChangedAt');
     if (user) {
       res.json(user);
     } else {
       res.status(404).json({ message: 'User not found' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logAuthError('Get profile failed', error);
+    res.status(500).json({ message: SERVER_ERROR });
   }
 };
 
@@ -254,12 +273,32 @@ const updateUserProfile = async (req, res) => {
     const user = await User.findById(req.user._id);
 
     if (user) {
-      user.name = req.body.name || user.name;
-      user.phone = req.body.phone || user.phone;
-      user.profileImage = req.body.profileImage || user.profileImage;
+      const { name, phone, profileImage, password, currentPassword } = req.body;
 
-      if (req.body.password) {
-        user.password = req.body.password;
+      if (name !== undefined && name !== '' && (!isPlainString(name, 100) || !name.trim())) {
+        return res.status(400).json({ message: 'Please enter a valid name' });
+      }
+      if (phone !== undefined && phone !== '' && !isPlainString(String(phone), 20)) {
+        return res.status(400).json({ message: 'Please enter a valid phone number' });
+      }
+      if (profileImage !== undefined && profileImage !== '' &&
+          !(isPlainString(profileImage, 2048) && /^https:\/\//i.test(profileImage))) {
+        return res.status(400).json({ message: 'Profile image must be an https URL' });
+      }
+
+      user.name = name ? name.trim() : user.name;
+      user.phone = phone ? String(phone).trim() : user.phone;
+      user.profileImage = profileImage || user.profileImage;
+
+      if (password) {
+        if (!isAcceptablePassword(password)) {
+          return res.status(400).json({ message: PASSWORD_RULE_MESSAGE });
+        }
+        // Accounts that already have a password must prove they know it before changing it.
+        if (user.password && !(await user.matchPassword(currentPassword))) {
+          return res.status(401).json({ message: 'Current password is incorrect' });
+        }
+        user.password = password;
       }
 
       const updatedUser = await user.save();
@@ -269,13 +308,16 @@ const updateUserProfile = async (req, res) => {
         email: updatedUser.email,
         phone: updatedUser.phone,
         profileImage: updatedUser.profileImage,
-        role: updatedUser.role
+        role: updatedUser.role,
+        // A password change revokes older tokens, so hand back a fresh one.
+        ...(password ? { token: generateToken(updatedUser._id) } : {})
       });
     } else {
       res.status(404).json({ message: 'User not found' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logAuthError('Update profile failed', error);
+    res.status(500).json({ message: SERVER_ERROR });
   }
 };
 

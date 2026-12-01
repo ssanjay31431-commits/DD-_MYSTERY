@@ -16,6 +16,7 @@ export const Profile = () => {
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [password, setPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -31,11 +32,17 @@ export const Profile = () => {
 
   const handleUpdate = async (e) => {
     e.preventDefault();
-    const res = await updateProfile({ name, phone, password: password || undefined });
+    const res = await updateProfile({
+      name,
+      phone,
+      password: password || undefined,
+      currentPassword: password ? currentPassword : undefined
+    });
     if (res.success) {
       addToast('Profile updated successfully!');
       setEditing(false);
       setPassword('');
+      setCurrentPassword('');
     } else {
       addToast(res.message, 'error');
     }
@@ -114,11 +121,26 @@ export const Profile = () => {
             <input
               type="password"
               placeholder="New password"
+              autoComplete="new-password"
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs"
             />
           </div>
+          {password && (
+            <div>
+              <label className="block text-xs text-slate-300 mb-1">Current Password (required to change it; leave blank if you only use Google sign-in)</label>
+              <input
+                type="password"
+                placeholder="Current password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs"
+              />
+            </div>
+          )}
           <button type="submit" className="px-6 py-2.5 rounded-xl bg-pink-500 text-white font-bold text-xs uppercase flex items-center gap-1.5">
             <Save className="w-4 h-4" /> Save Profile Changes
           </button>

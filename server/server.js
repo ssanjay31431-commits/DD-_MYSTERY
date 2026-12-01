@@ -5,24 +5,45 @@ const morgan = require('morgan');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const { sanitizeRequest, hideServerErrorDetails, apiLimiter } = require('./middleware/securityMiddleware');
 
 dotenv.config();
 
-const app = express();
-app.set('trust proxy', 1);
+const isProduction = process.env.NODE_ENV === 'production';
 
-// Security & Utility Middlewares
-app.use(helmet({ contentSecurityPolicy: false }));
+const app = express();
+// Railway / Vercel sit one proxy hop in front of the app; req.ip then reflects the real client.
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+// Security headers. The API only serves JSON (and product images, which set their own policy).
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+      baseUri: ["'none'"],
+      formAction: ["'none'"]
+    }
+  },
+  // Product images are embedded by the storefront on another origin.
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true }
+}));
+
 // Keep the existing production origins and add deployment-specific frontend origins via CORS_ORIGINS.
 const allowedOrigins = [
   'https://www.ddmarket.shop',
   'https://ddmarket.shop',
   'https://dd-mystery.vercel.app',
-  'https://dd-mystery-rvt6.vercel.app',
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:3000'
+  'https://dd-mystery-rvt6.vercel.app'
 ];
+
+// Local dev servers are only trusted outside production.
+if (!isProduction) {
+  allowedOrigins.push('http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000');
+}
 
 if (process.env.CORS_ORIGINS) {
   allowedOrigins.push(...process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean));
@@ -49,22 +70,29 @@ const corsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With', 'x-api-version', 'x-client-id', 'x-client-secret'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With', 'x-api-version'],
   maxAge: 600,
   optionsSuccessStatus: 200
 };
 
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
-app.use(express.json({
-  limit: '10mb',
-  verify: (req, res, buffer) => {
-    if (req.originalUrl.split('?')[0] === '/api/payments/webhook') {
-      req.rawBody = buffer.toString('utf8');
-    }
+app.use(hideServerErrorDetails);
+
+// Body size: only admin product writes carry base64 images; everything else stays small.
+const keepWebhookRawBody = (req, res, buffer) => {
+  if (req.originalUrl.split('?')[0] === '/api/payments/webhook') {
+    req.rawBody = buffer.toString('utf8');
   }
-}));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+};
+const largeJson = express.json({ limit: '15mb', verify: keepWebhookRawBody });
+const defaultJson = express.json({ limit: '1mb', verify: keepWebhookRawBody });
+app.use((req, res, next) => {
+  const isProductWrite = req.path.startsWith('/api/products') && ['POST', 'PUT'].includes(req.method);
+  return (isProductWrite ? largeJson : defaultJson)(req, res, next);
+});
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(sanitizeRequest);
 
 if (process.env.NODE_ENV !== 'production') {
   app.use(morgan('dev'));
@@ -96,6 +124,8 @@ app.get('/ready', async (req, res, next) => {
     next(error);
   }
 });
+
+app.use('/api', apiLimiter);
 
 app.use('/api', async (req, res, next) => {
   try {
@@ -141,6 +171,10 @@ process.on('uncaughtException', (err) => {
     code: typeof err.code === 'number' || /^[A-Z0-9_-]+$/i.test(String(err.code || '')) ? err.code : undefined
   });
 });
+
+if (isProduction && !process.env.GOOGLE_CLIENT_ID) {
+  console.warn('[Security] GOOGLE_CLIENT_ID is not set: Google sign-in will be rejected.');
+}
 
 if (require.main === module) {
   app.listen(PORT, '0.0.0.0', () => {

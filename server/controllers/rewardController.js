@@ -1,4 +1,5 @@
 const Reward = require('../models/Reward');
+const { isObjectId } = require('../middleware/securityMiddleware');
 const Order = require('../models/Order');
 
 // Possible Lucky Rewards Pool configured with weighted odds
@@ -15,10 +16,17 @@ const rewardPool = [
 const spinLuckyReward = async (req, res) => {
   try {
     const { orderId } = req.body;
+    if (!isObjectId(String(orderId || ''))) {
+      return res.status(400).json({ message: 'Invalid order id' });
+    }
     const order = await Order.findOne({ _id: orderId, user: req.user._id });
 
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
+    }
+    // Rewards are earned by paid orders only.
+    if (order.paymentInfo?.status !== 'PAID') {
+      return res.status(400).json({ message: 'Rewards unlock once your payment is confirmed' });
     }
 
     const existingReward = await Reward.findOne({ order: order._id });

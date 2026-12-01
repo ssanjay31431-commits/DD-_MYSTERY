@@ -73,7 +73,7 @@ const createOrderSession = async ({ orderId, amount, currency = 'INR', customer 
     payload.order_id = currentOrderId;
 
     try {
-      const response = await axios.post(`${baseUrl}/orders`, payload, { headers: getHeaders() });
+      const response = await axios.post(`${baseUrl}/orders`, payload, { headers: getHeaders(), timeout: 15000 });
       responseData = response.data || {};
       break;
     } catch (error) {
@@ -135,7 +135,10 @@ const verifyWebhookSignature = (signature, rawPayload, timestamp) => {
       .createHmac('sha256', secretKey)
       .update(data)
       .digest('base64');
-    return signature === expectedSignature;
+    const received = Buffer.from(String(signature));
+    const expected = Buffer.from(expectedSignature);
+    // Constant-time comparison so the signature cannot be guessed byte by byte.
+    return received.length === expected.length && crypto.timingSafeEqual(received, expected);
   } catch (err) {
     console.error('[Cashfree Webhook Signature Error]', { name: err.name || 'Error' });
     return false;
@@ -152,8 +155,14 @@ const verifyOrderPayment = async (paymentOrderId) => {
     throw new Error('Cashfree credentials are not configured in environment variables');
   }
 
+  if (typeof paymentOrderId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(paymentOrderId)) {
+    throw new Error('Invalid payment order id');
+  }
   try {
-    const response = await axios.get(`${baseUrl}/orders/${paymentOrderId}`, { headers: getHeaders() });
+    const response = await axios.get(`${baseUrl}/orders/${encodeURIComponent(paymentOrderId)}`, {
+      headers: getHeaders(),
+      timeout: 15000
+    });
     const data = response.data || {};
     const isPaid = data.order_status === 'PAID';
 
