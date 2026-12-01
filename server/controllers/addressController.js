@@ -97,7 +97,12 @@ const updateAddress = async (req, res) => {
       await Address.updateMany({ user: userId }, { isDefault: false });
     }
 
-    Object.assign(address, req.body);
+    // Only address fields can change; owner and ids stay as they are.
+    const EDITABLE = ['fullName', 'mobileNumber', 'houseNo', 'street', 'area', 'city', 'district', 'state',
+      'pincode', 'landmark', 'addressType', 'isDefault', 'latitude', 'longitude'];
+    for (const field of EDITABLE) {
+      if (req.body[field] !== undefined) address[field] = req.body[field];
+    }
     const updatedAddress = await address.save();
     res.json(updatedAddress);
   } catch (error) {

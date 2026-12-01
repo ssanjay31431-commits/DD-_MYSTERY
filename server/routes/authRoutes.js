@@ -1,13 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const { registerUser, loginUser, googleAuth, getUserProfile, updateUserProfile } = require('../controllers/authController');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, admin } = require('../middleware/authMiddleware');
+const { loginLimiter, authLimiter, isObjectId } = require('../middleware/securityMiddleware');
 const { sendNotification } = require('../utils/emailService');
 const Order = require('../models/Order');
 
-router.post('/register', registerUser);
-router.post('/login', loginUser);
-router.post('/google', googleAuth);
+router.post('/register', authLimiter, registerUser);
+router.post('/login', loginLimiter, loginUser);
+router.post('/google', authLimiter, googleAuth);
 router.get('/profile', protect, getUserProfile);
 router.put('/profile', protect, updateUserProfile);
 
@@ -21,9 +22,12 @@ router.get('/health', protect, (req, res) => {
 
 // TEST ENDPOINT: Send test notification for verification
 // @route POST /api/auth/test-notification/:orderId
-// @access Protected
-router.post('/test-notification/:orderId', protect, async (req, res) => {
+// @access Admin only (it reveals customer contact details and sends real messages)
+router.post('/test-notification/:orderId', protect, admin, async (req, res) => {
   try {
+    if (!isObjectId(req.params.orderId)) {
+      return res.status(400).json({ message: 'Invalid order id' });
+    }
     const order = await Order.findById(req.params.orderId).populate('user');
     
     if (!order) {
@@ -49,7 +53,8 @@ router.post('/test-notification/:orderId', protect, async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('[Auth] Test notification failed', { name: error?.name || 'Error' });
+    res.status(500).json({ message: 'Could not send the test notification' });
   }
 });
 

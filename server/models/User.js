@@ -57,6 +57,11 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: {
       type: Date,
       default: Date.now
+    },
+    // Tokens issued before this moment are rejected (set when a password changes).
+    passwordChangedAt: {
+      type: Date,
+      default: null
     }
   },
   { timestamps: true }
@@ -67,14 +72,18 @@ userSchema.pre('save', async function (next) {
   if (!this.isModified('password') || !this.password) {
     return next();
   }
-  const salt = await bcrypt.genSalt(10);
+  const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
+  if (!this.isNew) {
+    // Back-date by a second so the token issued alongside this change stays valid.
+    this.passwordChangedAt = new Date(Date.now() - 1000);
+  }
   next();
 });
 
 // Match user entered password to hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
-  if (!this.password) return false;
+  if (!this.password || typeof enteredPassword !== 'string' || enteredPassword.length > 200) return false;
   return await bcrypt.compare(enteredPassword, this.password);
 };
 

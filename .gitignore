@@ -6,11 +6,25 @@ dist/
 build/
 **/build/
 
-# Environment variables
+# Environment variables (only *.example templates and the localhost-only .env.development are tracked)
 .env
 **/.env
-.env.local
-.env.production
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+!**/.env.*.example
+!**/.env.development
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local test databases / coverage
+coverage/
+.mongodb-binaries/
 
 # Logs
 npm-debug.log*

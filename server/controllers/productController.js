@@ -35,6 +35,58 @@ const serializeProduct = (product, req) => {
   return result;
 };
 
+/* Uploaded product images: raster formats only, verified by their actual bytes.
+   SVG is refused because it can carry scripts. Remote images must be https. */
+const ALLOWED_IMAGE_SIGNATURES = {
+  'image/png': (b) => b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
+  'image/jpeg': (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/jpg': (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/gif': (b) => b.length > 6 && b.toString('ascii', 0, 4) === 'GIF8',
+  'image/webp': (b) => b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP'
+};
+
+const validateImageSource = (value) => {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') return 'Image must be a URL or an uploaded image';
+
+  const dataUri = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(value);
+  if (dataUri) {
+    const mimeType = dataUri[1].toLowerCase();
+    const check = ALLOWED_IMAGE_SIGNATURES[mimeType];
+    if (!check) return 'Only PNG, JPEG, WebP or GIF images can be uploaded';
+    if (value.length > MAX_IMAGE_SOURCE_SIZE) return 'Product image exceeds the supported size';
+    const head = Buffer.from(dataUri[2].slice(0, 64), 'base64');
+    if (!check(head)) return 'The uploaded file is not a valid image';
+    return null;
+  }
+
+  if (value.length > 2048) return 'Image URL is too long';
+  try {
+    const url = new URL(value, 'http://localhost');
+    if (url.origin === 'http://localhost' && url.pathname.startsWith('/api/products/')) return null;
+    if (url.protocol === 'https:' && !url.username && !url.password) return null;
+  } catch {
+    // fall through
+  }
+  return 'Image must be an https URL or an uploaded PNG, JPEG, WebP or GIF';
+};
+
+const findInvalidProductImage = (image, contents, productId) => {
+  if (!(productId && isProductImageReference(image, productId))) {
+    const error = validateImageSource(image);
+    if (error) return error;
+  }
+  if (Array.isArray(contents)) {
+    for (const content of contents) {
+      if (!content || typeof content !== 'object') continue;
+      if (productId && content._id && isProductImageReference(content.image, productId, content._id)) continue;
+      const error = validateImageSource(content.image);
+      if (error) return error;
+    }
+  }
+  return null;
+};
+
 const isProductImageReference = (value, productId, contentId) => {
   if (typeof value !== 'string') return false;
   try {
@@ -124,7 +176,9 @@ const getProductImage = async (req, res, next) => {
     res.set({
       'Cache-Control': metadata.status === 'ACTIVE' ? 'public, max-age=300' : 'private, no-store',
       'Cross-Origin-Resource-Policy': 'cross-origin',
-      'X-Content-Type-Options': 'nosniff'
+      'X-Content-Type-Options': 'nosniff',
+      // Even if an image were opened directly, nothing in it may run.
+      'Content-Security-Policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
     });
     res.vary('Accept');
 
@@ -310,6 +364,17 @@ const createProduct = async (req, res) => {
       deliveryCharge = 0
     } = req.body;
 
+    if (typeof name !== 'string' || !name.trim() || name.length > 200) {
+      return res.status(400).json({ message: 'Product name is required' });
+    }
+    if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
+      return res.status(400).json({ message: 'Product price must be a positive number' });
+    }
+    const imageError = findInvalidProductImage(image, contents);
+    if (imageError) {
+      return res.status(400).json({ message: imageError });
+    }
+
     const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
     const product = new Product({
@@ -349,6 +414,14 @@ const updateProduct = async (req, res) => {
     const product = await Product.findById(req.params.id);
 
     if (product) {
+      const imageError = findInvalidProductImage(req.body.image, req.body.contents, product._id);
+      if (imageError) {
+        return res.status(400).json({ message: imageError });
+      }
+      if (req.body.price !== undefined && (!Number.isFinite(Number(req.body.price)) || Number(req.body.price) <= 0)) {
+        return res.status(400).json({ message: 'Product price must be a positive number' });
+      }
+
       product.name = req.body.name || product.name;
       product.price = req.body.price ?? product.price;
       product.originalPrice = req.body.originalPrice ?? product.originalPrice;

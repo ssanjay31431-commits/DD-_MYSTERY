@@ -5,10 +5,11 @@ const generateToken = (id) => {
   if (!secret) {
     throw new Error('JWT_SECRET is required');
   }
-  const expiresIn = process.env.JWT_EXPIRES_IN || '30d';
+  const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
 
-  return jwt.sign({ id }, secret, {
-    expiresIn
+  return jwt.sign({ id: String(id) }, secret, {
+    expiresIn,
+    algorithm: 'HS256'
   });
 };
 

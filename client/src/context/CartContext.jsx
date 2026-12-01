@@ -144,19 +144,7 @@ export const CartProvider = ({ children }) => {
         return { success: true };
       }
     } catch (error) {
-      // Local coupon code validation fallback
-      const cleanCode = code?.trim().toUpperCase();
-      if (cleanCode === 'WELCOME50') {
-        const discount = Math.round(subtotalVal * 0.5);
-        setCouponApplied({ code: 'WELCOME50', discountAmount: discount });
-        addToast('50% OFF Welcome Coupon applied!');
-        return { success: true };
-      } else if (cleanCode === 'DD100') {
-        const discount = Math.min(100, subtotalVal);
-        setCouponApplied({ code: 'DD100', discountAmount: discount });
-        addToast('₹100 Flat Coupon applied!');
-        return { success: true };
-      }
+      // Coupons are only valid when the server confirms them.
       addToast(error.response?.data?.message || 'Invalid Coupon Code', 'error');
       return { success: false };
     }

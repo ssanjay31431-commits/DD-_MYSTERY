@@ -12,13 +12,14 @@ const {
 const { confirmPaymentAndCreateOrder } = require('../controllers/paymentController');
 const { deleteSingleOrder } = require('../controllers/adminController');
 const { protect, admin } = require('../middleware/authMiddleware');
+const { sensitiveWriteLimiter } = require('../middleware/securityMiddleware');
 
 router.use(protect);
 
-router.post('/confirm-payment', confirmPaymentAndCreateOrder);
+router.post('/confirm-payment', sensitiveWriteLimiter, confirmPaymentAndCreateOrder);
 
 router.route('/')
-  .post(createOrder)
+  .post(sensitiveWriteLimiter, createOrder)
   .get(getMyOrders);
 
 router.get('/admin/all', admin, getAllOrders);

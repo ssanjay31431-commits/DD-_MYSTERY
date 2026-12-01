@@ -4,22 +4,6 @@ import { useToast } from './ToastContext';
 
 const AuthContext = createContext();
 
-const decodeGoogleJwt = (token) => {
-  try {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-    return JSON.parse(jsonPayload);
-  } catch (e) {
-    return null;
-  }
-};
-
 const isJwtExpired = (token) => {
   if (!token || typeof token !== 'string') return true;
   try {
@@ -103,22 +87,8 @@ export const AuthProvider = ({ children }) => {
       addToast(`Welcome back, ${data.name}! 🎁`);
       return data;
     } catch (error) {
-      if (!error.response || error.response.status === 405 || error.response.status === 404) {
-        const isAdminEmail = email.toLowerCase().includes('admin');
-        const demoUser = {
-          _id: isAdminEmail ? 'admin_seeded_1' : `user_demo_${Date.now()}`,
-          name: isAdminEmail ? 'DD Mystery Admin' : email.split('@')[0],
-          email: email,
-          role: isAdminEmail ? 'admin' : 'customer',
-          token: `mock_jwt_token_${Date.now()}`
-        };
-        setUser(demoUser);
-        localStorage.setItem('dd_user', JSON.stringify(demoUser));
-        localStorage.setItem('dd_token', demoUser.token);
-        addToast(`Welcome back, ${demoUser.name}! 🎁`);
-        return demoUser;
-      }
-      const msg = error.response?.data?.message || error.message || 'Login failed';
+      // Never invent a session: if the server cannot confirm the login, the user is not logged in.
+      const msg = error.response?.data?.message || (!error.response ? 'Cannot reach the server. Please try again.' : 'Login failed');
       addToast(msg, 'error');
       throw new Error(msg);
     }
@@ -133,21 +103,7 @@ export const AuthProvider = ({ children }) => {
       addToast(`Account created! Welcome to DD Mystery Box, ${data.name}!`);
       return data;
     } catch (error) {
-      if (!error.response || error.response.status === 405 || error.response.status === 404) {
-        const demoUser = {
-          _id: `user_demo_${Date.now()}`,
-          name: userData.name || userData.email.split('@')[0],
-          email: userData.email,
-          role: 'customer',
-          token: `mock_jwt_token_${Date.now()}`
-        };
-        setUser(demoUser);
-        localStorage.setItem('dd_user', JSON.stringify(demoUser));
-        localStorage.setItem('dd_token', demoUser.token);
-        addToast(`Account created! Welcome to DD Mystery Box, ${demoUser.name}!`);
-        return demoUser;
-      }
-      const msg = error.response?.data?.message || error.message || 'Registration failed';
+      const msg = error.response?.data?.message || (!error.response ? 'Cannot reach the server. Please try again.' : 'Registration failed');
       addToast(msg, 'error');
       throw new Error(msg);
     }
@@ -162,26 +118,28 @@ export const AuthProvider = ({ children }) => {
       addToast(`Welcome to DD Mystery Box, ${data.name}! 🎁`);
       return data;
     } catch (error) {
-      console.warn('Backend Google auth endpoint notice, executing client-side credential decoding:', error.message);
-      const decoded = decodeGoogleJwt(credential);
-      if (decoded && decoded.email) {
-        const googleUser = {
-          _id: `google_${decoded.sub || Date.now()}`,
-          name: decoded.name || decoded.email.split('@')[0],
-          email: decoded.email,
-          picture: decoded.picture || '',
-          role: 'customer',
-          token: `mock_jwt_google_${Date.now()}`
-        };
-        setUser(googleUser);
-        localStorage.setItem('dd_user', JSON.stringify(googleUser));
-        localStorage.setItem('dd_token', googleUser.token);
-        addToast(`Welcome to DD Mystery Box, ${googleUser.name}! 🎁`);
-        return googleUser;
-      }
-      const msg = error.response?.data?.message || error.message || 'Google authentication failed';
+      const msg = error.response?.data?.message || (!error.response ? 'Cannot reach the server. Please try again.' : 'Google authentication failed');
       addToast(msg, 'error');
       throw new Error(msg);
+    }
+  };
+
+  const updateProfile = async (updates) => {
+    try {
+      const { data } = await API.put('/auth/profile', updates);
+      // A password change returns a fresh token because older tokens are revoked.
+      const token = data.token || localStorage.getItem('dd_token');
+      const { token: _omit, ...profile } = data;
+      const nextUser = { ...(user || {}), ...profile, token };
+      setUser(nextUser);
+      localStorage.setItem('dd_user', JSON.stringify(nextUser));
+      if (token) localStorage.setItem('dd_token', token);
+      return { success: true, user: nextUser };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || (!error.response ? 'Cannot reach the server. Please try again.' : 'Could not update your profile')
+      };
     }
   };
 
@@ -193,7 +151,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -6,6 +6,37 @@ const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 const NotificationLog = require('../models/NotificationLog');
 const { generateOrderId } = require('../utils/orderIdGenerator');
+const { findUsableCoupon, recordCouponUse } = require('../utils/coupons');
+const { isObjectId, isOrderReference, isPlainString, sameId } = require('../middleware/securityMiddleware');
+
+const MAX_CHECKOUT_ITEMS = 20;
+const MAX_ITEM_QUANTITY = 20;
+
+const amountsMatch = (a, b) => Math.abs(Number(a) - Number(b)) < 0.01;
+
+const canAccessPayment = (user, { payment, order }) => {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  const owner = payment?.customer || order?.user;
+  return Boolean(owner) && sameId(owner, user._id);
+};
+
+// Only the delivery fields the checkout form sends; anything else is dropped.
+const ADDRESS_FIELDS = ['fullName', 'mobileNumber', 'email', 'houseNo', 'street', 'area', 'landmark',
+  'city', 'district', 'state', 'pincode', 'addressType'];
+const pickDeliveryAddress = (raw) => {
+  const address = {};
+  for (const field of ADDRESS_FIELDS) {
+    if (raw[field] !== undefined && raw[field] !== null && isPlainString(String(raw[field]), 300)) {
+      address[field] = String(raw[field]).trim();
+    }
+  }
+  for (const field of ['latitude', 'longitude']) {
+    const value = Number(raw[field]);
+    if (raw[field] !== undefined && raw[field] !== null && raw[field] !== '' && Number.isFinite(value)) address[field] = value;
+  }
+  return address;
+};
 const { sendNotification } = require('../utils/emailService');
 const {
   createOrderSession,
@@ -28,7 +59,7 @@ const logPaymentError = (operation, error) => {
  * ONLY called after server-side verification confirms payment status is PAID.
  * Creates ONE final Order document safely and idempotently.
  */
-const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawData = null) => {
+const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawData = null, verifiedAmount) => {
   let payment = await Payment.findOne({
     $or: [{ cashfreeOrderId: orderIdOrCashfreeId }, { orderId: orderIdOrCashfreeId }]
   });
@@ -41,6 +72,13 @@ const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawDat
   if (payment.status === 'PAID' && payment.order) {
     const existingOrder = await Order.findById(payment.order).populate('user', 'name email phone');
     if (existingOrder) return existingOrder;
+  }
+
+  // The amount Cashfree collected must equal the amount this checkout was created for.
+  if (verifiedAmount === undefined || !amountsMatch(verifiedAmount, payment.amount)) {
+    const mismatch = new Error('Verified payment amount does not match the checkout amount');
+    mismatch.code = 'AMOUNT_MISMATCH';
+    throw mismatch;
   }
 
   const customOrderId = payment.orderId;
@@ -93,7 +131,21 @@ const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawDat
     luckyRewardUnlocked: payment.pricing.totalAmount >= 199
   });
 
-  const createdOrder = await order.save();
+  let createdOrder;
+  try {
+    createdOrder = await order.save();
+  } catch (saveError) {
+    // A concurrent verification (webhook + browser) already created this order.
+    if (saveError?.code === 11000) {
+      const existing = await Order.findOne({ orderId: customOrderId }).populate('user', 'name email phone');
+      if (existing) return existing;
+    }
+    throw saveError;
+  }
+
+  if (payment.couponCode) {
+    await recordCouponUse(payment.couponCode).catch((error) => logPaymentError('Coupon Usage Update Warning', error));
+  }
 
   // Update Payment record link
   payment.order = createdOrder._id;
@@ -145,14 +197,21 @@ const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawDat
  */
 const createCashfreeOrder = async (req, res, next) => {
   try {
-    const { items, deliveryAddress, couponCode = '' } = req.body;
+    const { items, couponCode = '' } = req.body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'No items in checkout' });
     }
+    if (items.length > MAX_CHECKOUT_ITEMS) {
+      return res.status(400).json({ message: `A checkout can contain at most ${MAX_CHECKOUT_ITEMS} items` });
+    }
 
-    if (!deliveryAddress) {
+    if (!req.body.deliveryAddress || typeof req.body.deliveryAddress !== 'object' || Array.isArray(req.body.deliveryAddress)) {
       return res.status(400).json({ message: 'Delivery address is required' });
+    }
+    const deliveryAddress = pickDeliveryAddress(req.body.deliveryAddress);
+    if (!deliveryAddress.fullName || !deliveryAddress.mobileNumber) {
+      return res.status(400).json({ message: 'Delivery address needs a name and mobile number' });
     }
 
     // SERVER-SIDE PRICE VALIDATION: Recalculate prices directly from DB Product models
@@ -160,59 +219,54 @@ const createCashfreeOrder = async (req, res, next) => {
     const orderItems = [];
 
     for (const item of items) {
-      const productId = item.product?._id || item.product || item._id;
-      let dbProduct = null;
+      if (!item || typeof item !== 'object') {
+        return res.status(400).json({ message: 'Invalid checkout item' });
+      }
+      const rawId = item.product?._id || item.product || item._id;
+      const productId = rawId ? String(rawId) : '';
 
-      if (productId && String(productId).match(/^[0-9a-fA-F]{24}$/)) {
-        dbProduct = await Product.findById(productId);
+      // Prices always come from the product in the database, never from the browser.
+      const dbProduct = isObjectId(productId) ? await Product.findById(productId) : null;
+      if (!dbProduct || ['INACTIVE', 'DRAFT'].includes(dbProduct.status)) {
+        return res.status(400).json({ message: 'One of the items in your cart is no longer available. Please refresh your cart.' });
+      }
+      if (dbProduct.status === 'OUT_OF_STOCK') {
+        return res.status(400).json({ message: `${dbProduct.name} is out of stock` });
       }
 
-      const unitPrice = dbProduct?.price || item.unitPrice || item.price || 499;
-      const quantity = Math.max(1, parseInt(item.quantity) || 1);
+      const unitPrice = Number(dbProduct.price);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        return res.status(400).json({ message: `${dbProduct.name} cannot be purchased right now` });
+      }
+      const quantity = Math.min(MAX_ITEM_QUANTITY, Math.max(1, parseInt(item.quantity, 10) || 1));
       calculatedSubtotal += unitPrice * quantity;
 
+      const customization = item.customization || item.customizationSnapshot || {};
       orderItems.push({
-        product: dbProduct ? dbProduct._id : (productId || null),
+        product: dbProduct._id,
         productSnapshot: {
-          name: dbProduct?.name || item.name || item.productSnapshot?.name || 'DD Mystery Box',
-          image: dbProduct?.image || item.image || item.productSnapshot?.image || '',
+          name: dbProduct.name || 'DD Mystery Box',
+          image: dbProduct.image || '',
           price: unitPrice,
-          description: dbProduct?.description || '',
-          contents: dbProduct?.contents || []
+          description: dbProduct.description || '',
+          contents: dbProduct.contents || []
         },
-        customizationSnapshot: item.customization || item.customizationSnapshot || {},
+        customizationSnapshot: customization && typeof customization === 'object' && !Array.isArray(customization) ? customization : {},
         quantity,
         unitPrice
       });
     }
 
-    // Server-side Coupon Verification
+    // Server-side coupon verification: only active coupons from Admin → Coupons, within their limits.
     let couponDiscount = 0;
     let validatedCouponCode = '';
     if (couponCode && String(couponCode).trim()) {
-      const cleanCode = String(couponCode).trim().toUpperCase();
-      try {
-        const dbCoupon = await Coupon.findOne({ code: cleanCode, isActive: true });
-        if (dbCoupon) {
-          if (dbCoupon.discountType === 'PERCENTAGE') {
-            couponDiscount = Math.round((calculatedSubtotal * dbCoupon.discountValue) / 100);
-            if (dbCoupon.maxDiscountAmount && dbCoupon.maxDiscountAmount > 0) {
-              couponDiscount = Math.min(couponDiscount, dbCoupon.maxDiscountAmount);
-            }
-          } else {
-            couponDiscount = Math.min(dbCoupon.discountValue, calculatedSubtotal);
-          }
-          validatedCouponCode = dbCoupon.code;
-        } else if (cleanCode === 'WELCOME50') {
-          couponDiscount = Math.round(calculatedSubtotal * 0.5);
-          validatedCouponCode = 'WELCOME50';
-        } else if (cleanCode === 'DD100') {
-          couponDiscount = Math.min(100, calculatedSubtotal);
-          validatedCouponCode = 'DD100';
-        }
-      } catch (cErr) {
-        logPaymentError('Coupon Validation Warning', cErr);
+      const result = await findUsableCoupon(String(couponCode), calculatedSubtotal);
+      if (result.error) {
+        return res.status(result.status || 400).json({ message: result.error });
       }
+      couponDiscount = result.discount;
+      validatedCouponCode = result.coupon.code;
     }
 
     const deliveryFee = 0;
@@ -299,13 +353,18 @@ const createCashfreeOrder = async (req, res, next) => {
 const verifyCashfreePayment = async (req, res) => {
   try {
     const param = req.params.orderId;
-    if (!param) {
+    if (!isOrderReference(param)) {
       return res.status(400).json({ message: 'Order ID parameter is required' });
     }
 
     // Check if Order already exists in DB
     let order = await Order.findOne({ $or: [{ orderId: param }, { orderNumber: param }] }).populate('user', 'name email phone');
     let payment = await Payment.findOne({ $or: [{ cashfreeOrderId: param }, { orderId: param }] });
+
+    // Customers may only look up their own checkouts. Same response as "not found" to avoid probing.
+    if (!canAccessPayment(req.user, { payment, order })) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
 
     if (order && order.paymentInfo?.status === 'PAID') {
       return res.json({
@@ -323,7 +382,7 @@ const verifyCashfreePayment = async (req, res) => {
 
       if (cashfreeResult.isPaid) {
         // PAYMENT VERIFIED: Create final Order document safely
-        order = await finalizePaidOrder(param, cashfreeResult.transactionId, cashfreeResult);
+        order = await finalizePaidOrder(param, cashfreeResult.transactionId, cashfreeResult, cashfreeResult.orderAmount);
         payment = await Payment.findOne({ $or: [{ cashfreeOrderId: param }, { orderId: param }] });
 
         return res.json({
@@ -361,7 +420,7 @@ const verifyCashfreePayment = async (req, res) => {
     });
   } catch (error) {
     logPaymentError('Verify Cashfree Payment Error', error);
-    res.status(500).json({ message: error.message || 'Failed to verify payment' });
+    res.status(500).json({ message: 'Failed to verify payment' });
   }
 };
 
@@ -374,14 +433,12 @@ const handleCashfreeWebhook = async (req, res) => {
   try {
     const signature = req.headers['x-webhook-signature'];
     const timestamp = req.headers['x-webhook-timestamp'];
-    const payload = req.body;
+    const payload = req.body || {};
 
-    if (process.env.CASHFREE_ENV === 'PRODUCTION' && signature && timestamp) {
-      const isValid = verifyWebhookSignature(signature, req.rawBody || payload, timestamp);
-      if (!isValid) {
-        console.error('[Cashfree Webhook] Invalid signature');
-        return res.status(400).json({ message: 'Invalid webhook signature' });
-      }
+    // Every webhook must carry a valid Cashfree signature over the exact raw body, in every environment.
+    if (!signature || !timestamp || !req.rawBody || !verifyWebhookSignature(signature, req.rawBody, timestamp)) {
+      console.error('[Cashfree Webhook] Rejected: missing or invalid signature');
+      return res.status(401).json({ message: 'Invalid webhook signature' });
     }
 
     const eventType = payload.type || payload.event;
@@ -390,13 +447,19 @@ const handleCashfreeWebhook = async (req, res) => {
     const paymentData = payload.data?.payment || payload.payment || {};
     const paymentStatus = paymentData.payment_status || orderData.order_status;
 
-    if (!orderId) {
+    if (!orderId || !isOrderReference(String(orderId))) {
       return res.status(200).json({ status: 'OK', message: 'No order_id in webhook' });
     }
 
     if (paymentStatus === 'SUCCESS' || paymentStatus === 'PAID' || eventType === 'PAYMENT_SUCCESS_WEBHOOK') {
-      const transactionId = paymentData.cf_payment_id || `cf_wh_${Date.now()}`;
-      await finalizePaidOrder(orderId, transactionId, payload);
+      // Never trust the event alone: confirm the order is PAID, and for how much, with Cashfree's API.
+      const confirmed = await verifyOrderPayment(String(orderId));
+      if (!confirmed.isPaid) {
+        console.warn('[Cashfree Webhook] Success event not confirmed by Cashfree API', { status: confirmed.status });
+        return res.status(200).json({ status: 'OK', message: 'Payment not confirmed' });
+      }
+      const transactionId = paymentData.cf_payment_id || confirmed.transactionId || `cf_wh_${Date.now()}`;
+      await finalizePaidOrder(String(orderId), String(transactionId), payload, confirmed.orderAmount);
     } else if (paymentStatus === 'FAILED' || paymentStatus === 'CANCELLED' || paymentStatus === 'EXPIRED') {
       await Payment.findOneAndUpdate(
         { $or: [{ cashfreeOrderId: orderId }, { orderId }] },
@@ -407,7 +470,7 @@ const handleCashfreeWebhook = async (req, res) => {
     res.status(200).json({ status: 'OK' });
   } catch (error) {
     logPaymentError('Cashfree Webhook Error', error);
-    res.status(500).json({ status: 'ERROR', message: error.message });
+    res.status(500).json({ status: 'ERROR' });
   }
 };
 
@@ -457,7 +520,7 @@ const adminGetPendingPayments = async (req, res) => {
     res.json(payments);
   } catch (error) {
     logPaymentError('Admin Get Payments Error', error);
-    res.status(500).json({ message: error.message || 'Failed to fetch payments list' });
+    res.status(500).json({ message: 'Failed to fetch payments list' });
   }
 };
 
@@ -476,7 +539,7 @@ const cleanupExpiredPendingPaymentsApi = async (req, res) => {
     });
   } catch (error) {
     logPaymentError('Cleanup Expired API Error', error);
-    res.status(500).json({ message: error.message || 'Failed to clean expired payments' });
+    res.status(500).json({ message: 'Failed to clean expired payments' });
   }
 };
 
