@@ -5,6 +5,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { OptimizedImage } from '../common/OptimizedImage';
 import { safeSetSessionItem, sanitizeProduct } from '../../utils/storage';
+import { isVariantProduct, priceRange, isSoldOut } from '../../utils/variants';
 
 const diwaliCampaignStartsAt = Date.parse('2026-10-29T00:00:00+05:30');
 const diwaliCampaignEndsAt = Date.parse('2026-11-09T00:00:00+05:30');
@@ -32,8 +33,14 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
 
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 
+  // Variant products are one card; the customer picks the colour/design on the details page.
+  const hasVariants = isVariantProduct(product);
+  const range = priceRange(product);
+  const soldOut = isSoldOut(product);
   const contentsCount = product.contents?.length || (product.price === 499 ? 16 : 5);
-  const contentsLabel = product.price === 499 ? `${contentsCount}+ Nostalgia Items` : `${contentsCount} Surprise Gifts`;
+  const contentsLabel = hasVariants
+    ? `${product.variants.length} options available`
+    : product.price === 499 ? `${contentsCount}+ Nostalgia Items` : `${contentsCount} Surprise Gifts`;
   const discount = product.originalPrice > product.price
     ? Math.round((1 - product.price / product.originalPrice) * 100)
     : 0;
@@ -59,7 +66,11 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
     if (cartState === 'adding') return;
     setCartState('adding');
     try {
-      await addToCart(product, defaultCustomization(product), 1);
+      const result = await addToCart(product, defaultCustomization(product), 1);
+      if (result && result.success === false) {
+        setCartState('idle');
+        return;
+      }
       setCartState('added');
     } catch {
       setCartState('idle');
@@ -94,6 +105,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
             <span className="badge badge-new uppercase">{product.tag}</span>
           ) : null}
           {discount > 0 && <span className="badge badge-sale">-{discount}%</span>}
+          {soldOut && <span className="badge badge-muted">Sold out</span>}
         </div>
 
         <button
@@ -145,7 +157,10 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
         {/* Price */}
         <div className="mt-auto pt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-bold text-white tracking-[-0.02em]">₹{product.price}</span>
+            <span className="text-xl font-bold text-white tracking-[-0.02em]">
+              {hasVariants && range.min !== range.max && <span className="text-sm font-medium text-white/50">From </span>}
+              ₹{hasVariants ? range.min : product.price}
+            </span>
             {discount > 0 && (
               <>
                 <span className="text-sm text-white/40 line-through">₹{product.originalPrice}</span>
@@ -157,6 +172,16 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
         </div>
 
         {/* Actions */}
+        {hasVariants ? (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link
+            to={`/product/${product._id}`}
+            className={`btn col-span-2 h-11 ${soldOut ? 'btn-secondary' : 'btn-primary'}`}
+          >
+            {soldOut ? 'View product (sold out)' : `Choose Option (${product.variants.length})`}
+          </Link>
+        </div>
+        ) : (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button onClick={handleBuyNow} className="btn btn-primary col-span-2 h-11">
             Buy Now (₹{product.price})
@@ -179,6 +204,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
             <Sparkles className="w-4 h-4" strokeWidth={1.75} /> Customize
           </Link>
         </div>
+        )}
       </div>
     </article>
   );

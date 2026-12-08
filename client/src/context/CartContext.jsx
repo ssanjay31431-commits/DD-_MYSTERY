@@ -47,15 +47,18 @@ export const CartProvider = ({ children }) => {
     }
   }, [user]);
 
-  const addToCart = async (product, customization, quantity = 1) => {
+  // `variant` is the chosen option of a variant product (null for individual products).
+  const addToCart = async (product, customization, quantity = 1, variant = null) => {
     if (!product) return;
+    const label = variant ? `${product.name || 'Mystery Box'} (${variant.name})` : (product.name || 'Mystery Box');
 
     const newItem = sanitizeItem({
       _id: `item_${Date.now()}`,
       product,
       customization,
       quantity,
-      unitPrice: product.price || 499
+      unitPrice: variant ? (variant.effectivePrice || variant.price || product.price) : (product.price || 499),
+      variant
     });
 
     if (user) {
@@ -63,15 +66,21 @@ export const CartProvider = ({ children }) => {
         const { data } = await API.post('/cart/add', {
           productId: product._id,
           customization,
-          quantity
+          quantity,
+          ...(variant ? { variantId: variant._id } : {})
         });
         if (data && Array.isArray(data.items)) {
           setCartItems(data.items);
           safeSetLocalItem('dd_guest_cart', data.items.map(sanitizeItem));
-          addToast(`Added ${product.name || 'Mystery Box'} to Cart!`);
-          return;
+          addToast(`Added ${label} to Cart!`);
+          return { success: true };
         }
       } catch (error) {
+        // The server refuses sold-out or invalid options: tell the customer instead of saving it locally.
+        if (error.response && error.response.status < 500) {
+          addToast(error.response.data?.message || 'Could not add this item to your cart', 'error');
+          return { success: false };
+        }
         console.warn('API cart/add endpoint notice, storing locally:', error.message);
       }
     }
@@ -81,7 +90,8 @@ export const CartProvider = ({ children }) => {
     const updated = [...currentList, newItem];
     setCartItems(updated);
     safeSetLocalItem('dd_guest_cart', updated.map(sanitizeItem));
-    addToast(`Added ${product.name || 'Mystery Box'} to Cart!`);
+    addToast(`Added ${label} to Cart!`);
+    return { success: true };
   };
 
   const updateQuantity = async (itemId, quantity) => {

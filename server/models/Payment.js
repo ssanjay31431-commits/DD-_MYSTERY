@@ -43,9 +43,30 @@ const paymentSchema = new mongoose.Schema(
         },
         customizationSnapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
         quantity: { type: Number, default: 1 },
-        unitPrice: { type: Number, default: 0 }
+        unitPrice: { type: Number, default: 0 },
+        variant: {
+          variantId: { type: mongoose.Schema.Types.ObjectId, default: null },
+          name: { type: String, default: '' },
+          sku: { type: String, default: '' },
+          image: { type: String, default: '' }
+        }
       }
     ],
+    // Variant stock held for this checkout while the customer pays.
+    // RESERVED -> COMMITTED (paid) or RELEASED (failed / cancelled / expired). NONE = nothing held.
+    stockReservations: [
+      {
+        product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+        variantId: { type: mongoose.Schema.Types.ObjectId },
+        quantity: { type: Number, min: 1 }
+      }
+    ],
+    stockState: {
+      type: String,
+      enum: ['NONE', 'RESERVED', 'COMMITTED', 'RELEASED'],
+      default: 'NONE'
+    },
+    reservationExpiresAt: { type: Date, default: null },
     pricing: {
       subtotal: { type: Number, default: 0 },
       deliveryFee: { type: Number, default: 0 },
@@ -108,5 +129,7 @@ const paymentSchema = new mongoose.Schema(
 
 paymentSchema.index({ createdAt: -1 });
 paymentSchema.index({ status: 1, createdAt: -1 });
+// Finds stale stock holds quickly.
+paymentSchema.index({ stockState: 1, reservationExpiresAt: 1 });
 
 module.exports = mongoose.model('Payment', paymentSchema);

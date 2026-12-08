@@ -7,7 +7,8 @@ import { ScrollToTop } from './components/ScrollToTop';
 const AdminLogin = lazy(() => import('./pages/AdminLogin').then((module) => ({ default: module.AdminLogin })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
 const AdminProducts = lazy(() => import('./pages/AdminProducts').then((module) => ({ default: module.AdminProducts })));
-const ProductForm = lazy(() => import('./pages/ProductForm').then((module) => ({ default: module.ProductForm })));
+const AddProductChooser = lazy(() => import('./pages/AddProductChooser').then((module) => ({ default: module.AddProductChooser })));
+const EditProductRouter = lazy(() => import('./pages/AddProductChooser').then((module) => ({ default: module.EditProductRouter })));
 const AdminOrders = lazy(() => import('./pages/AdminOrders').then((module) => ({ default: module.AdminOrders })));
 const OrderDetailsView = lazy(() => import('./pages/OrderDetailsView').then((module) => ({ default: module.OrderDetailsView })));
 const AdminPaymentVerification = lazy(() => import('./pages/AdminPaymentVerification').then((module) => ({ default: module.AdminPaymentVerification })));
@@ -58,7 +59,7 @@ export default function App() {
               path="/admin/products/new"
               element={
                 <AdminProtectedRoute>
-                  <ProductForm />
+                  <AddProductChooser />
                 </AdminProtectedRoute>
               }
             />
@@ -67,7 +68,7 @@ export default function App() {
               path="/admin/products/edit/:id"
               element={
                 <AdminProtectedRoute>
-                  <ProductForm />
+                  <EditProductRouter />
                 </AdminProtectedRoute>
               }
             />

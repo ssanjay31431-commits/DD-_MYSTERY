@@ -13,14 +13,20 @@ const PRODUCT_RESPONSE_FIELDS = [
   'contents.quantity', 'contents.category', 'contents.isMystery', 'contents.sortOrder',
   'contents.active', 'highlights', 'features', 'categoryName', 'status',
   'isFeatured', 'stock', 'rating', 'numReviews', 'createdAt', 'updatedAt',
-  'sku', 'weight', 'deliveryCharge', 'advanceAmount'
+  'sku', 'weight', 'deliveryCharge', 'advanceAmount',
+  // Variant data without the (large) image strings; images are served by URL.
+  'productType', 'variants._id', 'variants.name', 'variants.price', 'variants.stock',
+  'variants.sku', 'variants.isDefault', 'variants.sortOrder', 'variants.active'
 ].join(' ');
+
+const MAX_VARIANTS = 30;
+const MAX_VARIANT_STOCK = 1000000;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const getImageUrl = (req, productId, contentId) => {
-  const contentPath = contentId ? `/content/${contentId}` : '';
-  return `${req.protocol}://${req.get('host')}/api/products/${productId}/image${contentPath}`;
+const getImageUrl = (req, productId, itemId, kind = 'content') => {
+  const itemPath = itemId ? `/${kind}/${itemId}` : '';
+  return `${req.protocol}://${req.get('host')}/api/products/${productId}/image${itemPath}`;
 };
 
 const serializeProduct = (product, req) => {
@@ -31,6 +37,29 @@ const serializeProduct = (product, req) => {
       ...content,
       image: getImageUrl(req, result._id, content._id)
     }));
+  }
+
+  result.productType = result.productType === 'VARIANT' ? 'VARIANT' : 'SINGLE';
+  if (result.productType === 'VARIANT') {
+    result.variants = (result.variants || [])
+      .filter((variant) => variant.active !== false)
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+      .map((variant) => ({
+        _id: variant._id,
+        name: variant.name,
+        price: Number.isFinite(variant.price) && variant.price > 0 ? variant.price : null,
+        effectivePrice: Number.isFinite(variant.price) && variant.price > 0 ? variant.price : result.price,
+        stock: Math.max(0, Number(variant.stock) || 0),
+        inStock: (Number(variant.stock) || 0) > 0,
+        sku: variant.sku || '',
+        isDefault: Boolean(variant.isDefault),
+        sortOrder: variant.sortOrder || 0,
+        image: getImageUrl(req, result._id, variant._id, 'variant')
+      }));
+    // The listing's stock is the total across variants.
+    result.stock = result.variants.reduce((sum, variant) => sum + variant.stock, 0);
+  } else {
+    result.variants = [];
   }
   return result;
 };
@@ -71,7 +100,7 @@ const validateImageSource = (value) => {
   return 'Image must be an https URL or an uploaded PNG, JPEG, WebP or GIF';
 };
 
-const findInvalidProductImage = (image, contents, productId) => {
+const findInvalidProductImage = (image, contents, productId, variants) => {
   if (!(productId && isProductImageReference(image, productId))) {
     const error = validateImageSource(image);
     if (error) return error;
@@ -84,22 +113,129 @@ const findInvalidProductImage = (image, contents, productId) => {
       if (error) return error;
     }
   }
+  if (Array.isArray(variants)) {
+    for (const variant of variants) {
+      if (!variant || typeof variant !== 'object') continue;
+      if (productId && variant._id && isProductImageReference(variant.image, productId, variant._id, 'variant')) continue;
+      const error = validateImageSource(variant.image);
+      if (error) return `Variant "${variant.name || ''}": ${error}`;
+    }
+  }
   return null;
 };
 
-const isProductImageReference = (value, productId, contentId) => {
+/**
+ * Validates the variants sent by the admin form and merges them with the
+ * product's existing variants. Existing variant ids are kept so carts and
+ * orders that point at them stay valid. Returns { variants } or { error }.
+ */
+const buildVariants = (input, existingProduct) => {
+  if (!Array.isArray(input) || input.length === 0) {
+    return { error: 'Add at least one variant (for example: Black, Silver, Gold).' };
+  }
+  if (input.length > MAX_VARIANTS) {
+    return { error: `A product can have at most ${MAX_VARIANTS} variants` };
+  }
+
+  const existing = existingProduct?.variants || [];
+  const seenNames = new Set();
+  const variants = [];
+
+  for (let index = 0; index < input.length; index += 1) {
+    const raw = input[index];
+    if (!raw || typeof raw !== 'object') return { error: `Variant #${index + 1} is invalid` };
+
+    const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+    if (!name || name.length > 60) return { error: `Variant #${index + 1} needs a name of up to 60 characters` };
+    const nameKey = name.toLowerCase();
+    if (seenNames.has(nameKey)) return { error: `Variant name "${name}" is used twice` };
+    seenNames.add(nameKey);
+
+    const stock = Number(raw.stock);
+    if (!Number.isInteger(stock) || stock < 0 || stock > MAX_VARIANT_STOCK) {
+      return { error: `Stock for "${name}" must be a whole number of 0 or more` };
+    }
+
+    let price = null;
+    if (raw.price !== undefined && raw.price !== null && raw.price !== '') {
+      price = Number(raw.price);
+      if (!Number.isFinite(price) || price <= 0) return { error: `Price for "${name}" must be a positive number, or left empty` };
+    }
+
+    const sku = typeof raw.sku === 'string' ? raw.sku.trim() : '';
+    if (sku.length > 64) return { error: `SKU for "${name}" is too long` };
+
+    const previous = raw._id && /^[0-9a-fA-F]{24}$/.test(String(raw._id))
+      ? existing.find((variant) => String(variant._id) === String(raw._id))
+      : null;
+
+    let image = typeof raw.image === 'string' ? raw.image : '';
+    if (previous && existingProduct && isProductImageReference(image, existingProduct._id, previous._id, 'variant')) {
+      image = previous.image; // unchanged image: keep the stored data
+    }
+
+    variants.push({
+      ...(previous ? { _id: previous._id } : {}),
+      name,
+      image,
+      price,
+      stock,
+      sku,
+      isDefault: Boolean(raw.isDefault),
+      sortOrder: index,
+      active: true
+    });
+  }
+
+  // Exactly one default: the first one marked, otherwise the first variant.
+  const firstDefault = variants.findIndex((variant) => variant.isDefault);
+  variants.forEach((variant, index) => { variant.isDefault = index === (firstDefault === -1 ? 0 : firstDefault); });
+
+  return { variants };
+};
+
+const isProductImageReference = (value, productId, contentId, kind = 'content') => {
   if (typeof value !== 'string') return false;
   try {
     const url = new URL(value, 'http://localhost');
-    const path = `/api/products/${productId}/image${contentId ? `/content/${contentId}` : ''}`;
+    const path = `/api/products/${productId}/image${contentId ? `/${kind}/${contentId}` : ''}`;
     return url.pathname === path;
   } catch {
     return false;
   }
 };
 
-const getImageExpression = (contentId) => {
+const getImageExpression = (contentId, kind = 'content') => {
   if (!contentId) return '$image';
+
+  if (kind === 'variant') {
+    // A variant without its own image shows the main product image.
+    return {
+      $let: {
+        vars: {
+          variant: {
+            $arrayElemAt: [
+              {
+                $filter: {
+                  input: { $ifNull: ['$variants', []] },
+                  as: 'item',
+                  cond: { $eq: ['$$item._id', new mongoose.Types.ObjectId(contentId)] }
+                }
+              },
+              0
+            ]
+          }
+        },
+        in: {
+          $cond: [
+            { $gt: [{ $strLenBytes: { $ifNull: ['$$variant.image', ''] } }, 0] },
+            '$$variant.image',
+            { $ifNull: ['$image', ''] }
+          ]
+        }
+      }
+    };
+  }
 
   return {
     $let: {
@@ -143,7 +279,9 @@ const readImageChunk = async (productId, imageExpression, offset, length) => {
 
 const getProductImage = async (req, res, next) => {
   try {
-    const { id, itemId } = req.params;
+    const { id } = req.params;
+    const itemId = req.params.itemId || req.params.variantId;
+    const imageKind = req.params.variantId ? 'variant' : 'content';
     if (!/^[0-9a-fA-F]{24}$/.test(id) || (itemId && !/^[0-9a-fA-F]{24}$/.test(itemId))) {
       return res.status(404).json({ message: 'Product image not found' });
     }
@@ -154,7 +292,7 @@ const getProductImage = async (req, res, next) => {
       return res.status(400).json({ message: 'Image width must be 320, 640, or 960' });
     }
 
-    const imageExpression = getImageExpression(itemId);
+    const imageExpression = getImageExpression(itemId, imageKind);
     const fallbackExpression = { $ifNull: [imageExpression, ''] };
     const [metadata] = await Product.aggregate([
       { $match: { _id: new mongoose.Types.ObjectId(id) } },
@@ -328,6 +466,10 @@ const getProductById = async (req, res, next) => {
     }
 
     if (product) {
+      if (product.productType === 'VARIANT') {
+        // Return stock held by abandoned checkouts (throttled; does not delay this response).
+        require('./paymentController').settleStaleReservations().catch(() => {});
+      }
       res.json(serializeProduct(product, req));
     } else {
       res.status(404).json({ message: 'Product box tier not found' });
@@ -363,6 +505,7 @@ const createProduct = async (req, res) => {
       weight,
       deliveryCharge = 0
     } = req.body;
+    const productType = req.body.productType === 'VARIANT' ? 'VARIANT' : 'SINGLE';
 
     if (typeof name !== 'string' || !name.trim() || name.length > 200) {
       return res.status(400).json({ message: 'Product name is required' });
@@ -370,9 +513,16 @@ const createProduct = async (req, res) => {
     if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
       return res.status(400).json({ message: 'Product price must be a positive number' });
     }
-    const imageError = findInvalidProductImage(image, contents);
+    const imageError = findInvalidProductImage(image, contents, undefined, productType === 'VARIANT' ? req.body.variants : undefined);
     if (imageError) {
       return res.status(400).json({ message: imageError });
+    }
+
+    let variants = [];
+    if (productType === 'VARIANT') {
+      const built = buildVariants(req.body.variants, null);
+      if (built.error) return res.status(400).json({ message: built.error });
+      variants = built.variants;
     }
 
     const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
@@ -394,10 +544,12 @@ const createProduct = async (req, res) => {
       categoryName: categoryName || 'Mystery Box',
       status,
       isFeatured,
-      stock: Number(stock),
+      stock: productType === 'VARIANT' ? variants.reduce((sum, variant) => sum + variant.stock, 0) : Number(stock),
       sku: sku || `SKU-${Date.now()}`,
       weight: weight || '500g',
-      deliveryCharge: Number(deliveryCharge)
+      deliveryCharge: Number(deliveryCharge),
+      productType,
+      variants
     });
 
     const createdProduct = await product.save();
@@ -414,9 +566,26 @@ const updateProduct = async (req, res) => {
     const product = await Product.findById(req.params.id);
 
     if (product) {
-      const imageError = findInvalidProductImage(req.body.image, req.body.contents, product._id);
+      const isVariantProduct = req.body.productType === 'VARIANT' || (req.body.productType === undefined && product.productType === 'VARIANT');
+      const imageError = findInvalidProductImage(
+        req.body.image,
+        req.body.contents,
+        product._id,
+        isVariantProduct && Array.isArray(req.body.variants) ? req.body.variants : undefined
+      );
       if (imageError) {
         return res.status(400).json({ message: imageError });
+      }
+
+      // Variants change only when the variant form sends them; the classic form leaves them alone.
+      if (isVariantProduct && Array.isArray(req.body.variants)) {
+        const built = buildVariants(req.body.variants, product);
+        if (built.error) return res.status(400).json({ message: built.error });
+        product.productType = 'VARIANT';
+        product.variants = built.variants;
+        product.stock = built.variants.reduce((sum, variant) => sum + variant.stock, 0);
+      } else if (req.body.productType === 'VARIANT' && product.productType !== 'VARIANT') {
+        return res.status(400).json({ message: 'Add at least one variant (for example: Black, Silver, Gold).' });
       }
       if (req.body.price !== undefined && (!Number.isFinite(Number(req.body.price)) || Number(req.body.price) <= 0)) {
         return res.status(400).json({ message: 'Product price must be a positive number' });
@@ -450,7 +619,9 @@ const updateProduct = async (req, res) => {
       product.categoryName = req.body.categoryName || product.categoryName;
       product.status = req.body.status || product.status;
       product.isFeatured = req.body.isFeatured ?? product.isFeatured;
-      product.stock = req.body.stock ?? product.stock;
+      if (product.productType !== 'VARIANT') {
+        product.stock = req.body.stock ?? product.stock;
+      }
       product.sku = req.body.sku || product.sku;
       product.weight = req.body.weight || product.weight;
       product.deliveryCharge = req.body.deliveryCharge ?? product.deliveryCharge;
@@ -497,7 +668,13 @@ const duplicateProduct = async (req, res) => {
       stock: sourceProduct.stock,
       sku: `SKU-COPY-${Date.now()}`,
       weight: sourceProduct.weight,
-      deliveryCharge: sourceProduct.deliveryCharge
+      deliveryCharge: sourceProduct.deliveryCharge,
+      productType: sourceProduct.productType || 'SINGLE',
+      // New ids for the copy's variants so the two products never share stock.
+      variants: (sourceProduct.variants || []).map((variant) => {
+        const { _id, ...rest } = variant.toObject();
+        return { ...rest, sku: rest.sku ? `${rest.sku}-COPY` : '' };
+      })
     });
 
     const savedClone = await clonedProduct.save();

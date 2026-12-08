@@ -38,7 +38,13 @@ const isConfigured = () => {
 /**
  * Create Official Cashfree PG Order Session
  */
-const createOrderSession = async ({ orderId, amount, currency = 'INR', customer = {}, returnUrl }) => {
+// Cashfree expects ISO 8601 with an explicit offset, e.g. 2026-12-08T18:30:00+05:30.
+const toCashfreeIstTime = (date) => {
+  const ist = new Date(date.getTime() + 330 * 60 * 1000);
+  return `${ist.toISOString().slice(0, 19)}+05:30`;
+};
+
+const createOrderSession = async ({ orderId, amount, currency = 'INR', customer = {}, returnUrl, expiresAt }) => {
   const { baseUrl, appId, secretKey, env, isProd } = getCashfreeCredentials();
 
   if (!appId || !secretKey || appId.includes('your_') || secretKey.includes('your_')) {
@@ -63,6 +69,10 @@ const createOrderSession = async ({ orderId, amount, currency = 'INR', customer 
       return_url: returnUrl || `${process.env.CLIENT_URL || 'https://dd-mystery.vercel.app'}/payment?order_id={order_id}`
     }
   };
+  // Checkouts that hold variant stock must not accept payment after the hold ends.
+  if (expiresAt instanceof Date && !Number.isNaN(expiresAt.getTime())) {
+    payload.order_expiry_time = toCashfreeIstTime(expiresAt);
+  }
 
   let currentOrderId = String(orderId);
   let responseData = null;

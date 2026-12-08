@@ -15,8 +15,20 @@ export const sanitizeProduct = (product) => {
     price: product.price || 499,
     image: mainImage,
     description: typeof product.description === 'string' ? product.description.slice(0, 300) : '',
-    contents: Array.isArray(product.contents) ? product.contents.slice(0, 10) : []
+    contents: Array.isArray(product.contents) ? product.contents.slice(0, 10) : [],
+    productType: product.productType === 'VARIANT' ? 'VARIANT' : 'SINGLE'
   };
+};
+
+// Cart lines from the server carry variantId/variantName/variantImage; local lines carry `variant`.
+const pickVariant = (item) => {
+  if (item.variant && item.variant._id) {
+    return { _id: item.variant._id, name: item.variant.name || '', image: item.variant.image || '' };
+  }
+  if (item.variantId) {
+    return { _id: item.variantId, name: item.variantName || '', image: item.variantImage || '' };
+  }
+  return null;
 };
 
 export const sanitizeItem = (item) => {
@@ -28,7 +40,8 @@ export const sanitizeItem = (item) => {
     product: sanitizeProduct(item.product),
     customization,
     quantity: item.quantity || 1,
-    unitPrice: item.unitPrice || item.price || item.product?.price || 499
+    unitPrice: item.unitPrice || item.price || item.product?.price || 499,
+    variant: pickVariant(item)
   };
 };
 

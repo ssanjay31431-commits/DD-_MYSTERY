@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sparkles, Check, Gift, Heart, Star, ArrowLeft, ShoppingBag, Zap, Award, ShieldCheck } from 'lucide-react';
 import API from '../services/api';
 import { CardSkeleton } from '../components/common/SkeletonLoader';
@@ -7,10 +7,15 @@ import { OptimizedImage } from '../components/common/OptimizedImage';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { safeSetSessionItem, sanitizeProduct } from '../utils/storage';
+import { isVariantProduct, findVariant, getDefaultVariant, variantPrice, toCartVariant } from '../utils/variants';
+
+const MAX_QUANTITY = 20;
 
 export const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeImage, setActiveImage] = useState('');
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
@@ -19,6 +24,38 @@ export const ProductDetails = () => {
 
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { addToCart } = useCart();
+
+  // Variant products: the selection lives in the URL (?variant=) so it survives refresh and sharing.
+  const hasVariants = isVariantProduct(product);
+  const selectedVariant = hasVariants
+    ? (findVariant(product, searchParams.get('variant')) || getDefaultVariant(product))
+    : null;
+  const availableStock = selectedVariant ? Math.max(0, selectedVariant.stock || 0) : null;
+  const isSelectedSoldOut = Boolean(selectedVariant) && availableStock <= 0;
+  const maxQuantity = selectedVariant ? Math.min(MAX_QUANTITY, availableStock) : MAX_QUANTITY;
+
+  const gallery = useMemo(() => {
+    if (!product) return [];
+    const main = { key: 'main', src: product.image, label: product.name, variantId: null };
+    if (!isVariantProduct(product)) return [main];
+    return [main, ...product.variants.map((variant) => ({
+      key: String(variant._id), src: variant.image, label: variant.name, variantId: variant._id
+    }))];
+  }, [product]);
+
+  // Show the selected variant's image whenever the selection changes.
+  useEffect(() => {
+    if (!product) return;
+    setActiveImage(selectedVariant?.image || product.image);
+    setQuantity((current) => Math.max(1, Math.min(current, selectedVariant ? Math.max(1, availableStock) : MAX_QUANTITY)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product, selectedVariant?._id]);
+
+  const selectVariant = (variantId) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('variant', String(variantId));
+    setSearchParams(next, { replace: true }); // same page, no reload
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,7 +86,7 @@ export const ProductDetails = () => {
       theme: targetProduct?.price === 499 ? 'Nostalgia' : 'Choco Party',
       personalMessage: `Happy Birthday! Enjoy your ${targetProduct?.name} surprise!`
     };
-    await addToCart(targetProduct, customizationDefault, quantity);
+    await addToCart(targetProduct, customizationDefault, quantity, selectedVariant);
   };
 
   const handleBuyNow = async () => {
@@ -66,7 +103,8 @@ export const ProductDetails = () => {
       product: sanitizeProduct(targetProduct),
       customization: customizationDefault,
       quantity: quantity,
-      unitPrice: targetProduct.price || 499
+      unitPrice: selectedVariant ? variantPrice(targetProduct, selectedVariant) : (targetProduct.price || 499),
+      variant: toCartVariant(selectedVariant)
     };
     safeSetSessionItem('dd_buynow_item', buyNowItem);
     navigate('/checkout', { state: { isBuyNow: true } });
@@ -89,7 +127,8 @@ export const ProductDetails = () => {
   const currentProduct = product;
   const isWishlisted = isInWishlist(currentProduct._id);
   const contents = currentProduct.contents || [];
-  const price = currentProduct.price || 499;
+  const price = selectedVariant ? variantPrice(currentProduct, selectedVariant) : (currentProduct.price || 499);
+  const mainImage = activeImage || currentProduct.image;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -102,7 +141,15 @@ export const ProductDetails = () => {
         {/* Left Column: Product Image & Highlights */}
         <div className="space-y-6">
           <div className="relative rounded-3xl overflow-hidden bg-slate-900 aspect-square flex items-center justify-center border-2 border-purple-500/30 shadow-2xl">
-            <OptimizedImage src={currentProduct.image} alt={currentProduct.name} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" fetchPriority="high" className="w-full h-full object-cover rounded-3xl" />
+            <OptimizedImage
+              key={mainImage}
+              src={mainImage}
+              alt={selectedVariant ? `${currentProduct.name} – ${selectedVariant.name}` : currentProduct.name}
+              sizes="(max-width: 768px) 100vw, 50vw"
+              loading="eager"
+              fetchPriority="high"
+              className="img-fade-in w-full h-full object-cover rounded-3xl"
+            />
             
             {currentProduct.tag && (
               <span className="absolute top-4 left-4 px-4 py-1.5 rounded-full bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-black/30">
@@ -118,6 +165,30 @@ export const ProductDetails = () => {
               <Heart className={`w-5 h-5 ${isWishlisted ? 'text-pink-500 fill-pink-500' : ''}`} />
             </button>
           </div>
+
+          {/* Thumbnails: main image + one per variant. Clicking a variant thumbnail selects it. */}
+          {gallery.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 -mt-2" role="list" aria-label="Product images">
+              {gallery.map((item) => {
+                const isActive = item.src === mainImage;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="listitem"
+                    onClick={() => (item.variantId ? selectVariant(item.variantId) : setActiveImage(item.src))}
+                    className={`relative shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 transition-all ${
+                      isActive ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/30' : 'border-slate-800 opacity-70 hover:opacity-100'
+                    }`}
+                    aria-label={item.variantId ? `Show ${item.label}` : 'Show main image'}
+                    aria-current={isActive ? 'true' : undefined}
+                  >
+                    <OptimizedImage src={item.src} alt="" sizes="80px" className="w-full h-full object-cover" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Highlights Checklist */}
           {currentProduct.highlights && currentProduct.highlights.length > 0 && (
@@ -157,13 +228,55 @@ export const ProductDetails = () => {
 
             <div className="flex items-center gap-4 mt-3 pb-4 border-b border-slate-800">
               <span className="text-4xl font-black text-white font-display">₹{price}</span>
-              {currentProduct.originalPrice && (
+              {currentProduct.originalPrice > price && (
                 <span className="text-lg text-slate-400 line-through">₹{currentProduct.originalPrice}</span>
               )}
               <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-md border border-emerald-500/20">
                 Full Online Payment
               </span>
             </div>
+
+            {hasVariants && (
+              <div className="mt-4 space-y-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-xs font-bold text-slate-300">
+                    Option: <span className="text-white">{selectedVariant?.name}</span>
+                  </p>
+                  <p
+                    className={`text-xs font-bold ${
+                      isSelectedSoldOut ? 'text-rose-400' : availableStock <= 5 ? 'text-amber-300' : 'text-emerald-400'
+                    }`}
+                    aria-live="polite"
+                  >
+                    {isSelectedSoldOut ? 'Out of stock' : availableStock <= 5 ? `Only ${availableStock} left` : 'In stock'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choose an option">
+                  {currentProduct.variants.map((variant) => {
+                    const isSelected = String(variant._id) === String(selectedVariant?._id);
+                    const soldOut = !(variant.stock > 0);
+                    return (
+                      <button
+                        key={variant._id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => selectVariant(variant._id)}
+                        className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                          isSelected
+                            ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-white'
+                            : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                        } ${soldOut ? 'opacity-60' : ''}`}
+                      >
+                        <OptimizedImage src={variant.image} alt="" sizes="32px" className="w-7 h-7 rounded-lg object-cover" />
+                        <span className={soldOut ? 'line-through decoration-slate-500' : ''}>{variant.name}</span>
+                        {soldOut && <span className="text-[9px] font-black uppercase text-rose-300">Sold out</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mt-4">
               {currentProduct.description}
@@ -181,7 +294,8 @@ export const ProductDetails = () => {
               </div>
             )}
 
-            {/* Complete "What's Inside?" Section */}
+            {/* Complete "What's Inside?" Section (variant products without box items skip it) */}
+            {!(hasVariants && contents.length === 0) && (
             <div className="mt-6 p-5 rounded-2xl bg-slate-950/90 border-2 border-pink-500/30 space-y-3">
               <div className="flex justify-between items-center pb-2 border-b border-slate-800">
                 <h3 className="text-sm font-black text-white font-display uppercase flex items-center gap-2">
@@ -223,6 +337,7 @@ export const ProductDetails = () => {
                 })}
               </div>
             </div>
+            )}
 
           </div>
 
@@ -240,8 +355,9 @@ export const ProductDetails = () => {
                   </button>
                   <span className="px-4 py-1.5 text-white font-bold text-sm">{quantity}</span>
                   <button
-                    onClick={() => setQuantity(quantity + 1)}
-                    className="px-3 py-1.5 text-slate-400 hover:text-white font-bold"
+                    onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))}
+                    disabled={quantity >= maxQuantity}
+                    className="px-3 py-1.5 text-slate-400 hover:text-white font-bold disabled:opacity-30"
                   >
                     +
                   </button>
@@ -249,7 +365,7 @@ export const ProductDetails = () => {
               </div>
 
               <Link
-                to={`/customize/${currentProduct._id}`}
+                to={`/customize/${currentProduct._id}${selectedVariant ? `?variant=${selectedVariant._id}` : ''}`}
                 className="text-xs font-bold text-purple-400 hover:text-pink-400 flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Customize Details →
@@ -259,16 +375,18 @@ export const ProductDetails = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={handleAddToCart}
-                className="py-4 px-6 rounded-2xl bg-slate-900 border border-purple-500/40 text-slate-200 hover:text-white hover:border-purple-500 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                disabled={isSelectedSoldOut}
+                className="disabled:opacity-40 disabled:cursor-not-allowed py-4 px-6 rounded-2xl bg-slate-900 border border-purple-500/40 text-slate-200 hover:text-white hover:border-purple-500 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
               >
                 <ShoppingBag className="w-4 h-4" /> Add To Cart
               </button>
 
               <button
                 onClick={handleBuyNow}
-                className="py-4 px-6 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-black/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                disabled={isSelectedSoldOut}
+                className="disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 py-4 px-6 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-black/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
               >
-                <Zap className="w-4 h-4 fill-white" /> Buy Now (₹{price * quantity})
+                <Zap className="w-4 h-4 fill-white" /> {isSelectedSoldOut ? 'Out of Stock' : `Buy Now (₹${price * quantity})`}
               </button>
             </div>
           </div>

@@ -7,6 +7,14 @@ const Coupon = require('../models/Coupon');
 const NotificationLog = require('../models/NotificationLog');
 const { generateOrderId } = require('../utils/orderIdGenerator');
 const { findUsableCoupon, recordCouponUse } = require('../utils/coupons');
+const {
+  reserveVariantStock,
+  undoReservations,
+  releaseReservation,
+  commitReservation,
+  releaseExpiredReservations,
+  reservationExpiry
+} = require('../utils/variantStock');
 const { isObjectId, isOrderReference, isPlainString, sameId } = require('../middleware/securityMiddleware');
 
 const MAX_CHECKOUT_ITEMS = 20;
@@ -81,6 +89,9 @@ const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawDat
     throw mismatch;
   }
 
+  // Variant stock held for this checkout becomes the sale.
+  const stockResult = await commitReservation(payment);
+
   const customOrderId = payment.orderId;
   const expectedDelivery = new Date();
   expectedDelivery.setDate(expectedDelivery.getDate() + 4);
@@ -125,7 +136,12 @@ const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawDat
         status: 'ORDER_CONFIRMED',
         comment: `Online payment verified successfully via Cashfree. Ref: ${transactionId || customOrderId}`,
         timestamp: new Date()
-      }
+      },
+      ...(stockResult.ok ? [] : [{
+        status: 'ORDER_CONFIRMED',
+        comment: 'Stock alert: payment arrived after the stock hold expired and a variant sold out meanwhile. Please check stock before dispatch.',
+        timestamp: new Date()
+      }])
     ],
     expectedDeliveryDate: expectedDelivery,
     luckyRewardUnlocked: payment.pricing.totalAmount >= 199
@@ -191,6 +207,22 @@ const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawDat
 };
 
 /**
+ * Returns stock held by checkouts whose payment window has passed.
+ * Throttled to once a minute unless forced; never throws.
+ */
+let lastStockSettle = 0;
+async function settleStaleReservations({ force = false, limit } = {}) {
+  if (!force && Date.now() - lastStockSettle < 60 * 1000) return 0;
+  lastStockSettle = Date.now();
+  try {
+    return await releaseExpiredReservations({ verifyOrderPayment, finalizePaidOrder, limit });
+  } catch (error) {
+    logPaymentError('Stale Stock Settle Warning', error);
+    return 0;
+  }
+}
+
+/**
  * @desc Step 1: Create Cashfree Checkout Session & Temporary Payment Record
  * @route POST /api/payments/create-order
  * @access Protected (User)
@@ -217,6 +249,7 @@ const createCashfreeOrder = async (req, res, next) => {
     // SERVER-SIDE PRICE VALIDATION: Recalculate prices directly from DB Product models
     let calculatedSubtotal = 0;
     const orderItems = [];
+    const reservationLines = [];
 
     for (const item of items) {
       if (!item || typeof item !== 'object') {
@@ -234,26 +267,50 @@ const createCashfreeOrder = async (req, res, next) => {
         return res.status(400).json({ message: `${dbProduct.name} is out of stock` });
       }
 
-      const unitPrice = Number(dbProduct.price);
+      const quantity = Math.min(MAX_ITEM_QUANTITY, Math.max(1, parseInt(item.quantity, 10) || 1));
+
+      // Variant products need a real, active option; its price and stock come from the database.
+      let variant = null;
+      if (dbProduct.productType === 'VARIANT') {
+        const variantId = String(item.variantId || item.variant?._id || '');
+        variant = isObjectId(variantId) ? dbProduct.variants.id(variantId) : null;
+        if (!variant || variant.active === false) {
+          return res.status(400).json({ message: `Please choose an available option for ${dbProduct.name}` });
+        }
+        if (variant.stock < quantity) {
+          return res.status(400).json({
+            message: variant.stock > 0
+              ? `Only ${variant.stock} left of ${dbProduct.name} (${variant.name})`
+              : `${dbProduct.name} (${variant.name}) is out of stock`
+          });
+        }
+        reservationLines.push({ product: dbProduct._id, variantId: variant._id, quantity });
+      }
+
+      const unitPrice = variant && variant.price > 0 ? Number(variant.price) : Number(dbProduct.price);
       if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
         return res.status(400).json({ message: `${dbProduct.name} cannot be purchased right now` });
       }
-      const quantity = Math.min(MAX_ITEM_QUANTITY, Math.max(1, parseInt(item.quantity, 10) || 1));
       calculatedSubtotal += unitPrice * quantity;
 
+      const variantImage = variant
+        ? `${req.protocol}://${req.get('host')}/api/products/${dbProduct._id}/image/variant/${variant._id}`
+        : '';
       const customization = item.customization || item.customizationSnapshot || {};
       orderItems.push({
         product: dbProduct._id,
         productSnapshot: {
-          name: dbProduct.name || 'DD Mystery Box',
-          image: dbProduct.image || '',
+          // The variant is part of the name/image so every order view shows the exact option.
+          name: variant ? `${dbProduct.name} (${variant.name})` : (dbProduct.name || 'DD Mystery Box'),
+          image: variant ? variantImage : (dbProduct.image || ''),
           price: unitPrice,
           description: dbProduct.description || '',
           contents: dbProduct.contents || []
         },
         customizationSnapshot: customization && typeof customization === 'object' && !Array.isArray(customization) ? customization : {},
         quantity,
-        unitPrice
+        unitPrice,
+        ...(variant ? { variant: { variantId: variant._id, name: variant.name, sku: variant.sku || '', image: variantImage } } : {})
       });
     }
 
@@ -276,69 +333,102 @@ const createCashfreeOrder = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid total payment amount calculated' });
     }
 
-    const customOrderId = await generateOrderId();
-
-    const customerDetails = {
-      name: deliveryAddress.fullName || req.user.name || 'Customer',
-      email: deliveryAddress.email || req.user.email || 'customer@example.com',
-      phone: deliveryAddress.mobileNumber || req.user.phone || '9999999999'
-    };
-
-    const returnUrl = `${process.env.CLIENT_URL || 'https://dd-mystery.vercel.app'}/payment?order_id=${customOrderId}`;
-
-    // Create Cashfree Payment Order Session
-    const cashfreeSession = await createOrderSession({
-      orderId: customOrderId,
-      amount: totalAmount,
-      currency: 'INR',
-      customer: {
-        id: String(req.user._id),
-        ...customerDetails
-      },
-      returnUrl
-    });
-
-    if (!cashfreeSession || !cashfreeSession.paymentSessionId) {
-      throw new Error('Failed to obtain Cashfree payment session');
+    // Hold variant stock for this checkout (all-or-nothing, atomic per variant).
+    let reservations = [];
+    let expiresAt = null;
+    if (reservationLines.length > 0) {
+      await settleStaleReservations({ force: true });
+      const reserved = await reserveVariantStock(reservationLines);
+      if (!reserved.ok) {
+        const product = await Product.findById(reserved.failed.product).select('name variants');
+        const variant = product?.variants.id(reserved.failed.variantId);
+        const left = Math.max(0, variant?.stock || 0);
+        return res.status(409).json({
+          message: left > 0
+            ? `Only ${left} left of ${product.name} (${variant.name}). Please lower the quantity.`
+            : `${product?.name || 'This product'} (${variant?.name || 'option'}) just sold out.`,
+          code: 'OUT_OF_STOCK'
+        });
+      }
+      reservations = reserved.reservations;
+      expiresAt = reservationExpiry();
     }
 
-    const finalOrderId = cashfreeSession.paymentOrderId || customOrderId;
+    try {
+      const customOrderId = await generateOrderId();
 
-    // CREATE TEMPORARY CHECKOUT / PAYMENT RECORD (DO NOT CREATE ORDER DOC YET)
-    const payment = await Payment.create({
-      orderId: finalOrderId,
-      cashfreeOrderId: finalOrderId,
-      customer: req.user._id,
-      customerDetails,
-      deliveryAddressSnapshot: deliveryAddress,
-      items: orderItems,
-      pricing: {
-        subtotal: calculatedSubtotal,
-        deliveryFee,
-        couponDiscount,
-        totalAmount
-      },
-      couponCode: validatedCouponCode,
-      amount: totalAmount,
-      currency: 'INR',
-      paymentSessionId: cashfreeSession.paymentSessionId,
-      paymentReference: finalOrderId,
-      paymentMethod: 'CASHFREE',
-      status: 'PENDING_PAYMENT'
-    });
+      const customerDetails = {
+        name: deliveryAddress.fullName || req.user.name || 'Customer',
+        email: deliveryAddress.email || req.user.email || 'customer@example.com',
+        phone: deliveryAddress.mobileNumber || req.user.phone || '9999999999'
+      };
 
-    res.status(201).json({
-      success: true,
-      order_id: finalOrderId,
-      orderId: finalOrderId,
-      paymentSessionId: cashfreeSession.paymentSessionId,
-      payment_session_id: cashfreeSession.paymentSessionId,
-      mode: cashfreeSession.mode || 'production',
-      environment: cashfreeSession.environment || 'PRODUCTION',
-      amount: totalAmount,
-      currency: 'INR',
-      paymentId: payment._id
-    });
+      const returnUrl = `${process.env.CLIENT_URL || 'https://dd-mystery.vercel.app'}/payment?order_id=${customOrderId}`;
+
+      // Create Cashfree Payment Order Session
+      const cashfreeSession = await createOrderSession({
+        orderId: customOrderId,
+        amount: totalAmount,
+        currency: 'INR',
+        customer: {
+          id: String(req.user._id),
+          ...customerDetails
+        },
+        returnUrl,
+        expiresAt: expiresAt || undefined
+      });
+
+      if (!cashfreeSession || !cashfreeSession.paymentSessionId) {
+        throw new Error('Failed to obtain Cashfree payment session');
+      }
+
+      const finalOrderId = cashfreeSession.paymentOrderId || customOrderId;
+
+      // CREATE TEMPORARY CHECKOUT / PAYMENT RECORD (DO NOT CREATE ORDER DOC YET)
+      const payment = await Payment.create({
+        orderId: finalOrderId,
+        cashfreeOrderId: finalOrderId,
+        customer: req.user._id,
+        customerDetails,
+        deliveryAddressSnapshot: deliveryAddress,
+        items: orderItems,
+        pricing: {
+          subtotal: calculatedSubtotal,
+          deliveryFee,
+          couponDiscount,
+          totalAmount
+        },
+        couponCode: validatedCouponCode,
+        amount: totalAmount,
+        currency: 'INR',
+        paymentSessionId: cashfreeSession.paymentSessionId,
+        paymentReference: finalOrderId,
+        paymentMethod: 'CASHFREE',
+        status: 'PENDING_PAYMENT',
+        stockReservations: reservations,
+        stockState: reservations.length > 0 ? 'RESERVED' : 'NONE',
+        reservationExpiresAt: expiresAt
+      });
+
+      res.status(201).json({
+        success: true,
+        order_id: finalOrderId,
+        orderId: finalOrderId,
+        paymentSessionId: cashfreeSession.paymentSessionId,
+        payment_session_id: cashfreeSession.paymentSessionId,
+        mode: cashfreeSession.mode || 'production',
+        environment: cashfreeSession.environment || 'PRODUCTION',
+        amount: totalAmount,
+        currency: 'INR',
+        paymentId: payment._id
+      });
+    } catch (checkoutError) {
+      // Cashfree or saving failed: give the held stock back straight away.
+      if (reservations.length > 0) {
+        await undoReservations(reservations).catch((error) => logPaymentError('Stock Undo Warning', error));
+      }
+      throw checkoutError;
+    }
   } catch (error) {
     next(error);
   }
@@ -393,10 +483,12 @@ const verifyCashfreePayment = async (req, res) => {
           order,
           payment
         });
-      } else if (cashfreeResult.status === 'FAILED' || cashfreeResult.status === 'CANCELLED' || cashfreeResult.status === 'EXPIRED') {
+      } else if (['FAILED', 'CANCELLED', 'EXPIRED', 'TERMINATED'].includes(cashfreeResult.status)) {
         if (payment) {
-          payment.status = cashfreeResult.status;
-          await payment.save();
+          // Cashfree has closed this order: no payment can arrive, so held stock goes back.
+          await releaseReservation(payment._id).catch((error) => logPaymentError('Stock Release Warning', error));
+          payment.status = cashfreeResult.status === 'TERMINATED' ? 'CANCELLED' : cashfreeResult.status;
+          await Payment.updateOne({ _id: payment._id }, { $set: { status: payment.status } });
         }
 
         return res.json({
@@ -479,9 +571,11 @@ const handleCashfreeWebhook = async (req, res) => {
  */
 const cleanupExpiredPendingPayments = async () => {
   try {
+    await settleStaleReservations({ force: true, limit: 100 });
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const result = await Payment.deleteMany({
       status: { $in: ['PENDING', 'PENDING_PAYMENT', 'FAILED', 'CANCELLED', 'EXPIRED'] },
+      stockState: { $ne: 'RESERVED' },
       createdAt: { $lt: oneDayAgo }
     });
     if (result.deletedCount > 0) {
@@ -554,5 +648,6 @@ module.exports = {
   createPaymentSession: createCashfreeOrder,
   finalizePaidOrder,
   cleanupExpiredPendingPayments,
-  cleanupExpiredPendingPaymentsApi
+  cleanupExpiredPendingPaymentsApi,
+  settleStaleReservations
 };

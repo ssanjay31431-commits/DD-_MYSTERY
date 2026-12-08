@@ -42,7 +42,16 @@ const createOrder = async (req, res) => {
         return res.status(400).json({ message: 'One of the items in your order is no longer available' });
       }
       const quantity = Math.min(20, Math.max(1, parseInt(item.quantity, 10) || 1));
-      pricedItems.push({ item, dbProduct, quantity, unitPrice: Number(dbProduct.price) || 0 });
+      let variant = null;
+      if (dbProduct.productType === 'VARIANT') {
+        const variantId = String(item.variantId || item.variant?._id || '');
+        variant = isObjectId(variantId) ? dbProduct.variants.id(variantId) : null;
+        if (!variant || variant.active === false) {
+          return res.status(400).json({ message: `Please choose an available option for ${dbProduct.name}` });
+        }
+      }
+      const unitPrice = variant && variant.price > 0 ? Number(variant.price) : (Number(dbProduct.price) || 0);
+      pricedItems.push({ item, dbProduct, quantity, unitPrice, variant });
     }
 
     const calculatedSubtotal = pricedItems.reduce((acc, { unitPrice, quantity }) => acc + unitPrice * quantity, 0);
@@ -78,10 +87,11 @@ const createOrder = async (req, res) => {
     const expectedDelivery = new Date();
     expectedDelivery.setDate(expectedDelivery.getDate() + 4);
 
-    const orderItems = pricedItems.map(({ item, dbProduct, quantity, unitPrice }) => ({
+    const orderItems = pricedItems.map(({ item, dbProduct, quantity, unitPrice, variant }) => ({
       product: dbProduct._id,
+      ...(variant ? { variant: { variantId: variant._id, name: variant.name, sku: variant.sku || '' } } : {}),
       productSnapshot: {
-        name: dbProduct.name || 'DD Mystery Box',
+        name: variant ? `${dbProduct.name} (${variant.name})` : (dbProduct.name || 'DD Mystery Box'),
         image: dbProduct.image || '',
         price: unitPrice,
         description: dbProduct.description || '',
