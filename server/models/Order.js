@@ -22,7 +22,14 @@ const orderItemSchema = new mongoose.Schema({
     photoUrl: String
   },
   quantity: { type: Number, required: true, default: 1 },
-  unitPrice: { type: Number, required: true }
+  unitPrice: { type: Number, required: true },
+  // Present only for variant products; productSnapshot.name/image already include the variant.
+  variant: {
+    variantId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    name: { type: String, default: '' },
+    sku: { type: String, default: '' },
+    image: { type: String, default: '' }
+  }
 });
 
 const trackingEventSchema = new mongoose.Schema({

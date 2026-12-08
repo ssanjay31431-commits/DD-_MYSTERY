@@ -9,23 +9,63 @@ const { sendNotification } = require('../utils/emailService');
 
 // @desc Create new order from cart / direct item with Manual UPI Payment System
 // @route POST /api/orders
+const { findUsableCoupon } = require('../utils/coupons');
+const { isObjectId, isOrderReference, isPlainString, sameId } = require('../middleware/securityMiddleware');
+
+const canViewOrder = (user, order) =>
+  Boolean(user) && (user.role === 'admin' || (Boolean(order.user) && sameId(order.user, user._id)));
+
+const findOrderByReference = (param) => {
+  if (isObjectId(param)) return Order.findById(param);
+  if (isOrderReference(param)) return Order.findOne({ orderId: param });
+  return null;
+};
+
 const createOrder = async (req, res) => {
   try {
-    const { items, deliveryAddress, subtotal, deliveryFee = 0, couponDiscount = 0, couponCode = '', paymentMethod = 'manual_upi' } = req.body;
+    const { items, deliveryAddress, couponCode = '' } = req.body;
 
-    if (!items || items.length === 0) {
+    if (!Array.isArray(items) || items.length === 0 || items.length > 20) {
       return res.status(400).json({ message: 'No items in order' });
     }
 
-    if (!deliveryAddress) {
+    if (!deliveryAddress || typeof deliveryAddress !== 'object' || Array.isArray(deliveryAddress)) {
       return res.status(400).json({ message: 'Delivery address is required' });
     }
 
-    // 1. Calculate Order Total on Backend
-    const calculatedSubtotal = items.reduce((acc, item) => {
-      const price = item.unitPrice || item.product?.price || 0;
-      return acc + price * (item.quantity || 1);
-    }, 0);
+    // 1. Calculate Order Total on Backend, from database prices only
+    const pricedItems = [];
+    for (const item of items) {
+      const rawId = item?.product?._id || item?.product;
+      const dbProduct = isObjectId(rawId ? String(rawId) : '') ? await Product.findById(String(rawId)) : null;
+      if (!dbProduct || ['INACTIVE', 'DRAFT'].includes(dbProduct.status)) {
+        return res.status(400).json({ message: 'One of the items in your order is no longer available' });
+      }
+      const quantity = Math.min(20, Math.max(1, parseInt(item.quantity, 10) || 1));
+      let variant = null;
+      if (dbProduct.productType === 'VARIANT') {
+        const variantId = String(item.variantId || item.variant?._id || '');
+        variant = isObjectId(variantId) ? dbProduct.variants.id(variantId) : null;
+        if (!variant || variant.active === false) {
+          return res.status(400).json({ message: `Please choose an available option for ${dbProduct.name}` });
+        }
+      }
+      const unitPrice = variant && variant.price > 0 ? Number(variant.price) : (Number(dbProduct.price) || 0);
+      pricedItems.push({ item, dbProduct, quantity, unitPrice, variant });
+    }
+
+    const calculatedSubtotal = pricedItems.reduce((acc, { unitPrice, quantity }) => acc + unitPrice * quantity, 0);
+    const deliveryFee = 0;
+    let couponDiscount = 0;
+    let appliedCouponCode = '';
+    if (couponCode && typeof couponCode === 'string' && couponCode.trim()) {
+      const couponResult = await findUsableCoupon(couponCode, calculatedSubtotal);
+      if (couponResult.error) {
+        return res.status(couponResult.status || 400).json({ message: couponResult.error });
+      }
+      couponDiscount = couponResult.discount;
+      appliedCouponCode = couponResult.coupon.code;
+    }
 
     const totalAmount = Math.max(0, calculatedSubtotal + deliveryFee - couponDiscount);
 
@@ -47,18 +87,19 @@ const createOrder = async (req, res) => {
     const expectedDelivery = new Date();
     expectedDelivery.setDate(expectedDelivery.getDate() + 4);
 
-    const orderItems = items.map((item) => ({
-      product: item.product?._id || item.product,
+    const orderItems = pricedItems.map(({ item, dbProduct, quantity, unitPrice, variant }) => ({
+      product: dbProduct._id,
+      ...(variant ? { variant: { variantId: variant._id, name: variant.name, sku: variant.sku || '' } } : {}),
       productSnapshot: {
-        name: item.product?.name || item.name || 'DD Mystery Box',
-        image: item.product?.image || item.image || '',
-        price: item.unitPrice || item.price || 0,
-        description: item.product?.description || '',
-        contents: item.product?.contents || []
+        name: variant ? `${dbProduct.name} (${variant.name})` : (dbProduct.name || 'DD Mystery Box'),
+        image: dbProduct.image || '',
+        price: unitPrice,
+        description: dbProduct.description || '',
+        contents: dbProduct.contents || []
       },
-      customizationSnapshot: item.customization || {},
-      quantity: item.quantity || 1,
-      unitPrice: item.unitPrice || item.price || 0
+      customizationSnapshot: item.customization && typeof item.customization === 'object' ? item.customization : {},
+      quantity,
+      unitPrice
     }));
 
     const order = new Order({
@@ -79,7 +120,7 @@ const createOrder = async (req, res) => {
       subtotal: calculatedSubtotal,
       deliveryFee,
       couponDiscount,
-      couponCode,
+      couponCode: appliedCouponCode,
       totalAmount,
       advanceAmount: 0,
       advancePaid: 0,
@@ -253,20 +294,15 @@ const updateOrderStatus = async (req, res) => {
 // @route GET /api/orders/:id
 const getOrderById = async (req, res) => {
   try {
-    const param = req.params.id;
-    let order;
-
-    if (param.startsWith('DDMB-')) {
-      order = await Order.findOne({ orderId: param }).populate('user', 'name email phone');
-    } else {
-      order = await Order.findById(param).populate('user', 'name email phone');
-    }
+    const query = findOrderByReference(req.params.id);
+    const order = query ? await query.populate('user', 'name email phone') : null;
 
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    if (order.user && order.user._id.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+    // Orders without an owner are visible to admins only.
+    if (!canViewOrder(req.user, order)) {
       return res.status(403).json({ message: 'Not authorized to view this order' });
     }
 
@@ -280,12 +316,12 @@ const getOrderById = async (req, res) => {
 // @route PUT /api/orders/:id/cancel
 const cancelOrder = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id);
+    const order = isObjectId(req.params.id) ? await Order.findById(req.params.id) : null;
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+    if (!canViewOrder(req.user, order)) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
@@ -296,7 +332,7 @@ const cancelOrder = async (req, res) => {
     order.orderStatus = 'Cancelled';
     order.trackingHistory.push({
       status: 'Cancelled',
-      comment: req.body.reason || 'Order cancelled by customer.'
+      comment: isPlainString(req.body.reason, 500) && req.body.reason.trim() ? req.body.reason.trim() : 'Order cancelled by customer.'
     });
 
     const updatedOrder = await order.save();
@@ -310,15 +346,11 @@ const cancelOrder = async (req, res) => {
 // @route GET /api/orders/:id/tracking
 const getOrderTracking = async (req, res) => {
   try {
-    const param = req.params.id;
-    let order;
-    if (param.startsWith('DDMB-')) {
-      order = await Order.findOne({ orderId: param });
-    } else {
-      order = await Order.findById(param);
-    }
+    const query = findOrderByReference(req.params.id);
+    const order = query ? await query : null;
 
-    if (!order) {
+    // Tracking reveals the delivery address, so only the order's owner (or an admin) may see it.
+    if (!order || !canViewOrder(req.user, order)) {
       return res.status(404).json({ message: 'Order tracking details not found' });
     }
 

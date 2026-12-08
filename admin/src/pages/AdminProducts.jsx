@@ -72,7 +72,7 @@ export const AdminProducts = () => {
             to="/admin/products/new"
             className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold text-xs uppercase flex items-center gap-1.5 shadow-lg shadow-pink-500/20 shrink-0"
           >
-            <Plus className="w-4 h-4" /> Create New Box Tier
+            <Plus className="w-4 h-4" /> Add Product
           </Link>
         </div>
 
@@ -123,10 +123,29 @@ export const AdminProducts = () => {
                   </div>
                   <p className="text-xs text-slate-400 line-clamp-2">{prod.description}</p>
                   
-                  <div className="mt-3 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between text-[11px] text-amber-300 font-bold">
-                    <span>Box Items: {prod.contents?.length || 0} items</span>
-                    <span>Stock: {prod.stock}</span>
-                  </div>
+                  {prod.productType === 'VARIANT' ? (
+                    <div className="mt-3 p-2.5 rounded-xl bg-slate-900/80 border border-amber-500/30 space-y-1.5 text-[11px] font-bold">
+                      <div className="flex justify-between text-amber-300">
+                        <span>{prod.variants?.length || 0} Variants</span>
+                        <span>Total stock: {prod.stock}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {(prod.variants || []).map((variant) => (
+                          <span
+                            key={variant._id}
+                            className={`px-2 py-0.5 rounded-md ${variant.stock > 0 ? 'bg-slate-800 text-slate-200' : 'bg-rose-500/15 text-rose-300'}`}
+                          >
+                            {variant.name}: {variant.stock}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between text-[11px] text-amber-300 font-bold">
+                      <span>Box Items: {prod.contents?.length || 0} items</span>
+                      <span>Stock: {prod.stock}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Action Buttons */}

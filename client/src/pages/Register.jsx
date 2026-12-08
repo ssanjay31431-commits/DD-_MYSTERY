@@ -4,6 +4,7 @@ import { User, Mail, Phone, Lock, Gift, ArrowRight } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { safeRedirectPath } from '../utils/safeRedirect';
 
 export const Register = () => {
   const [name, setName] = useState('');
@@ -17,7 +18,7 @@ export const Register = () => {
   const { addToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/';
+  const redirect = safeRedirectPath(searchParams.get('redirect') || '/');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,7 +29,7 @@ export const Register = () => {
     setLoading(true);
     try {
       await register({ name, email, phone, password });
-      navigate(redirect.startsWith('/') ? redirect : `/${redirect}`);
+      navigate(redirect);
     } catch (err) {
       console.error(err);
     } finally {
@@ -40,7 +41,7 @@ export const Register = () => {
     if (!credentialResponse.credential) return;
     try {
       await googleLogin(credentialResponse.credential);
-      navigate(redirect.startsWith('/') ? redirect : `/${redirect}`);
+      navigate(redirect);
     } catch (err) {
       console.error(err);
     }
@@ -148,7 +149,11 @@ export const Register = () => {
               <input
                 type="password"
                 required
-                placeholder="••••••••"
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                title="At least 8 characters"
+                placeholder="At least 8 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:border-pink-500 focus:outline-none"
@@ -182,7 +187,7 @@ export const Register = () => {
 
         <div className="pt-2 text-xs text-slate-400">
           Already have an account?{' '}
-          <Link to={`/login?redirect=${redirect}`} className="font-bold text-pink-400 hover:underline">
+          <Link to={`/login?redirect=${encodeURIComponent(redirect)}`} className="font-bold text-pink-400 hover:underline">
             Login
           </Link>
         </div>

@@ -83,7 +83,8 @@ const sendViaSmtp = async ({ recipientEmail, recipientName, subject, htmlContent
     },
     // Same TLS behavior as the working VibeForge Brevo SMTP transporter.
     tls: {
-      rejectUnauthorized: false
+      // Verify the SMTP server's certificate so credentials cannot be intercepted.
+      rejectUnauthorized: process.env.SMTP_ALLOW_INSECURE_TLS !== 'true'
     }
   });
 

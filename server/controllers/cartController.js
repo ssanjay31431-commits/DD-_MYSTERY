@@ -1,5 +1,11 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const { isObjectId } = require('../middleware/securityMiddleware');
+
+const MAX_CART_QUANTITY = 20;
+const toQuantity = (value) => Math.min(MAX_CART_QUANTITY, Math.max(1, parseInt(value, 10) || 1));
+const variantImageUrl = (req, productId, variantId) =>
+  `${req.protocol}://${req.get('host')}/api/products/${productId}/image/variant/${variantId}`;
 
 // @desc Get user cart
 // @route GET /api/cart
@@ -19,10 +25,25 @@ const getCart = async (req, res, next) => {
 // @route POST /api/cart/add
 const addToCart = async (req, res) => {
   try {
-    const { productId, customization, quantity = 1 } = req.body;
-    const product = await Product.findById(productId);
+    const { productId, customization, variantId } = req.body;
+    const quantity = toQuantity(req.body.quantity);
+    const product = isObjectId(String(productId || '')) ? await Product.findById(productId) : null;
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Variant products: the chosen option sets the price; the server never trusts a client price.
+    let variant = null;
+    if (product.productType === 'VARIANT') {
+      variant = isObjectId(String(variantId || '')) ? product.variants.id(variantId) : null;
+      if (!variant || variant.active === false) {
+        return res.status(400).json({ message: 'Please choose an available option for this product' });
+      }
+      if (variant.stock < quantity) {
+        return res.status(400).json({
+          message: variant.stock > 0 ? `Only ${variant.stock} left in ${variant.name}` : `${variant.name} is out of stock`
+        });
+      }
     }
 
     let cart = await Cart.findOne({ user: req.user._id });
@@ -34,7 +55,12 @@ const addToCart = async (req, res) => {
       product: product._id,
       customization,
       quantity,
-      unitPrice: product.price
+      unitPrice: variant && variant.price > 0 ? variant.price : product.price,
+      ...(variant ? {
+        variantId: variant._id,
+        variantName: variant.name,
+        variantImage: variantImageUrl(req, product._id, variant._id)
+      } : {})
     });
 
     await cart.save();
@@ -58,7 +84,7 @@ const updateCartItem = async (req, res) => {
     const itemIndex = cart.items.findIndex((item) => item._id.toString() === req.params.itemId);
     if (itemIndex > -1) {
       if (quantity !== undefined) {
-        cart.items[itemIndex].quantity = quantity;
+        cart.items[itemIndex].quantity = toQuantity(quantity);
       }
       if (customization !== undefined) {
         cart.items[itemIndex].customization = {

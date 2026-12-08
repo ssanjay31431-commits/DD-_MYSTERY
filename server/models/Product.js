@@ -11,8 +11,25 @@ const boxItemSchema = new mongoose.Schema({
   active: { type: Boolean, default: true }
 });
 
+// One purchasable option of a "Multiple Products / Variants" product
+// (e.g. the Gold colour of a watch). Each variant keeps its own stock.
+const variantSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true, maxlength: 60 },
+  image: { type: String, default: '' }, // empty = use the parent product image
+  price: { type: Number, min: 0, default: null }, // null = use the parent price
+  stock: { type: Number, min: 0, default: 0 },
+  sku: { type: String, default: '', trim: true, maxlength: 64 },
+  isDefault: { type: Boolean, default: false },
+  sortOrder: { type: Number, default: 0 },
+  active: { type: Boolean, default: true }
+});
+
 const productSchema = new mongoose.Schema(
   {
+    // SINGLE: the classic product (existing documents have no value and count as SINGLE).
+    // VARIANT: one listing with several variants, each with its own stock.
+    productType: { type: String, enum: ['SINGLE', 'VARIANT'], default: 'SINGLE' },
+    variants: { type: [variantSchema], default: [] },
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },
     price: { type: Number, required: true, min: 0 },

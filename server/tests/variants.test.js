@@ -1,0 +1,354 @@
+/*
+ * Product variants: admin creation, listing, cart, checkout and variant stock.
+ *
+ * Same isolation as security.test.js: in-memory MongoDB, the project's .env is
+ * never loaded, and all outbound HTTP (Cashfree, email, SMS) is stubbed.
+ */
+const { test, before, after, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+
+require('dotenv').config = () => ({ parsed: {} });
+
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
+process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+process.env.CASHFREE_CLIENT_ID = 'TEST_APP_ID';
+process.env.CASHFREE_CLIENT_SECRET = crypto.randomBytes(24).toString('hex');
+process.env.CASHFREE_ENV = 'SANDBOX';
+process.env.CLIENT_URL = 'http://localhost:5173';
+process.env.DISABLE_RATE_LIMIT = 'true'; // the concurrency test fires many checkouts at once
+for (const key of ['BREVO_API_KEY', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'FAST2SMS_API_KEY', 'SMS_API_KEY', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'CRON_SECRET']) {
+  process.env[key] = '';
+}
+process.env.SMS_MOCK = 'true';
+
+// ---- Cashfree stub ---------------------------------------------------------
+const axios = require('axios');
+const cashfreeOrders = new Map(); // order_id -> { order_status, order_amount, order_expiry_time }
+let failNextCashfreeCreate = false;
+axios.post = async (url, payload) => {
+  if (String(url).includes('cashfree.com/pg/orders')) {
+    if (failNextCashfreeCreate) {
+      failNextCashfreeCreate = false;
+      const error = new Error('Cashfree unavailable');
+      error.response = { status: 502, data: { message: 'Cashfree unavailable' } };
+      throw error;
+    }
+    cashfreeOrders.set(payload.order_id, {
+      order_status: 'ACTIVE',
+      order_amount: payload.order_amount,
+      order_expiry_time: payload.order_expiry_time
+    });
+    return { data: { order_id: payload.order_id, payment_session_id: `session_${payload.order_id}`, order_amount: payload.order_amount } };
+  }
+  throw new Error(`Blocked outbound POST in tests: ${new URL(url).host}`);
+};
+axios.get = async (url) => {
+  const match = /cashfree\.com\/pg\/orders\/([^/?]+)/.exec(String(url));
+  if (match) {
+    const id = decodeURIComponent(match[1]);
+    return { data: { order_id: id, cf_order_id: `cf_${id}`, ...(cashfreeOrders.get(id) || { order_status: 'ACTIVE', order_amount: 0 }) } };
+  }
+  throw new Error(`Blocked outbound GET in tests: ${new URL(url).host}`);
+};
+
+const { MongoMemoryServer } = require('mongodb-memory-server');
+const mongoose = require('mongoose');
+const request = require('supertest');
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+let mongo;
+let app;
+let Product;
+let Payment;
+let Order;
+let User;
+let adminToken;
+let customerToken;
+let watch; // the variant product as returned by the API
+
+const variantByName = (product, name) => product.variants.find((variant) => variant.name === name);
+const stockOf = async (name) => {
+  const doc = await Product.findById(watch._id).lean();
+  return doc.variants.find((variant) => variant.name === name).stock;
+};
+const allStock = async () => {
+  const doc = await Product.findById(watch._id).lean();
+  return Object.fromEntries(doc.variants.map((variant) => [variant.name, variant.stock]));
+};
+
+const login = async (email, password) => (await request(app).post('/api/auth/login').send({ email, password })).body.token;
+const auth = (token) => ({ Authorization: `Bearer ${token}` });
+
+const checkout = (items) => request(app).post('/api/payments/create-order').set(auth(customerToken)).send({
+  items,
+  deliveryAddress: { fullName: 'Watch Buyer', mobileNumber: '9876543210', city: 'Chennai', pincode: '600001' }
+});
+const variantItem = (name, quantity = 1) => ({
+  product: String(watch._id), variantId: String(variantByName(watch, name)._id), quantity, unitPrice: 1
+});
+
+const sendSignedWebhook = (orderId) => {
+  const raw = JSON.stringify({ type: 'PAYMENT_SUCCESS_WEBHOOK', data: { order: { order_id: orderId }, payment: { payment_status: 'SUCCESS', cf_payment_id: `cfp_${orderId}` } } });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = crypto.createHmac('sha256', process.env.CASHFREE_CLIENT_SECRET).update(timestamp + raw).digest('base64');
+  return request(app).post('/api/payments/webhook')
+    .set('Content-Type', 'application/json').set('x-webhook-signature', signature).set('x-webhook-timestamp', timestamp)
+    .send(raw);
+};
+
+before(async () => {
+  mongo = await MongoMemoryServer.create();
+  process.env.MONGO_URI = mongo.getUri('ddvariants');
+  app = require('../server');
+  Product = require('../models/Product');
+  Payment = require('../models/Payment');
+  Order = require('../models/Order');
+  User = require('../models/User');
+  await require('../config/db')();
+  await Product.init(); // build unique indexes before parallel writes
+
+  await User.create({ name: 'Admin', email: 'admin@example.com', password: 'admin-pass-123', role: 'admin' });
+  await User.create({ name: 'Buyer', email: 'buyer@example.com', password: 'buyer-pass-123', role: 'customer' });
+  adminToken = await login('admin@example.com', 'admin-pass-123');
+  customerToken = await login('buyer@example.com', 'buyer-pass-123');
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  if (mongo) await mongo.stop();
+});
+
+describe('Admin: creating products', () => {
+  test('1. an individual product is created exactly as before', async () => {
+    const res = await request(app).post('/api/products').set(auth(adminToken)).send({
+      name: 'Classic Box', price: 499, description: 'Single product', image: PNG, stock: 40
+    });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.productType, 'SINGLE');
+    assert.deepEqual(res.body.variants, []);
+    assert.equal(res.body.stock, 40);
+  });
+
+  test('2. one watch with four variants is ONE product with independent stock', async () => {
+    const res = await request(app).post('/api/products').set(auth(adminToken)).send({
+      name: 'Premium Watch', price: 1999, description: 'A watch in four finishes', image: PNG,
+      categoryName: 'Watches', productType: 'VARIANT',
+      variants: [
+        { name: 'Black', stock: 10, image: PNG, sku: 'PW-BLK' },
+        { name: 'Silver', stock: 5, image: PNG },
+        { name: 'Gold', stock: 8, price: 2499, image: PNG, isDefault: true },
+        { name: 'Rose Gold', stock: 3 } // no own image: falls back to the main image
+      ]
+    });
+    assert.equal(res.status, 201, res.body.message);
+    watch = res.body;
+    assert.equal(watch.productType, 'VARIANT');
+    assert.equal(watch.variants.length, 4);
+    assert.equal(watch.stock, 26);
+    assert.equal(variantByName(watch, 'Gold').isDefault, true);
+    assert.equal(variantByName(watch, 'Gold').effectivePrice, 2499);
+    assert.equal(variantByName(watch, 'Black').effectivePrice, 1999);
+    assert.match(variantByName(watch, 'Silver').image, /\/image\/variant\/[0-9a-f]{24}$/);
+    assert.equal(await Product.countDocuments({ name: 'Premium Watch' }), 1);
+  });
+
+  test('invalid variant input is refused', async () => {
+    const base = { name: 'Bad Watch', price: 100, description: 'x', image: PNG, productType: 'VARIANT' };
+    const cases = [
+      { ...base, variants: [] },
+      { ...base, variants: [{ name: 'Black', stock: 1 }, { name: 'black', stock: 2 }] },
+      { ...base, variants: [{ name: 'Black', stock: -1 }] },
+      { ...base, variants: [{ name: 'Black', stock: 1.5 }] },
+      { ...base, variants: [{ name: 'Black', stock: 1, price: -5 }] },
+      { ...base, variants: [{ name: 'Black', stock: 1, image: `data:image/svg+xml;base64,${Buffer.from('<svg/>').toString('base64')}` }] }
+    ];
+    for (const body of cases) {
+      const res = await request(app).post('/api/products').set(auth(adminToken)).send(body);
+      assert.equal(res.status, 400, JSON.stringify(body.variants));
+    }
+  });
+
+  test('customers cannot create variant products', async () => {
+    const res = await request(app).post('/api/products').set(auth(customerToken)).send({
+      name: 'Sneaky', price: 1, description: 'x', image: PNG, productType: 'VARIANT', variants: [{ name: 'A', stock: 99 }]
+    });
+    assert.equal(res.status, 403);
+  });
+});
+
+describe('Storefront: listing and details', () => {
+  test('3. the listing shows the watch once', async () => {
+    const res = await request(app).get('/api/products');
+    const watches = res.body.filter((product) => product.name === 'Premium Watch');
+    assert.equal(watches.length, 1);
+    assert.equal(watches[0].variants.length, 4);
+  });
+
+  test('4. every variant has its own image URL that serves an image', async () => {
+    const details = (await request(app).get(`/api/products/${watch._id}`)).body;
+    for (const variant of details.variants) {
+      const path = new URL(variant.image).pathname;
+      const img = await request(app).get(path).set('Accept', 'image/png');
+      assert.equal(img.status, 200, `${variant.name} image`);
+      assert.match(img.headers['content-type'], /^image\//);
+    }
+  });
+});
+
+describe('Cart', () => {
+  test('5-7. Black and Gold are stored as separate cart lines with their own price', async () => {
+    await request(app).post('/api/cart/add').set(auth(customerToken)).send({ productId: watch._id, variantId: variantByName(watch, 'Black')._id, quantity: 1 });
+    const res = await request(app).post('/api/cart/add').set(auth(customerToken)).send({ productId: watch._id, variantId: variantByName(watch, 'Gold')._id, quantity: 1 });
+    assert.equal(res.status, 201);
+    const lines = res.body.items.filter((item) => String(item.product._id) === String(watch._id));
+    assert.deepEqual(lines.map((item) => item.variantName), ['Black', 'Gold']);
+    assert.deepEqual(lines.map((item) => item.unitPrice), [1999, 2499]);
+    assert.ok(lines.every((item) => /\/image\/variant\//.test(item.variantImage)));
+  });
+
+  test('a variant product cannot be added without choosing an option, or beyond stock', async () => {
+    const noVariant = await request(app).post('/api/cart/add').set(auth(customerToken)).send({ productId: watch._id, quantity: 1 });
+    assert.equal(noVariant.status, 400);
+    const tooMany = await request(app).post('/api/cart/add').set(auth(customerToken)).send({ productId: watch._id, variantId: variantByName(watch, 'Rose Gold')._id, quantity: 4 });
+    assert.equal(tooMany.status, 400);
+  });
+});
+
+describe('Checkout and variant stock', () => {
+  test('8. buying one Gold watch lowers only Gold, and only once', async () => {
+    const before = await allStock();
+    const res = await checkout([variantItem('Gold')]);
+    assert.equal(res.status, 201, res.body.message);
+    assert.equal(res.body.amount, 2499, 'Gold price comes from the database');
+    const orderId = res.body.orderId;
+    assert.ok(cashfreeOrders.get(orderId).order_expiry_time, 'payment window is limited while stock is held');
+
+    assert.equal(await stockOf('Gold'), before.Gold - 1, 'held during payment');
+    cashfreeOrders.get(orderId).order_status = 'PAID';
+    for (let i = 0; i < 3; i += 1) assert.equal((await sendSignedWebhook(orderId)).status, 200);
+
+    const after = await allStock();
+    assert.deepEqual(after, { ...before, Gold: before.Gold - 1 });
+    const order = await Order.findOne({ orderId }).lean();
+    assert.equal(order.items[0].variant.name, 'Gold');
+    assert.equal(order.items[0].productSnapshot.name, 'Premium Watch (Gold)');
+    assert.equal((await Payment.findOne({ orderId })).stockState, 'COMMITTED');
+  });
+
+  test('9. a sold-out variant shows as out of stock and cannot be bought', async () => {
+    const first = await checkout([variantItem('Rose Gold', 3)]);
+    assert.equal(first.status, 201, first.body.message);
+    const details = (await request(app).get(`/api/products/${watch._id}`)).body;
+    const roseGold = variantByName(details, 'Rose Gold');
+    assert.equal(roseGold.stock, 0);
+    assert.equal(roseGold.inStock, false);
+    const second = await checkout([variantItem('Rose Gold', 1)]);
+    assert.ok([400, 409].includes(second.status));
+    assert.equal(await stockOf('Rose Gold'), 0);
+  });
+
+  test('simultaneous checkouts never oversell (8 buyers, 5 Silver)', async () => {
+    assert.equal(await stockOf('Silver'), 5);
+    const results = await Promise.all(Array.from({ length: 8 }, () => checkout([variantItem('Silver')])));
+    const ok = results.filter((res) => res.status === 201).length;
+    const refused = results.filter((res) => [400, 409].includes(res.status)).length;
+    assert.equal(ok, 5);
+    assert.equal(refused, 3);
+    assert.equal(await stockOf('Silver'), 0);
+  });
+
+  test('10a. a cancelled / expired payment gives the stock back exactly once', async () => {
+    const before = await stockOf('Black');
+    const res = await checkout([variantItem('Black', 2)]);
+    const orderId = res.body.orderId;
+    assert.equal(await stockOf('Black'), before - 2);
+
+    cashfreeOrders.get(orderId).order_status = 'TERMINATED';
+    await request(app).get(`/api/payments/status/${orderId}`).set(auth(customerToken));
+    await request(app).get(`/api/payments/status/${orderId}`).set(auth(customerToken));
+    assert.equal(await stockOf('Black'), before, 'restored once, not twice');
+    assert.equal(await Order.countDocuments({ orderId }), 0);
+  });
+
+  test('10b. an abandoned checkout is released after its payment window', async () => {
+    const before = await stockOf('Black');
+    const res = await checkout([variantItem('Black')]);
+    const orderId = res.body.orderId;
+    await Payment.updateOne({ orderId }, { $set: { reservationExpiresAt: new Date(Date.now() - 60 * 60 * 1000) } });
+
+    const { settleStaleReservations } = require('../controllers/paymentController');
+    await settleStaleReservations({ force: true });
+    assert.equal(await stockOf('Black'), before);
+    assert.equal((await Payment.findOne({ orderId })).stockState, 'RELEASED');
+  });
+
+  test('10c. a stale hold that was actually paid becomes an order instead of being released', async () => {
+    const before = await stockOf('Black');
+    const res = await checkout([variantItem('Black')]);
+    const orderId = res.body.orderId;
+    cashfreeOrders.get(orderId).order_status = 'PAID';
+    await Payment.updateOne({ orderId }, { $set: { reservationExpiresAt: new Date(Date.now() - 60 * 60 * 1000) } });
+
+    const { settleStaleReservations } = require('../controllers/paymentController');
+    await settleStaleReservations({ force: true });
+    assert.equal(await stockOf('Black'), before - 1);
+    assert.equal(await Order.countDocuments({ orderId }), 1);
+  });
+
+  test('10d. if Cashfree is down, the held stock is returned immediately', async () => {
+    const before = await stockOf('Black');
+    failNextCashfreeCreate = true;
+    const res = await checkout([variantItem('Black')]);
+    assert.ok(res.status >= 500);
+    assert.equal(await stockOf('Black'), before);
+  });
+
+  test('a variant must be chosen at checkout and its price cannot be faked', async () => {
+    const missing = await checkout([{ product: String(watch._id), quantity: 1, unitPrice: 1 }]);
+    assert.equal(missing.status, 400);
+    const fakeId = await checkout([{ product: String(watch._id), variantId: String(new mongoose.Types.ObjectId()), quantity: 1 }]);
+    assert.equal(fakeId.status, 400);
+  });
+});
+
+describe('Admin edits and backward compatibility', () => {
+  test('editing keeps variant ids and images; the classic form leaves variants alone', async () => {
+    const current = (await request(app).get(`/api/products/${watch._id}`)).body;
+    const ids = current.variants.map((variant) => String(variant._id));
+    const edited = current.variants.map((variant) => ({ ...variant, stock: variant.name === 'Rose Gold' ? 7 : variant.stock }));
+    const res = await request(app).put(`/api/products/${watch._id}`).set(auth(adminToken))
+      .send({ ...current, variants: edited });
+    assert.equal(res.status, 200, res.body.message);
+    assert.deepEqual(res.body.variants.map((variant) => String(variant._id)), ids);
+    assert.equal(variantByName(res.body, 'Rose Gold').stock, 7);
+    const stored = await Product.findById(watch._id).lean();
+    assert.ok(stored.variants.find((variant) => variant.name === 'Black').image.startsWith('data:image/png'), 'image kept');
+
+    const classic = await request(app).put(`/api/products/${watch._id}`).set(auth(adminToken)).send({ name: 'Premium Watch', price: 2099 });
+    assert.equal(classic.status, 200);
+    assert.equal(classic.body.variants.length, 4);
+  });
+
+  test('11. existing products without productType still list, check out, and keep their stock', async () => {
+    const legacy = await Product.collection.insertOne({
+      name: 'Legacy Box', slug: 'legacy-box', price: 299, description: 'old', image: 'https://example.com/a.png', status: 'ACTIVE', stock: 50, createdAt: new Date()
+    });
+    const details = (await request(app).get(`/api/products/${legacy.insertedId}`)).body;
+    assert.equal(details.productType, 'SINGLE');
+    const res = await checkout([{ product: String(legacy.insertedId), quantity: 2 }]);
+    assert.equal(res.status, 201);
+    assert.equal(res.body.amount, 598);
+    assert.equal((await Payment.findOne({ orderId: res.body.orderId })).stockState, 'NONE');
+    assert.equal((await Product.findById(legacy.insertedId).lean()).stock, 50, 'individual product stock behaves as before');
+  });
+
+  test('duplicating a variant product gives the copy its own variants', async () => {
+    const res = await request(app).post(`/api/products/${watch._id}/duplicate`).set(auth(adminToken));
+    assert.equal(res.status, 201);
+    const originalIds = new Set(watch.variants.map((variant) => String(variant._id)));
+    assert.ok(res.body.variants.every((variant) => !originalIds.has(String(variant._id))));
+  });
+});

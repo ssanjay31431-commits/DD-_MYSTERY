@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const { validateCoupon, getCoupons, createCoupon, updateCoupon, deleteCoupon } = require('../controllers/couponController');
 const { protect, admin } = require('../middleware/authMiddleware');
+const { sensitiveWriteLimiter } = require('../middleware/securityMiddleware');
 
-router.post('/validate', validateCoupon);
+router.post('/validate', sensitiveWriteLimiter, validateCoupon);
 
 router.route('/')
   .get(protect, admin, getCoupons)

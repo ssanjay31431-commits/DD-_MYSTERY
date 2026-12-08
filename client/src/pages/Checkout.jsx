@@ -595,7 +595,8 @@ export const Checkout = () => {
               {itemList.map((item) => (
                 <div key={item._id || item.product?._id} className="flex justify-between text-xs text-slate-300">
                   <span className="truncate max-w-[180px]">
-                    {item.product?.name || item.name || 'Mystery Box'} (x{item.quantity})
+                    {item.product?.name || item.name || 'Mystery Box'}
+                    {(item.variant?.name || item.variantName) ? ` – ${item.variant?.name || item.variantName}` : ''} (x{item.quantity})
                   </span>
                   <span className="font-bold text-white">₹{(item.unitPrice || item.product?.price || item.price || 0) * item.quantity}</span>
                 </div>

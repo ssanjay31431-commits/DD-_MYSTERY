@@ -6,6 +6,7 @@ import { LiveBoxPreview } from '../components/customization/LiveBoxPreview';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { safeSetSessionItem, sanitizeProduct } from '../utils/storage';
+import { isVariantProduct, findVariant, getDefaultVariant, variantPrice, toCartVariant } from '../utils/variants';
 
 export const CustomizeBox = () => {
   const { productId } = useParams();
@@ -16,6 +17,8 @@ export const CustomizeBox = () => {
 
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  // Variant products: keep the option chosen on the product page (?variant=), or the default.
+  const [selectedVariantId, setSelectedVariantId] = useState(searchParams.get('variant') || '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -38,6 +41,12 @@ export const CustomizeBox = () => {
     'Marvel', 'WWE', 'Anime', 'BGMI', 'Hot Wheels', 'Shinchan',
     'Barbie', 'Gaming', 'Football', 'Cute', 'Luxury', 'Custom'
   ];
+
+  const selectedVariant = isVariantProduct(selectedProduct)
+    ? (findVariant(selectedProduct, selectedVariantId) || getDefaultVariant(selectedProduct))
+    : null;
+  const variantSoldOut = Boolean(selectedVariant) && !(selectedVariant.stock > 0);
+  const unitPrice = selectedVariant ? variantPrice(selectedProduct, selectedVariant) : (selectedProduct?.price || 499);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,7 +108,8 @@ export const CustomizeBox = () => {
       quantity
     };
 
-    await addToCart(selectedProduct, customizationObj, quantity);
+    const result = await addToCart(selectedProduct, customizationObj, quantity, selectedVariant);
+    if (result && result.success === false) return;
     navigate('/cart');
   };
 
@@ -129,7 +139,8 @@ export const CustomizeBox = () => {
       product: sanitizeProduct(selectedProduct),
       customization: customizationObj,
       quantity,
-      unitPrice: selectedProduct?.price || 499
+      unitPrice: selectedVariant ? variantPrice(selectedProduct, selectedVariant) : (selectedProduct?.price || 499),
+      variant: toCartVariant(selectedVariant)
     };
 
     safeSetSessionItem('dd_buynow_item', buyNowItem);
@@ -188,7 +199,7 @@ export const CustomizeBox = () => {
                   <button
                     key={p._id}
                     type="button"
-                    onClick={() => setSelectedProduct(p)}
+                    onClick={() => { setSelectedProduct(p); setSelectedVariantId(''); }}
                     className={`p-3 rounded-xl border text-center transition-all ${
                       selectedProduct?._id === p._id
                         ? 'bg-pink-500/20 border-pink-500 text-white shadow-lg'
@@ -200,6 +211,26 @@ export const CustomizeBox = () => {
                   </button>
                 ))}
               </div>
+
+              {isVariantProduct(selectedProduct) && (
+                <div className="mt-4">
+                  <label htmlFor="customize-variant" className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                    Option:
+                  </label>
+                  <select
+                    id="customize-variant"
+                    value={selectedVariant?._id || ''}
+                    onChange={(e) => setSelectedVariantId(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm"
+                  >
+                    {selectedProduct.variants.map((variant) => (
+                      <option key={variant._id} value={variant._id} disabled={!(variant.stock > 0)}>
+                        {variant.name} – ₹{variantPrice(selectedProduct, variant)}{variant.stock > 0 ? '' : ' (sold out)'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -394,7 +425,8 @@ export const CustomizeBox = () => {
               <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
                 <button
                   type="submit"
-                  className="px-5 py-3.5 rounded-xl bg-slate-900 border border-purple-500/40 text-slate-200 hover:text-white hover:border-purple-500 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                  disabled={variantSoldOut}
+                  className="disabled:opacity-40 disabled:cursor-not-allowed px-5 py-3.5 rounded-xl bg-slate-900 border border-purple-500/40 text-slate-200 hover:text-white hover:border-purple-500 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                 >
                   <ShoppingBag className="w-4 h-4" /> Add To Cart
                 </button>
@@ -402,9 +434,10 @@ export const CustomizeBox = () => {
                 <button
                   type="button"
                   onClick={handleBuyNow}
-                  className="px-6 py-3.5 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-black/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                  disabled={variantSoldOut}
+                  className="disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 px-6 py-3.5 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-black/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
                 >
-                  <Zap className="w-4 h-4 fill-white" /> Buy Now (₹{(selectedProduct?.price || 499) * quantity})
+                  <Zap className="w-4 h-4 fill-white" /> {variantSoldOut ? 'Out of Stock' : `Buy Now (₹${unitPrice * quantity})`}
                 </button>
               </div>
             </div>
