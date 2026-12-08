@@ -53,7 +53,6 @@ export const VariantProductForm = ({ initialProduct = null }) => {
   const [originalPrice, setOriginalPrice] = useState(initialProduct?.originalPrice ?? '');
   const [tag, setTag] = useState(initialProduct?.tag || '');
   const [image, setImage] = useState(initialProduct?.image || '');
-  const [galleryImages, setGalleryImages] = useState(initialProduct?.galleryImages || []);
   const [status, setStatus] = useState(initialProduct?.status || 'ACTIVE');
   const [variants, setVariants] = useState(() => {
     const existing = initialProduct ? fromProduct(initialProduct) : [];
@@ -125,7 +124,6 @@ export const VariantProductForm = ({ initialProduct = null }) => {
       originalPrice: Number(originalPrice) > 0 ? Number(originalPrice) : Number(price),
       tag: tag.trim(),
       image,
-      galleryImages,
       status,
       variants: variants.map((variant) => ({
         ...(variant._id ? { _id: variant._id } : {}),
@@ -226,13 +224,6 @@ export const VariantProductForm = ({ initialProduct = null }) => {
             </div>
 
             <ImageUploader label="Main Product Image (File Upload or URL)" value={image} onChange={setImage} />
-
-            <MultiImageUploader
-              label="More Product Photos (optional)"
-              hint="Shown for the product as a whole, e.g. packaging or lifestyle shots."
-              value={galleryImages}
-              onChange={setGalleryImages}
-            />
 
             <div>
               <label className="block mb-1 font-bold text-slate-300 text-xs" htmlFor="vp-description">Description</label>
@@ -352,7 +343,7 @@ export const VariantProductForm = ({ initialProduct = null }) => {
                         />
                         <MultiImageUploader
                           label="More Photos of This Variant"
-                          hint="Front, back, side, close-up... Customers swipe through them on the product page."
+                          hint="Front, back, side, close-up... When customers choose this variant, the slider shows only these photos."
                           value={variant.gallery}
                           onChange={(photos) => updateVariant(variant.key, 'gallery', photos)}
                         />

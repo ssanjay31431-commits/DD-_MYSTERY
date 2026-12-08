@@ -34,13 +34,14 @@ export const ProductDetails = () => {
   const isSelectedSoldOut = Boolean(selectedVariant) && availableStock <= 0;
   const maxQuantity = selectedVariant ? Math.min(MAX_QUANTITY, availableStock) : MAX_QUANTITY;
 
-  // Photos to swipe through: the chosen variant's photo and its extra views
-  // (front, back, side...), then photos of the product as a whole.
+  // Photos to swipe through. With a variant chosen, ONLY that variant's photos
+  // (its main photo + front/back/side views), never another variant's or the product's.
   const views = useMemo(() => {
     if (!product) return [];
-    const productPhotos = Array.isArray(product.galleryImages) ? product.galleryImages : [];
-    const first = selectedVariant ? [selectedVariant.image, ...(selectedVariant.gallery || [])] : [product.image];
-    return [...new Set([...first, ...productPhotos].filter(Boolean))];
+    const photos = selectedVariant
+      ? [selectedVariant.image, ...(selectedVariant.gallery || [])]
+      : [product.image, ...(Array.isArray(product.galleryImages) ? product.galleryImages : [])];
+    return [...new Set(photos.filter(Boolean))];
   }, [product, selectedVariant]);
 
   // Keep the quantity within the chosen variant's stock.
