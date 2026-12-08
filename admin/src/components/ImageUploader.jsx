@@ -6,7 +6,7 @@ const IMAGE_QUALITY = 0.82;
 
 // Phone photos are often 3-10 MB; as base64 they make product saves slow or exceed the
 // server's body limit. Downscale and re-encode to WebP before storing the data URI.
-const compressImage = (dataUrl, mimeType) => new Promise((resolve) => {
+export const compressImage = (dataUrl, mimeType) => new Promise((resolve) => {
   if (mimeType === 'image/gif' || mimeType === 'image/svg+xml') {
     resolve(dataUrl);
     return;

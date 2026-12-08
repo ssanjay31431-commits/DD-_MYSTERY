@@ -5,6 +5,7 @@ import API from '../services/api';
 import { AdminSidebar } from '../components/AdminSidebar';
 import { useToast } from '../context/ToastContext';
 import { ImageUploader } from '../components/ImageUploader';
+import { MultiImageUploader } from '../components/MultiImageUploader';
 
 let draftKey = 0;
 const newVariant = (overrides = {}) => ({
@@ -12,6 +13,7 @@ const newVariant = (overrides = {}) => ({
   _id: undefined,
   name: '',
   image: '',
+  gallery: [],
   price: '',
   stock: 0,
   sku: '',
@@ -24,6 +26,7 @@ const fromProduct = (product) => (product.variants || []).map((variant) => newVa
   _id: variant._id,
   name: variant.name || '',
   image: variant.image || '',
+  gallery: Array.isArray(variant.gallery) ? variant.gallery : [],
   price: variant.price ?? '',
   stock: variant.stock ?? 0,
   sku: variant.sku || '',
@@ -50,6 +53,7 @@ export const VariantProductForm = ({ initialProduct = null }) => {
   const [originalPrice, setOriginalPrice] = useState(initialProduct?.originalPrice ?? '');
   const [tag, setTag] = useState(initialProduct?.tag || '');
   const [image, setImage] = useState(initialProduct?.image || '');
+  const [galleryImages, setGalleryImages] = useState(initialProduct?.galleryImages || []);
   const [status, setStatus] = useState(initialProduct?.status || 'ACTIVE');
   const [variants, setVariants] = useState(() => {
     const existing = initialProduct ? fromProduct(initialProduct) : [];
@@ -121,11 +125,13 @@ export const VariantProductForm = ({ initialProduct = null }) => {
       originalPrice: Number(originalPrice) > 0 ? Number(originalPrice) : Number(price),
       tag: tag.trim(),
       image,
+      galleryImages,
       status,
       variants: variants.map((variant) => ({
         ...(variant._id ? { _id: variant._id } : {}),
         name: variant.name.trim(),
         image: variant.image || '',
+        gallery: variant.gallery,
         price: variant.price === '' ? null : Number(variant.price),
         stock: Number(variant.stock),
         sku: variant.sku.trim(),
@@ -220,6 +226,13 @@ export const VariantProductForm = ({ initialProduct = null }) => {
             </div>
 
             <ImageUploader label="Main Product Image (File Upload or URL)" value={image} onChange={setImage} />
+
+            <MultiImageUploader
+              label="More Product Photos (optional)"
+              hint="Shown for the product as a whole, e.g. packaging or lifestyle shots."
+              value={galleryImages}
+              onChange={setGalleryImages}
+            />
 
             <div>
               <label className="block mb-1 font-bold text-slate-300 text-xs" htmlFor="vp-description">Description</label>
@@ -331,11 +344,19 @@ export const VariantProductForm = ({ initialProduct = null }) => {
                         </div>
                       </div>
 
-                      <ImageUploader
-                        label="Variant Image (uses the main image if empty)"
-                        value={variant.image}
-                        onChange={(img) => updateVariant(variant.key, 'image', img)}
-                      />
+                      <div className="space-y-4">
+                        <ImageUploader
+                          label="Variant Image (uses the main image if empty)"
+                          value={variant.image}
+                          onChange={(img) => updateVariant(variant.key, 'image', img)}
+                        />
+                        <MultiImageUploader
+                          label="More Photos of This Variant"
+                          hint="Front, back, side, close-up... Customers swipe through them on the product page."
+                          value={variant.gallery}
+                          onChange={(photos) => updateVariant(variant.key, 'gallery', photos)}
+                        />
+                      </div>
                     </div>
                   </div>
                 );

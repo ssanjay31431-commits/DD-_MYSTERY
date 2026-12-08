@@ -16,10 +16,14 @@ const PRODUCT_RESPONSE_FIELDS = [
   'sku', 'weight', 'deliveryCharge', 'advanceAmount',
   // Variant data without the (large) image strings; images are served by URL.
   'productType', 'variants._id', 'variants.name', 'variants.price', 'variants.stock',
-  'variants.sku', 'variants.isDefault', 'variants.sortOrder', 'variants.active'
+  'variants.sku', 'variants.isDefault', 'variants.sortOrder', 'variants.active',
+  'galleryCount', 'variants.galleryCount'
 ].join(' ');
 
 const MAX_VARIANTS = 30;
+const MAX_GALLERY_IMAGES = 8;
+// MongoDB documents are capped at 16 MB; keep all inline images of one product well below it.
+const MAX_TOTAL_IMAGE_BYTES = 14 * 1024 * 1024;
 const MAX_VARIANT_STOCK = 1000000;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -39,6 +43,11 @@ const serializeProduct = (product, req) => {
     }));
   }
 
+  const base = `${req.protocol}://${req.get('host')}/api/products/${result._id}/image`;
+  const galleryUrls = (count, prefix) => Array.from({ length: Math.max(0, Number(count) || 0) }, (_, index) => `${prefix}/gallery/${index}`);
+  result.galleryImages = galleryUrls(result.galleryCount, base);
+  delete result.galleryCount;
+
   result.productType = result.productType === 'VARIANT' ? 'VARIANT' : 'SINGLE';
   if (result.productType === 'VARIANT') {
     result.variants = (result.variants || [])
@@ -54,7 +63,8 @@ const serializeProduct = (product, req) => {
         sku: variant.sku || '',
         isDefault: Boolean(variant.isDefault),
         sortOrder: variant.sortOrder || 0,
-        image: getImageUrl(req, result._id, variant._id, 'variant')
+        image: getImageUrl(req, result._id, variant._id, 'variant'),
+        gallery: galleryUrls(variant.galleryCount, `${base}/variant/${variant._id}`)
       }));
     // The listing's stock is the total across variants.
     result.stock = result.variants.reduce((sum, variant) => sum + variant.stock, 0);
@@ -125,6 +135,46 @@ const findInvalidProductImage = (image, contents, productId, variants) => {
 };
 
 /**
+ * Validates an "extra photos" list. Entries that point at an already stored
+ * photo of this product (…/gallery/<n>) keep the stored data, so admins can
+ * remove or reorder photos without re-uploading them. Returns { images } or { error }.
+ */
+const buildGallery = (input, stored, referencePath, label) => {
+  if (input === undefined || input === null) return { images: Array.isArray(stored) ? stored : [] };
+  if (!Array.isArray(input)) return { error: `${label}: photos must be a list` };
+  const list = input.filter((value) => value !== '' && value !== null && value !== undefined);
+  if (list.length > MAX_GALLERY_IMAGES) return { error: `${label}: at most ${MAX_GALLERY_IMAGES} extra photos` };
+
+  const images = [];
+  for (const value of list) {
+    if (typeof value !== 'string') return { error: `${label}: invalid photo` };
+    let pathname = '';
+    try { pathname = new URL(value, 'http://localhost').pathname; } catch { /* not a URL */ }
+    const match = referencePath && pathname.startsWith(`${referencePath}/gallery/`)
+      ? /\/gallery\/(\d+)$/.exec(pathname)
+      : null;
+    if (match) {
+      const previous = (stored || [])[Number(match[1])];
+      if (previous) images.push(previous);
+      continue;
+    }
+    const error = validateImageSource(value);
+    if (error) return { error: `${label}: ${error}` };
+    images.push(value);
+  }
+  return { images };
+};
+
+const imageBytes = (value) => (typeof value === 'string' ? value.length : 0);
+const totalImageBytes = (product) =>
+  imageBytes(product.image) +
+  (product.galleryImages || []).reduce((sum, value) => sum + imageBytes(value), 0) +
+  (product.contents || []).reduce((sum, item) => sum + imageBytes(item?.image), 0) +
+  (product.variants || []).reduce((sum, variant) =>
+    sum + imageBytes(variant.image) + (variant.gallery || []).reduce((acc, value) => acc + imageBytes(value), 0), 0);
+const TOO_MANY_IMAGE_BYTES = 'Too many large photos for one product. Use fewer or smaller photos (each upload is compressed automatically).';
+
+/**
  * Validates the variants sent by the admin form and merges them with the
  * product's existing variants. Existing variant ids are kept so carts and
  * orders that point at them stay valid. Returns { variants } or { error }.
@@ -174,10 +224,19 @@ const buildVariants = (input, existingProduct) => {
       image = previous.image; // unchanged image: keep the stored data
     }
 
+    const galleryResult = buildGallery(
+      raw.gallery, // missing = keep this variant's current photos
+      previous?.gallery || [],
+      previous && existingProduct ? `/api/products/${existingProduct._id}/image/variant/${previous._id}` : null,
+      `Variant "${name}"`
+    );
+    if (galleryResult.error) return { error: galleryResult.error };
+
     variants.push({
       ...(previous ? { _id: previous._id } : {}),
       name,
       image,
+      gallery: galleryResult.images,
       price,
       stock,
       sku,
@@ -205,7 +264,31 @@ const isProductImageReference = (value, productId, contentId, kind = 'content') 
   }
 };
 
-const getImageExpression = (contentId, kind = 'content') => {
+const getImageExpression = (contentId, kind = 'content', galleryIndex = null) => {
+  if (galleryIndex !== null && !contentId) {
+    return { $arrayElemAt: [{ $ifNull: ['$galleryImages', []] }, galleryIndex] };
+  }
+  if (galleryIndex !== null && kind === 'variant') {
+    return {
+      $let: {
+        vars: {
+          variant: {
+            $arrayElemAt: [
+              {
+                $filter: {
+                  input: { $ifNull: ['$variants', []] },
+                  as: 'item',
+                  cond: { $eq: ['$$item._id', new mongoose.Types.ObjectId(contentId)] }
+                }
+              },
+              0
+            ]
+          }
+        },
+        in: { $arrayElemAt: [{ $ifNull: ['$$variant.gallery', []] }, galleryIndex] }
+      }
+    };
+  }
   if (!contentId) return '$image';
 
   if (kind === 'variant') {
@@ -282,7 +365,9 @@ const getProductImage = async (req, res, next) => {
     const { id } = req.params;
     const itemId = req.params.itemId || req.params.variantId;
     const imageKind = req.params.variantId ? 'variant' : 'content';
-    if (!/^[0-9a-fA-F]{24}$/.test(id) || (itemId && !/^[0-9a-fA-F]{24}$/.test(itemId))) {
+    const galleryIndex = req.params.galleryIndex === undefined ? null : Number(req.params.galleryIndex);
+    if (!/^[0-9a-fA-F]{24}$/.test(id) || (itemId && !/^[0-9a-fA-F]{24}$/.test(itemId)) ||
+        (galleryIndex !== null && (!Number.isInteger(galleryIndex) || galleryIndex < 0 || galleryIndex >= MAX_GALLERY_IMAGES))) {
       return res.status(404).json({ message: 'Product image not found' });
     }
     const width = req.query.width === undefined
@@ -292,7 +377,7 @@ const getProductImage = async (req, res, next) => {
       return res.status(400).json({ message: 'Image width must be 320, 640, or 960' });
     }
 
-    const imageExpression = getImageExpression(itemId, imageKind);
+    const imageExpression = getImageExpression(itemId, imageKind, galleryIndex);
     const fallbackExpression = { $ifNull: [imageExpression, ''] };
     const [metadata] = await Product.aggregate([
       { $match: { _id: new mongoose.Types.ObjectId(id) } },
@@ -525,6 +610,12 @@ const createProduct = async (req, res) => {
       variants = built.variants;
     }
 
+    const galleryResult = buildGallery(galleryImages || [], [], null, 'Product photos');
+    if (galleryResult.error) return res.status(400).json({ message: galleryResult.error });
+    if (totalImageBytes({ image, contents, galleryImages: galleryResult.images, variants }) > MAX_TOTAL_IMAGE_BYTES) {
+      return res.status(413).json({ message: TOO_MANY_IMAGE_BYTES });
+    }
+
     const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
     const product = new Product({
@@ -540,7 +631,7 @@ const createProduct = async (req, res) => {
       highlights: Array.isArray(highlights) ? highlights : [],
       features: Array.isArray(features) ? features : [],
       image,
-      galleryImages: Array.isArray(galleryImages) ? galleryImages : [],
+      galleryImages: galleryResult.images,
       categoryName: categoryName || 'Mystery Box',
       status,
       isFeatured,
@@ -603,7 +694,16 @@ const updateProduct = async (req, res) => {
       if (req.body.image && !isProductImageReference(req.body.image, product._id)) {
         product.image = req.body.image;
       }
-      product.galleryImages = req.body.galleryImages || product.galleryImages;
+      if (req.body.galleryImages !== undefined) {
+        const galleryResult = buildGallery(
+          req.body.galleryImages,
+          product.galleryImages,
+          `/api/products/${product._id}/image`,
+          'Product photos'
+        );
+        if (galleryResult.error) return res.status(400).json({ message: galleryResult.error });
+        product.galleryImages = galleryResult.images;
+      }
       if (Array.isArray(req.body.contents)) {
         const existingContents = product.contents;
         product.contents = req.body.contents.map((content) => {
@@ -625,6 +725,10 @@ const updateProduct = async (req, res) => {
       product.sku = req.body.sku || product.sku;
       product.weight = req.body.weight || product.weight;
       product.deliveryCharge = req.body.deliveryCharge ?? product.deliveryCharge;
+
+      if (totalImageBytes(product) > MAX_TOTAL_IMAGE_BYTES) {
+        return res.status(413).json({ message: TOO_MANY_IMAGE_BYTES });
+      }
 
       const updatedProduct = await product.save();
       res.json(serializeProduct(updatedProduct, req));

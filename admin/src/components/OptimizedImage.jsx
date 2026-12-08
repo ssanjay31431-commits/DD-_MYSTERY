@@ -4,7 +4,7 @@ const getResponsiveSources = (src) => {
   try {
     const url = new URL(src);
 
-    if (/\/api\/products\/[0-9a-f]{24}\/image(?:\/(?:content|variant)\/[0-9a-f]{24})?$/i.test(url.pathname)) {
+    if (/\/api\/products\/[0-9a-f]{24}\/image(?:\/(?:content|variant)\/[0-9a-f]{24})?(?:\/gallery\/\d+)?$/i.test(url.pathname)) {
       const buildUrl = (width) => {
         const responsiveUrl = new URL(url);
         responsiveUrl.searchParams.set('width', String(width));

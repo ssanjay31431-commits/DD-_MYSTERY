@@ -17,7 +17,9 @@ router.route('/')
 
 router.get('/:id/image', getProductImage);
 router.get('/:id/image/content/:itemId', getProductImage);
+router.get('/:id/image/gallery/:galleryIndex', getProductImage);
 router.get('/:id/image/variant/:variantId', getProductImage);
+router.get('/:id/image/variant/:variantId/gallery/:galleryIndex', getProductImage);
 
 router.route('/:id')
   .get(getProductById)
