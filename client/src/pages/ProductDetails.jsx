@@ -4,6 +4,7 @@ import { Sparkles, Check, Gift, Heart, Star, ArrowLeft, ShoppingBag, Zap, Award,
 import API from '../services/api';
 import { CardSkeleton } from '../components/common/SkeletonLoader';
 import { OptimizedImage } from '../components/common/OptimizedImage';
+import { ProductGallery } from '../components/product/ProductGallery';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { safeSetSessionItem, sanitizeProduct } from '../utils/storage';
@@ -15,7 +16,6 @@ export const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeImage, setActiveImage] = useState('');
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
@@ -34,19 +34,18 @@ export const ProductDetails = () => {
   const isSelectedSoldOut = Boolean(selectedVariant) && availableStock <= 0;
   const maxQuantity = selectedVariant ? Math.min(MAX_QUANTITY, availableStock) : MAX_QUANTITY;
 
-  const gallery = useMemo(() => {
+  // Photos to swipe through: the chosen variant's photo and its extra views
+  // (front, back, side...), then photos of the product as a whole.
+  const views = useMemo(() => {
     if (!product) return [];
-    const main = { key: 'main', src: product.image, label: product.name, variantId: null };
-    if (!isVariantProduct(product)) return [main];
-    return [main, ...product.variants.map((variant) => ({
-      key: String(variant._id), src: variant.image, label: variant.name, variantId: variant._id
-    }))];
-  }, [product]);
+    const productPhotos = Array.isArray(product.galleryImages) ? product.galleryImages : [];
+    const first = selectedVariant ? [selectedVariant.image, ...(selectedVariant.gallery || [])] : [product.image];
+    return [...new Set([...first, ...productPhotos].filter(Boolean))];
+  }, [product, selectedVariant]);
 
-  // Show the selected variant's image whenever the selection changes.
+  // Keep the quantity within the chosen variant's stock.
   useEffect(() => {
     if (!product) return;
-    setActiveImage(selectedVariant?.image || product.image);
     setQuantity((current) => Math.max(1, Math.min(current, selectedVariant ? Math.max(1, availableStock) : MAX_QUANTITY)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product, selectedVariant?._id]);
@@ -128,7 +127,6 @@ export const ProductDetails = () => {
   const isWishlisted = isInWishlist(currentProduct._id);
   const contents = currentProduct.contents || [];
   const price = selectedVariant ? variantPrice(currentProduct, selectedVariant) : (currentProduct.price || 499);
-  const mainImage = activeImage || currentProduct.image;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -140,19 +138,13 @@ export const ProductDetails = () => {
         
         {/* Left Column: Product Image & Highlights */}
         <div className="space-y-6">
-          <div className="relative rounded-3xl overflow-hidden bg-slate-900 aspect-square flex items-center justify-center border-2 border-purple-500/30 shadow-2xl">
-            <OptimizedImage
-              key={mainImage}
-              src={mainImage}
-              alt={selectedVariant ? `${currentProduct.name} – ${selectedVariant.name}` : currentProduct.name}
-              sizes="(max-width: 768px) 100vw, 50vw"
-              loading="eager"
-              fetchPriority="high"
-              className="img-fade-in w-full h-full object-cover rounded-3xl"
-            />
-            
+          <ProductGallery
+            images={views}
+            alt={selectedVariant ? `${currentProduct.name} – ${selectedVariant.name}` : currentProduct.name}
+            resetKey={selectedVariant?._id || currentProduct._id}
+          >
             {currentProduct.tag && (
-              <span className="absolute top-4 left-4 px-4 py-1.5 rounded-full bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-black/30">
+              <span className="absolute top-4 left-4 px-4 py-1.5 rounded-full bg-[#7C5CFF] text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-black/30 pointer-events-none">
                 {currentProduct.tag}
               </span>
             )}
@@ -164,31 +156,7 @@ export const ProductDetails = () => {
             >
               <Heart className={`w-5 h-5 ${isWishlisted ? 'text-pink-500 fill-pink-500' : ''}`} />
             </button>
-          </div>
-
-          {/* Thumbnails: main image + one per variant. Clicking a variant thumbnail selects it. */}
-          {gallery.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1 -mt-2" role="list" aria-label="Product images">
-              {gallery.map((item) => {
-                const isActive = item.src === mainImage;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="listitem"
-                    onClick={() => (item.variantId ? selectVariant(item.variantId) : setActiveImage(item.src))}
-                    className={`relative shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 transition-all ${
-                      isActive ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/30' : 'border-slate-800 opacity-70 hover:opacity-100'
-                    }`}
-                    aria-label={item.variantId ? `Show ${item.label}` : 'Show main image'}
-                    aria-current={isActive ? 'true' : undefined}
-                  >
-                    <OptimizedImage src={item.src} alt="" sizes="80px" className="w-full h-full object-cover" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          </ProductGallery>
 
           {/* Highlights Checklist */}
           {currentProduct.highlights && currentProduct.highlights.length > 0 && (

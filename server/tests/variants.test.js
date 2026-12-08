@@ -352,3 +352,73 @@ describe('Admin edits and backward compatibility', () => {
     assert.ok(res.body.variants.every((variant) => !originalIds.has(String(variant._id))));
   });
 });
+
+describe('Extra photos (front, back, side views)', () => {
+  // Distinct valid PNG data URLs (same header, different trailing bytes).
+  const photo = (tag) => {
+    const bytes = Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.from(`#${tag}`)]);
+    return `data:image/png;base64,${bytes.toString('base64')}`;
+  };
+  let gp;
+
+  test('a product and each variant can carry several photos, served by URL', async () => {
+    const res = await request(app).post('/api/products').set(auth(adminToken)).send({
+      name: 'Gallery Watch', price: 200, originalPrice: 400, description: 'Watch with views', image: PNG, productType: 'VARIANT',
+      galleryImages: [photo('p0'), photo('p1')],
+      variants: [
+        { name: 'Pink', stock: 4, image: PNG, gallery: [photo('front'), photo('back'), photo('side')] },
+        { name: 'Blue', stock: 2 }
+      ]
+    });
+    assert.equal(res.status, 201, res.body.message);
+    gp = res.body;
+    assert.equal(gp.galleryImages.length, 2);
+    const pink = variantByName(gp, 'Pink');
+    assert.equal(pink.gallery.length, 3);
+    assert.deepEqual(variantByName(gp, 'Blue').gallery, []);
+
+    for (const url of [...gp.galleryImages, ...pink.gallery]) {
+      const img = await request(app).get(new URL(url).pathname).set('Accept', 'image/png');
+      assert.equal(img.status, 200, url);
+    }
+    const missing = await request(app).get(`/api/products/${gp._id}/image/variant/${pink._id}/gallery/7`);
+    assert.equal(missing.status, 404);
+  });
+
+  test('photos can be reordered and removed without re-uploading, and new ones added', async () => {
+    const pink = variantByName(gp, 'Pink');
+    const stored = await Product.findById(gp._id).lean();
+    const original = stored.variants.find((variant) => variant.name === 'Pink').gallery;
+
+    const variants = gp.variants.map((variant) => (variant.name === 'Pink'
+      ? { ...variant, gallery: [pink.gallery[2], pink.gallery[0], photo('new')] } // side, front, new; back removed
+      : variant));
+    const res = await request(app).put(`/api/products/${gp._id}`).set(auth(adminToken)).send({ ...gp, variants });
+    assert.equal(res.status, 200, res.body.message);
+
+    const after = (await Product.findById(gp._id).lean()).variants.find((variant) => variant.name === 'Pink').gallery;
+    assert.deepEqual(after, [original[2], original[0], photo('new')]);
+    assert.equal((await Product.findById(gp._id).lean()).galleryImages.length, 2, 'parent photos untouched');
+  });
+
+  test('photos are kept when a save does not mention them', async () => {
+    const current = (await request(app).get(`/api/products/${gp._id}`)).body;
+    const withoutGallery = current.variants.map(({ gallery, ...rest }) => rest);
+    const { galleryImages, ...rest } = current;
+    const res = await request(app).put(`/api/products/${gp._id}`).set(auth(adminToken)).send({ ...rest, variants: withoutGallery });
+    assert.equal(res.status, 200, res.body.message);
+    assert.equal(variantByName(res.body, 'Pink').gallery.length, 3);
+    assert.equal(res.body.galleryImages.length, 2);
+  });
+
+  test('unsafe or excessive photos are refused', async () => {
+    const svg = `data:image/svg+xml;base64,${Buffer.from('<svg/>').toString('base64')}`;
+    const base = { name: 'Bad Gallery', price: 10, description: 'x', image: PNG };
+    const bad = await request(app).post('/api/products').set(auth(adminToken)).send({ ...base, galleryImages: [svg] });
+    assert.equal(bad.status, 400);
+    const tooMany = await request(app).post('/api/products').set(auth(adminToken)).send({
+      ...base, productType: 'VARIANT', variants: [{ name: 'A', stock: 1, gallery: Array.from({ length: 9 }, (_, i) => photo(i)) }]
+    });
+    assert.equal(tooMany.status, 400);
+  });
+});

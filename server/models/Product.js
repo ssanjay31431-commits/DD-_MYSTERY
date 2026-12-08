@@ -16,6 +16,8 @@ const boxItemSchema = new mongoose.Schema({
 const variantSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 60 },
   image: { type: String, default: '' }, // empty = use the parent product image
+  gallery: { type: [String], default: [] }, // extra views of this variant (back, side, ...)
+  galleryCount: { type: Number, default: 0 }, // kept in sync on save; lets lists skip the image data
   price: { type: Number, min: 0, default: null }, // null = use the parent price
   stock: { type: Number, min: 0, default: 0 },
   sku: { type: String, default: '', trim: true, maxlength: 64 },
@@ -42,7 +44,8 @@ const productSchema = new mongoose.Schema(
     highlights: [{ type: String }],
     features: [{ type: String }],
     image: { type: String, required: true },
-    galleryImages: [{ type: String }],
+    galleryImages: [{ type: String }], // extra views of the product (back, side, ...)
+    galleryCount: { type: Number, default: 0 }, // kept in sync on save
     categoryName: { type: String, default: 'Mystery Box' },
     status: {
       type: String,
@@ -60,6 +63,15 @@ const productSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Photo counts let product lists build gallery URLs without loading the base64 images.
+productSchema.pre('validate', function syncGalleryCounts(next) {
+  this.galleryCount = Array.isArray(this.galleryImages) ? this.galleryImages.length : 0;
+  (this.variants || []).forEach((variant) => {
+    variant.galleryCount = Array.isArray(variant.gallery) ? variant.gallery.length : 0;
+  });
+  next();
+});
 
 productSchema.index({ status: 1, isFeatured: -1 });
 productSchema.index({ status: 1, createdAt: -1, _id: -1 });
