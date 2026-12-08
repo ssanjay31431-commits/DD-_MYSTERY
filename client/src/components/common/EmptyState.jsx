@@ -13,7 +13,7 @@ export const EmptyState = ({ title = 'Nothing found', description = 'No items av
       {actionText && actionLink && (
         <Link
           to={actionLink}
-          className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-semibold text-sm hover:opacity-95 shadow-lg shadow-pink-500/25 transition-all"
+          className="px-6 py-2.5 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-semibold text-sm hover:opacity-95 shadow-lg shadow-black/30 transition-all"
         >
           {actionText}
         </Link>

@@ -105,7 +105,7 @@ export const ProductDetails = () => {
             <OptimizedImage src={currentProduct.image} alt={currentProduct.name} sizes="(max-width: 768px) 100vw, 50vw" loading="eager" fetchPriority="high" className="w-full h-full object-cover rounded-3xl" />
             
             {currentProduct.tag && (
-              <span className="absolute top-4 left-4 px-4 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-pink-500/30">
+              <span className="absolute top-4 left-4 px-4 py-1.5 rounded-full bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-black/30">
                 {currentProduct.tag}
               </span>
             )}
@@ -171,8 +171,8 @@ export const ProductDetails = () => {
 
             {/* Special MrBeast Surprise callout banner for Choco Box */}
             {price === 199 && (
-              <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-purple-600/20 to-pink-500/20 border border-amber-500/40 flex items-center gap-3">
-                <Sparkles className="w-8 h-8 text-amber-400 animate-bounce shrink-0" />
+              <div className="mt-4 p-4 rounded-2xl bg-amber-400/[0.06] border border-amber-400/25 flex items-center gap-3">
+                <Sparkles className="w-8 h-8 text-amber-400 shrink-0" />
                 <div>
                   <h4 className="font-extrabold text-amber-300 text-xs uppercase">Special Surprise Feature!</h4>
                   <p className="text-xs text-white font-bold">Chance to Get MrBeast Chocolate inside your box!</p>
@@ -184,7 +184,7 @@ export const ProductDetails = () => {
             {/* Complete "What's Inside?" Section */}
             <div className="mt-6 p-5 rounded-2xl bg-slate-950/90 border-2 border-pink-500/30 space-y-3">
               <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-                <h3 className="text-sm font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-amber-300 font-display uppercase flex items-center gap-2">
+                <h3 className="text-sm font-black text-white font-display uppercase flex items-center gap-2">
                   <Gift className="w-4 h-4 text-pink-400" /> Complete Box Contents ("What's Inside?")
                 </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300">
@@ -266,7 +266,7 @@ export const ProductDetails = () => {
 
               <button
                 onClick={handleBuyNow}
-                className="py-4 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-amber-500 text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-pink-500/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                className="py-4 px-6 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-black/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
               >
                 <Zap className="w-4 h-4 fill-white" /> Buy Now (₹{price * quantity})
               </button>

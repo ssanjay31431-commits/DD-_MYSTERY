@@ -1,39 +1,53 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Heart, Eye, Zap } from 'lucide-react';
+import { Heart, Star, ShoppingBag, Check, Sparkles, Loader2 } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
+import { useCart } from '../../context/CartContext';
 import { OptimizedImage } from '../common/OptimizedImage';
 import { safeSetSessionItem, sanitizeProduct } from '../../utils/storage';
-import { productAccent } from '../../hooks/useGlassFx';
 
 const diwaliCampaignStartsAt = Date.parse('2026-10-29T00:00:00+05:30');
 const diwaliCampaignEndsAt = Date.parse('2026-11-09T00:00:00+05:30');
 
-export const ProductCard = ({ product }) => {
+// Same defaults Buy Now has always used; the customer can edit them in the cart or customizer.
+const defaultCustomization = (product) => ({
+  recipientName: 'Birthday Star',
+  birthdayDate: new Date().toISOString().split('T')[0],
+  favoriteColor: product.price === 499 ? 'Purple' : 'Pink',
+  theme: product.price === 499 ? 'Nostalgia' : 'Choco Party',
+  personalMessage: `Happy Birthday! Enjoy your ${product.name} surprise!`
+});
+
+export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { addToCart } = useCart();
   const navigate = useNavigate();
+  const [cartState, setCartState] = useState('idle');
+  const resetTimer = useRef(null);
   const isWishlisted = isInWishlist(product._id);
   const isDiwaliEdition =
     /diwali/i.test([product.name, product.tagline, product.tag].filter(Boolean).join(' ')) &&
     Date.now() >= diwaliCampaignStartsAt &&
     Date.now() < diwaliCampaignEndsAt;
-  const accent = isDiwaliEdition ? '255, 160, 60' : productAccent(product);
+
+  useEffect(() => () => clearTimeout(resetTimer.current), []);
 
   const contentsCount = product.contents?.length || (product.price === 499 ? 16 : 5);
   const contentsLabel = product.price === 499 ? `${contentsCount}+ Nostalgia Items` : `${contentsCount} Surprise Gifts`;
+  const discount = product.originalPrice > product.price
+    ? Math.round((1 - product.price / product.originalPrice) * 100)
+    : 0;
+  const contentNames = (product.contents || [])
+    .map((item) => (typeof item === 'object' ? item?.name : item))
+    .filter(Boolean);
+  const hasRating = Number(product.numReviews) > 0 && Number(product.rating) > 0;
 
   const handleBuyNow = (e) => {
     e.preventDefault();
     const buyNowItem = {
       _id: `buynow_${Date.now()}`,
       product: sanitizeProduct(product),
-      customization: {
-        recipientName: 'Birthday Star',
-        birthdayDate: new Date().toISOString().split('T')[0],
-        favoriteColor: product.price === 499 ? 'Purple' : 'Pink',
-        theme: product.price === 499 ? 'Nostalgia' : 'Choco Party',
-        personalMessage: `Happy Birthday! Enjoy your ${product.name} surprise!`
-      },
+      customization: defaultCustomization(product),
       quantity: 1,
       unitPrice: product.price || 499
     };
@@ -41,151 +55,131 @@ export const ProductCard = ({ product }) => {
     navigate('/checkout', { state: { isBuyNow: true } });
   };
 
+  const handleAddToCart = async () => {
+    if (cartState === 'adding') return;
+    setCartState('adding');
+    try {
+      await addToCart(product, defaultCustomization(product), 1);
+      setCartState('added');
+    } catch {
+      setCartState('idle');
+      return;
+    }
+    clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => setCartState('idle'), 1800);
+  };
+
   return (
-    <div
-      style={{ '--accent-rgb': accent }}
-      className="group glass-2 glass-glow glass-lift glass-sheen rounded-[28px] p-4 sm:p-5 flex flex-col justify-between w-full"
-    >
-      {/* Accent glow bleeding in from the top */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[85%] h-56 rounded-full opacity-50 transition-opacity duration-700 group-hover:opacity-80"
-        style={{ background: `radial-gradient(closest-side, rgba(${accent}, 0.55), transparent)` }}
-      />
-      {isDiwaliEdition && (
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-500 via-amber-300 to-orange-500" />
-      )}
-
-      {/* Product Tag / Badge */}
-      {(product.tag || isDiwaliEdition) && (
-        <span
-          className="pill absolute top-7 left-7 z-10 px-3 py-1 text-white font-bold text-[10px] tracking-wider uppercase"
-          style={{
-            background: `linear-gradient(135deg, rgba(${accent}, 0.95), rgba(${accent}, 0.6))`,
-            boxShadow: `inset 0 1px 0 rgba(255,255,255,0.4), 0 0 20px -4px rgba(${accent}, 0.9)`
-          }}
+    <article className="group surface surface-hover rounded-2xl overflow-hidden flex flex-col w-full">
+      {/* Image */}
+      <div className="relative">
+        <Link
+          to={`/product/${product._id}`}
+          className={`product-media block aspect-square ${isDiwaliEdition ? 'ring-2 ring-inset ring-amber-300/70' : ''}`}
+          aria-label={`View ${product.name}`}
         >
-          {isDiwaliEdition ? 'Diwali Edition' : product.tag}
-        </span>
-      )}
+          <OptimizedImage
+            src={product.image}
+            alt={product.name}
+            loading={imageLoading}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+            className="w-full h-full object-cover"
+          />
+        </Link>
 
-      {/* Wishlist Toggle Button */}
-      <button
-        onClick={() => toggleWishlist(product._id)}
-        className="glass-round absolute top-6 right-6 z-10 w-9 h-9 bg-[rgba(6,11,31,0.45)]"
-        title="Save to Wishlist"
-        aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-        aria-pressed={isWishlisted}
-      >
-        <Heart className={`w-4 h-4 ${isWishlisted ? 'text-[#FF4FA3] fill-[#FF4FA3]' : ''}`} />
-      </button>
-
-      {/* Product Visual Image */}
-      <div className={`relative w-full aspect-square rounded-[18px] overflow-hidden mb-5 bg-white/[0.03] ring-1 ring-white/10 flex items-center justify-center ${
-        isDiwaliEdition ? 'ring-2 ring-amber-300/70' : ''
-      }`}>
-        <OptimizedImage
-          src={product.image}
-          alt={product.name}
-          sizes="(max-width: 768px) 100vw, 33vw"
-          className="w-full h-full object-cover rounded-[18px] transition-transform duration-700 ease-out-expo group-hover:scale-[1.05]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0a26]/85 via-transparent to-transparent" />
-
-        {/* Contents Pill Overlay */}
-        <div className="pill glass-1 absolute bottom-3 left-3 px-3 py-1 text-white text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5 text-[#FFB84D]" />
-          <span>{contentsLabel}</span>
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
+          {isDiwaliEdition ? (
+            <span className="badge bg-amber-400 text-[#1a1203]">Diwali Edition</span>
+          ) : product.tag ? (
+            <span className="badge badge-new uppercase">{product.tag}</span>
+          ) : null}
+          {discount > 0 && <span className="badge badge-sale">-{discount}%</span>}
         </div>
+
+        <button
+          onClick={() => toggleWishlist(product._id)}
+          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-black/45 backdrop-blur-sm text-white flex items-center justify-center hover:bg-black/65 transition-colors"
+          title="Save to Wishlist"
+          aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+          aria-pressed={isWishlisted}
+        >
+          <Heart className={`w-[18px] h-[18px] ${isWishlisted ? 'text-rose-400 fill-rose-400' : ''}`} strokeWidth={1.75} />
+        </button>
       </div>
 
-      {isDiwaliEdition && (
-        <div className="mb-4 flex items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-gradient-to-r from-rose-950/70 via-amber-950/60 to-orange-950/70 px-3 py-2 text-center text-[10px] font-black uppercase tracking-[0.16em] text-amber-200">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-          <span>Festive surprise · Diwali week edition</span>
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+      {/* Details */}
+      <div className="flex flex-col flex-1 p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3 text-xs text-white/45">
+          <span>{contentsLabel}</span>
+          {hasRating && (
+            <span className="inline-flex items-center gap-1 text-white/70">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              {Number(product.rating).toFixed(1)}
+              <span className="text-white/40">({product.numReviews})</span>
+            </span>
+          )}
         </div>
-      )}
 
-      {/* Product Header & Description */}
-      <div className="relative">
-        <h3 className="text-xl font-bold font-display tracking-[-0.02em] mb-1 text-white">
-          {product.name}
+        <h3 className="mt-2 text-[17px] font-semibold leading-snug">
+          <Link to={`/product/${product._id}`} className="hover:text-white/80 transition-colors">
+            {product.name}
+          </Link>
         </h3>
-        {product.tagline && (
-          <p className="text-xs font-semibold mb-2 italic" style={{ color: `rgb(${accent})` }}>
-            "{product.tagline}"
+        {product.tagline && product.tagline !== product.name && (
+          <p className="mt-0.5 text-sm text-white/55 line-clamp-1">"{product.tagline}"</p>
+        )}
+        <p className="mt-2 text-sm text-white/50 line-clamp-2 leading-relaxed">{product.description}</p>
+
+        {contentNames.length > 0 && (
+          <p className="mt-3 text-xs text-white/45 line-clamp-1">
+            <span className="text-white/65 font-medium">What's inside: </span>
+            {contentNames.slice(0, 3).join(', ')}
+            {contentNames.length > 3 && ` +${contentNames.length - 3} more`}
           </p>
         )}
-        <p className="text-sm text-white/60 line-clamp-2 mb-4 leading-relaxed">
-          {product.description}
-        </p>
 
-        {/* What's Inside Preview Items */}
-        {product.contents && product.contents.length > 0 && (
-          <div className="mb-5 p-3 rounded-[14px] bg-white/[0.03] ring-1 ring-white/[0.07]">
-            <span className="text-[10px] font-semibold text-white/45 uppercase tracking-wider block mb-2">What's Inside Preview:</span>
-            <div className="flex flex-wrap gap-1.5">
-              {product.contents.slice(0, 4).map((item, idx) => {
-                const itemName = typeof item === 'object' ? item.name : item;
-                return (
-                  <span key={idx} className="chip px-2 py-0.5 text-white/75 text-[10px] font-medium">
-                    ✓ {itemName}
-                  </span>
-                );
-              })}
-              {product.contents.length > 4 && (
-                <span className="chip px-2 py-0.5 text-[10px] font-semibold" style={{ color: `rgb(${accent})` }}>
-                  +{product.contents.length - 4} More Items
-                </span>
-              )}
-            </div>
-          </div>
+        {isDiwaliEdition && (
+          <p className="mt-3 text-xs font-medium text-amber-300">Festive surprise · Diwali week edition</p>
         )}
-      </div>
 
-      {/* Pricing & Call-to-action */}
-      <div className="relative pt-4 border-t border-white/10 flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <span className="text-2xl font-extrabold text-white font-display tracking-[-0.02em]">
-              ₹{product.price}
-            </span>
-            {product.originalPrice && product.originalPrice > product.price && (
-              <span className="ml-2 text-sm text-white/35 line-through">
-                ₹{product.originalPrice}
-              </span>
+        {/* Price */}
+        <div className="mt-auto pt-4">
+          <div className="flex items-baseline gap-2">
+            <span className="text-xl font-bold text-white tracking-[-0.02em]">₹{product.price}</span>
+            {discount > 0 && (
+              <>
+                <span className="text-sm text-white/40 line-through">₹{product.originalPrice}</span>
+                <span className="text-sm font-semibold text-emerald-400">{discount}% off</span>
+              </>
             )}
           </div>
-          <span className="pill text-[10px] font-semibold text-emerald-300 bg-emerald-400/10 ring-1 ring-emerald-300/20 px-2.5 py-0.5">
-            Full Online Payment
-          </span>
+          <p className="mt-0.5 text-[11px] text-white/40">Full Online Payment · Secure checkout</p>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <button
-            onClick={handleBuyNow}
-            className="btn btn-accent w-full h-11 px-3 text-xs uppercase tracking-wider"
-          >
-            <Zap className="w-4 h-4 fill-white" /> Buy Now (₹{product.price})
+        {/* Actions */}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button onClick={handleBuyNow} className="btn btn-primary col-span-2 h-11">
+            Buy Now (₹{product.price})
           </button>
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              to={`/product/${product._id}`}
-              className="btn btn-glass btn-flat w-full h-10 px-2 text-xs font-semibold"
-            >
-              <Eye className="w-3.5 h-3.5" /> Details
-            </Link>
-
-            <Link
-              to={`/customize/${product._id}`}
-              className="btn btn-glass btn-flat w-full h-10 px-2 text-xs font-semibold"
-            >
-              <Sparkles className="w-3.5 h-3.5" style={{ color: `rgb(${accent})` }} /> Customize
-            </Link>
-          </div>
+          <button
+            onClick={handleAddToCart}
+            className="btn btn-secondary h-10 text-[13px]"
+            aria-live="polite"
+            disabled={cartState === 'adding'}
+          >
+            {cartState === 'adding' ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Adding</>
+            ) : cartState === 'added' ? (
+              <><Check className="w-4 h-4 text-emerald-400" /> Added</>
+            ) : (
+              <><ShoppingBag className="w-4 h-4" strokeWidth={1.75} /> Add to cart</>
+            )}
+          </button>
+          <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
+            <Sparkles className="w-4 h-4" strokeWidth={1.75} /> Customize
+          </Link>
         </div>
       </div>
-    </div>
+    </article>
   );
 };

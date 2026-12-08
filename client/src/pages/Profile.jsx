@@ -65,7 +65,7 @@ export const Profile = () => {
             {user?.profileImage ? (
               <img src={user.profileImage} alt={user.name} className="w-20 h-20 rounded-2xl object-cover border-2 border-pink-500" />
             ) : (
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center text-white font-black text-2xl shadow-xl">
+              <div className="w-20 h-20 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors flex items-center justify-center text-white font-black text-2xl shadow-xl">
                 {user?.name?.charAt(0)}
               </div>
             )}

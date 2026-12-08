@@ -229,7 +229,7 @@ export const PaymentPage = () => {
             <button
               onClick={handlePayNowWithCashfree}
               disabled={payingWithCashfree}
-              className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-amber-500 hover:from-pink-600 hover:to-amber-600 text-white font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-pink-500/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] disabled:opacity-50"
+              className="w-full py-3.5 px-6 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-black/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] disabled:opacity-50"
             >
               {payingWithCashfree ? (
                 <>
@@ -250,7 +250,7 @@ export const PaymentPage = () => {
               <>
                 <Link
                   to={`/order-success/${orderIdDisplay}`}
-                  className="flex-1 py-3.5 px-4 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-lg shadow-pink-500/20"
+                  className="flex-1 py-3.5 px-4 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-lg shadow-black/30"
                 >
                   <span>View My Order</span>
                   <ArrowRight className="w-4 h-4" />
