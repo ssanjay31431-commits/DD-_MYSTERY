@@ -7,9 +7,6 @@ import { OptimizedImage } from '../common/OptimizedImage';
 import { safeSetSessionItem, sanitizeProduct } from '../../utils/storage';
 import { isVariantProduct, priceRange, isSoldOut } from '../../utils/variants';
 
-const diwaliCampaignStartsAt = Date.parse('2026-10-29T00:00:00+05:30');
-const diwaliCampaignEndsAt = Date.parse('2026-11-09T00:00:00+05:30');
-
 // Same defaults Buy Now has always used; the customer can edit them in the cart or customizer.
 const defaultCustomization = (product) => ({
   recipientName: 'Birthday Star',
@@ -26,10 +23,6 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   const [cartState, setCartState] = useState('idle');
   const resetTimer = useRef(null);
   const isWishlisted = isInWishlist(product._id);
-  const isDiwaliEdition =
-    /diwali/i.test([product.name, product.tagline, product.tag].filter(Boolean).join(' ')) &&
-    Date.now() >= diwaliCampaignStartsAt &&
-    Date.now() < diwaliCampaignEndsAt;
 
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 
@@ -81,12 +74,12 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   };
 
   return (
-    <article className="group surface surface-hover rounded-2xl overflow-hidden flex flex-col w-full">
+    <article className="group frost-card rounded-2xl overflow-hidden flex flex-col w-full">
       {/* Image */}
       <div className="relative">
         <Link
           to={`/product/${product._id}`}
-          className={`product-media block aspect-square ${isDiwaliEdition ? 'ring-2 ring-inset ring-amber-300/70' : ''}`}
+          className="product-media block aspect-square"
           aria-label={`View ${product.name}`}
         >
           <OptimizedImage
@@ -96,12 +89,11 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
             className="w-full h-full object-cover"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07152F]/60 via-transparent to-transparent pointer-events-none" />
         </Link>
 
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
-          {isDiwaliEdition ? (
-            <span className="badge bg-amber-400 text-[#1a1203]">Diwali Edition</span>
-          ) : product.tag ? (
+          {product.tag ? (
             <span className="badge badge-new uppercase">{product.tag}</span>
           ) : null}
           {discount > 0 && <span className="badge badge-sale">-{discount}%</span>}
@@ -110,100 +102,96 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
 
         <button
           onClick={() => toggleWishlist(product._id)}
-          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-black/45 backdrop-blur-sm text-white flex items-center justify-center hover:bg-black/65 transition-colors"
+          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-[#07152F]/70 backdrop-blur-md border border-[#9CEBFF]/25 text-white flex items-center justify-center hover:border-[#FFC857]/60 hover:bg-[#07152F]/90 transition-colors"
           title="Save to Wishlist"
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
           aria-pressed={isWishlisted}
         >
-          <Heart className={`w-[18px] h-[18px] ${isWishlisted ? 'text-rose-400 fill-rose-400' : ''}`} strokeWidth={1.75} />
+          <Heart className={`w-[18px] h-[18px] ${isWishlisted ? 'text-[#E50925] fill-[#E50925]' : ''}`} strokeWidth={1.75} />
         </button>
       </div>
 
       {/* Details */}
       <div className="flex flex-col flex-1 p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3 text-xs text-white/45">
-          <span>{contentsLabel}</span>
+        <div className="flex items-center justify-between gap-3 text-xs text-[#9CEBFF]/75">
+          <span className="font-semibold">{contentsLabel}</span>
           {hasRating && (
-            <span className="inline-flex items-center gap-1 text-white/70">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              {Number(product.rating).toFixed(1)}
-              <span className="text-white/40">({product.numReviews})</span>
+            <span className="inline-flex items-center gap-1 text-white">
+              <Star className="w-3.5 h-3.5 fill-[#FFC857] text-[#FFC857]" />
+              <span className="font-bold">{Number(product.rating).toFixed(1)}</span>
+              <span className="text-white/50">({product.numReviews})</span>
             </span>
           )}
         </div>
 
-        <h3 className="mt-2 text-[17px] font-semibold leading-snug">
-          <Link to={`/product/${product._id}`} className="hover:text-white/80 transition-colors">
+        <h3 className="mt-2 font-display text-[17px] font-bold leading-snug text-white">
+          <Link to={`/product/${product._id}`} className="hover:text-[#FFC857] transition-colors">
             {product.name}
           </Link>
         </h3>
         {product.tagline && product.tagline !== product.name && (
-          <p className="mt-0.5 text-sm text-white/55 line-clamp-1">"{product.tagline}"</p>
+          <p className="mt-0.5 text-sm text-[#9CEBFF]/80 line-clamp-1">"{product.tagline}"</p>
         )}
-        <p className="mt-2 text-sm text-white/50 line-clamp-2 leading-relaxed">{product.description}</p>
+        <p className="mt-2 text-sm text-[#EAF8FF]/65 line-clamp-2 leading-relaxed">{product.description}</p>
 
         {contentNames.length > 0 && (
-          <p className="mt-3 text-xs text-white/45 line-clamp-1">
-            <span className="text-white/65 font-medium">What's inside: </span>
+          <p className="mt-3 text-xs text-[#EAF8FF]/60 line-clamp-1">
+            <span className="text-[#FFC857] font-semibold">Inside: </span>
             {contentNames.slice(0, 3).join(', ')}
             {contentNames.length > 3 && ` +${contentNames.length - 3} more`}
           </p>
         )}
 
-        {isDiwaliEdition && (
-          <p className="mt-3 text-xs font-medium text-amber-300">Festive surprise · Diwali week edition</p>
-        )}
-
         {/* Price */}
         <div className="mt-auto pt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-bold text-white tracking-[-0.02em]">
-              {hasVariants && range.min !== range.max && <span className="text-sm font-medium text-white/50">From </span>}
+            <span className="font-display text-2xl font-extrabold text-white tracking-[-0.02em]">
+              {hasVariants && range.min !== range.max && <span className="text-sm font-medium text-[#9CEBFF]/70">From </span>}
               ₹{hasVariants ? range.min : product.price}
             </span>
             {discount > 0 && (
               <>
-                <span className="text-sm text-white/40 line-through">₹{product.originalPrice}</span>
-                <span className="text-sm font-semibold text-emerald-400">{discount}% off</span>
+                <span className="text-sm text-white/45 line-through">₹{product.originalPrice}</span>
+                <span className="text-xs font-extrabold text-emerald-300 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25">{discount}% OFF</span>
               </>
             )}
           </div>
-          <p className="mt-0.5 text-[11px] text-white/40">Full Online Payment · Secure checkout</p>
+          <p className="mt-1 text-[11px] text-[#9CEBFF]/65">Full Online Payment · Safe Cashfree Checkout</p>
         </div>
 
         {/* Actions */}
         {hasVariants ? (
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link
-            to={`/product/${product._id}`}
-            className={`btn col-span-2 h-11 ${soldOut ? 'btn-secondary' : 'btn-primary'}`}
-          >
-            {soldOut ? 'View product (sold out)' : `Choose Option (${product.variants.length})`}
-          </Link>
-        </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link
+              to={`/product/${product._id}`}
+              className={`btn col-span-2 h-11 ${soldOut ? 'btn-secondary' : 'btn-primary'}`}
+            >
+              {soldOut ? 'View product (sold out)' : `Choose Option (${product.variants.length})`}
+            </Link>
+          </div>
         ) : (
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button onClick={handleBuyNow} className="btn btn-primary col-span-2 h-11">
-            Buy Now (₹{product.price})
-          </button>
-          <button
-            onClick={handleAddToCart}
-            className="btn btn-secondary h-10 text-[13px]"
-            aria-live="polite"
-            disabled={cartState === 'adding'}
-          >
-            {cartState === 'adding' ? (
-              <><Loader2 className="w-4 h-4 animate-spin" /> Adding</>
-            ) : cartState === 'added' ? (
-              <><Check className="w-4 h-4 text-emerald-400" /> Added</>
-            ) : (
-              <><ShoppingBag className="w-4 h-4" strokeWidth={1.75} /> Add to cart</>
-            )}
-          </button>
-          <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
-            <Sparkles className="w-4 h-4" strokeWidth={1.75} /> Customize
-          </Link>
-        </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button onClick={handleBuyNow} className="btn btn-primary col-span-2 h-11">
+              Buy Now (₹{product.price})
+            </button>
+            <button
+              onClick={handleAddToCart}
+              className="btn btn-secondary h-10 text-[13px]"
+              aria-live="polite"
+              disabled={cartState === 'adding'}
+            >
+              {cartState === 'adding' ? (
+                <><Loader2 className="w-4 h-4 animate-spin" /> Adding</>
+              ) : cartState === 'added' ? (
+                <><Check className="w-4 h-4 text-emerald-300" /> Added</>
+              ) : (
+                <><ShoppingBag className="w-4 h-4" strokeWidth={1.75} /> Add to cart</>
+              )}
+            </button>
+            <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
+              <Sparkles className="w-4 h-4 text-[#FFC857]" strokeWidth={1.75} /> Customize
+            </Link>
+          </div>
         )}
       </div>
     </article>

@@ -56,11 +56,11 @@ export const Login = () => {
         
         {/* Brand Header */}
         <div className="space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors flex items-center justify-center text-white mx-auto shadow-xl shadow-black/30">
-            <Gift className="w-8 h-8" />
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E50925] to-[#B1061C] border border-[#FFC857]/60 flex items-center justify-center text-white mx-auto shadow-xl shadow-black/30">
+            <Gift className="w-8 h-8 text-[#FFC857]" />
           </div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-pink-400 block">
-            DD MYSTERY BOX
+          <span className="text-[10px] font-black uppercase tracking-widest text-[#9CEBFF] block">
+            DD MYSTERY BOX · WINTER EVENT
           </span>
           <h1 className="text-2xl font-black text-white font-display">
             Welcome Back! 🎁
@@ -110,7 +110,7 @@ export const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-black/30 hover:scale-[1.02] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3.5 rounded-xl btn btn-christmas font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'LOGIN'} <ArrowRight className="w-4 h-4" />
           </button>
@@ -122,8 +122,8 @@ export const Login = () => {
             <div className="w-full border-t border-slate-800" />
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="px-3 bg-[#18132a] text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-              ────── OR ──────
+            <span className="px-3 bg-[#0B1E42] rounded-full text-[#9CEBFF]/80 font-bold uppercase tracking-wider text-[10px]">
+              OR
             </span>
           </div>
         </div>
@@ -142,7 +142,7 @@ export const Login = () => {
 
         <div className="pt-2 text-xs text-slate-400">
           Don't have an account?{' '}
-          <Link to={`/register?redirect=${encodeURIComponent(redirect)}`} className="font-bold text-pink-400 hover:underline">
+          <Link to={`/register?redirect=${encodeURIComponent(redirect)}`} className="font-bold text-[#FFC857] hover:underline">
             Create Account
           </Link>
         </div>

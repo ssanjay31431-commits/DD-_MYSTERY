@@ -1,17 +1,34 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Heart, User, LogOut, Package, MapPin, Shield, ChevronDown, Menu, X, ChevronRight } from 'lucide-react';
+import {
+  ShoppingBag,
+  Heart,
+  User,
+  LogOut,
+  Package,
+  MapPin,
+  Shield,
+  ChevronDown,
+  Menu,
+  X,
+  ChevronRight,
+  Home,
+  Gift,
+  Trophy,
+  HelpCircle,
+  MessageSquare
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 
 const desktopLinks = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/shop', label: 'All Mystery Boxes' },
-  { to: '/reviews', label: 'Reviews' },
-  { to: '/faq', label: 'FAQ' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/', label: 'Home', end: true, icon: Home },
+  { to: '/shop', label: 'Boxes', icon: Gift },
+  { to: '/reviews', label: 'Reviews', icon: Trophy },
+  { to: '/faq', label: 'FAQ', icon: HelpCircle },
+  { to: '/contact', label: 'Contact', icon: MessageSquare },
 ];
 
 const mobileLinks = [
@@ -23,7 +40,7 @@ const mobileLinks = [
   { to: '/track', label: 'Track Order' },
 ];
 
-const ICON = { className: 'w-[19px] h-[19px]', strokeWidth: 1.75 };
+const ICON = { className: 'w-[19px] h-[19px]', strokeWidth: 1.8 };
 
 const CountBadge = ({ count }) =>
   count > 0 ? <span className="count-badge">{count > 99 ? '99+' : count}</span> : null;
@@ -61,7 +78,6 @@ export const Navbar = () => {
     setDropdownOpen(false);
   }, [pathname]);
 
-  // Mobile sheet: lock page scroll and close on Escape.
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
@@ -81,14 +97,15 @@ export const Navbar = () => {
     navigate('/');
   };
 
-  const dropdownItem = 'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-white/75 hover:bg-white/[0.06] hover:text-white transition-colors';
+  const dropdownItem =
+    'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-white/80 hover:bg-[#153C75]/55 hover:text-white transition-colors';
 
   return (
     <header className={`site-header sticky top-0 z-50 ${scrolled ? 'is-scrolled' : ''}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[74px] flex items-center justify-between gap-4">
 
-        {/* Menu toggle (mobile) & brand */}
-        <div className="flex items-center gap-1 sm:gap-3 min-w-0 md:flex-1">
+        {/* Mobile menu button + Brand Logo */}
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 md:flex-1">
           <button
             onClick={() => setMobileMenuOpen(true)}
             className="icon-btn md:hidden -ml-2 shrink-0"
@@ -98,33 +115,45 @@ export const Navbar = () => {
             <Menu {...ICON} />
           </button>
 
-          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0" aria-label="DD Mystery Box home">
-            <img
-              src="/logo-96.webp"
-              alt=""
-              width="36"
-              height="36"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover ring-1 ring-white/10 shrink-0"
-              onError={(e) => { e.currentTarget.src = '/logo-96.png'; }}
-            />
+          <Link to="/" className="flex items-center gap-2.5 min-w-0 group" aria-label="DD Mystery Box home">
+            <span className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#FFC857] via-[#F59E0B] to-[#E50925] p-[1.5px] shadow-[0_0_18px_rgba(255,200,87,0.35)] shrink-0">
+              <img
+                src="/logo-96.webp"
+                alt=""
+                width="36"
+                height="36"
+                className="w-full h-full rounded-[10px] object-cover bg-[#07152F]"
+                onError={(e) => { e.currentTarget.src = '/logo-96.png'; }}
+              />
+            </span>
             <div className="min-w-0 leading-tight">
-              <span className="block font-bold text-[13.5px] sm:text-[15px] text-white tracking-[-0.01em] whitespace-nowrap">DD MYSTERY BOX</span>
-              <span className="hidden xl:block text-[11px] text-white/45 truncate">"Surprise Boxes for Every Moment"</span>
+              <span className="block font-display font-extrabold text-[14px] sm:text-[16px] text-white tracking-[-0.01em] whitespace-nowrap">
+                DD <span className="text-[#FFC857]">Mystery Box</span>
+              </span>
+              <span className="hidden xl:block text-[11px] text-[#9CEBFF]/75 truncate">
+                Winter Christmas Event
+              </span>
             </div>
           </Link>
         </div>
 
         {/* Desktop navigation */}
-        <nav className="hidden md:flex items-center gap-6 lg:gap-8" aria-label="Main">
-          {desktopLinks.map((link) => (
-            <NavLink key={link.to} to={link.to} end={link.end} className="nav-link whitespace-nowrap">
-              {link.label}
+        <nav className="hidden md:flex items-center gap-6 lg:gap-7" aria-label="Main">
+          {desktopLinks.map(({ to, label, end, icon: NavIcon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className="nav-link inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <NavIcon className="w-3.5 h-3.5 text-[#9CEBFF]/80" strokeWidth={2} />
+              <span>{label}</span>
             </NavLink>
           ))}
         </nav>
 
         {/* Wishlist, cart, account */}
-        <div className="flex items-center justify-end gap-0 sm:gap-1 shrink-0 md:flex-1">
+        <div className="flex items-center justify-end gap-0.5 sm:gap-1.5 shrink-0 md:flex-1">
           <Link to="/wishlist" className="icon-btn" title="Wishlist" aria-label={`Wishlist (${wishlistCount} items)`}>
             <Heart {...ICON} />
             <CountBadge count={wishlistCount} />
@@ -139,46 +168,46 @@ export const Navbar = () => {
             <div className="relative ml-1" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-1.5 h-10 pl-1 pr-1 sm:pr-2 rounded-full hover:bg-white/[0.07] transition-colors"
+                className="flex items-center gap-1.5 h-10 pl-1 pr-1.5 sm:pr-2.5 rounded-full bg-[#153C75]/45 border border-[#9CEBFF]/25 hover:border-[#FFC857]/55 transition-colors"
                 aria-haspopup="menu"
                 aria-expanded={dropdownOpen}
                 aria-label="Account menu"
               >
                 <img
-                  src={user.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=7C5CFF&color=fff`}
+                  src={user.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=E50925&color=fff`}
                   alt=""
-                  className="w-8 h-8 rounded-full object-cover ring-1 ring-white/15"
+                  className="w-8 h-8 rounded-full object-cover ring-1 ring-[#FFC857]/40"
                 />
-                <ChevronDown className={`w-4 h-4 text-white/50 hidden sm:block transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-[#9CEBFF] hidden sm:block transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 surface rounded-xl p-1.5 z-50 shadow-[var(--shadow-lg)]" role="menu">
-                  <div className="px-3 py-3 mb-1 border-b border-white/[0.08]">
+                <div className="absolute right-0 mt-2 w-64 surface rounded-2xl p-1.5 z-50 shadow-[var(--shadow-lg)] border border-[#9CEBFF]/25" role="menu">
+                  <div className="px-3 py-3 mb-1 border-b border-white/10">
                     <span className="block font-semibold text-white text-sm truncate">{user.name}</span>
-                    <span className="block text-xs text-white/50 truncate">{user.email}</span>
+                    <span className="block text-xs text-[#9CEBFF]/75 truncate">{user.email}</span>
                   </div>
 
                   <Link to="/profile" onClick={() => setDropdownOpen(false)} className={dropdownItem}>
-                    <User className="w-4 h-4" strokeWidth={1.75} /> My Profile
+                    <User className="w-4 h-4 text-[#9CEBFF]" strokeWidth={1.75} /> My Profile
                   </Link>
                   <Link to="/my-orders" onClick={() => setDropdownOpen(false)} className={dropdownItem}>
-                    <Package className="w-4 h-4" strokeWidth={1.75} /> My Orders
+                    <Package className="w-4 h-4 text-[#FFC857]" strokeWidth={1.75} /> My Orders
                   </Link>
                   <Link to="/saved-addresses" onClick={() => setDropdownOpen(false)} className={dropdownItem}>
-                    <MapPin className="w-4 h-4" strokeWidth={1.75} /> Saved Addresses
+                    <MapPin className="w-4 h-4 text-[#9CEBFF]" strokeWidth={1.75} /> Saved Addresses
                   </Link>
 
                   {user.role === 'admin' && (
                     <Link to="/admin" onClick={() => setDropdownOpen(false)} className={dropdownItem}>
-                      <Shield className="w-4 h-4" strokeWidth={1.75} /> Admin Panel
+                      <Shield className="w-4 h-4 text-[#FFC857]" strokeWidth={1.75} /> Admin Panel
                     </Link>
                   )}
 
                   <div className="my-1 divider" />
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-rose-300 hover:bg-rose-500/10 transition-colors text-left"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-rose-300 hover:bg-[#E50925]/15 transition-colors text-left"
                   >
                     <LogOut className="w-4 h-4" strokeWidth={1.75} /> Logout
                   </button>
@@ -186,14 +215,18 @@ export const Navbar = () => {
               )}
             </div>
           ) : (
-            <Link to="/login" className="btn btn-secondary h-9 px-3 sm:px-4 ml-1 sm:ml-1.5 text-[13px]">
-              Login
+            <Link
+              to="/login"
+              className="btn btn-gold rounded-full h-9 px-3.5 sm:px-5 ml-1 sm:ml-1.5 text-[13px] font-extrabold"
+            >
+              <User className="w-3.5 h-3.5" strokeWidth={2.25} />
+              <span>Login</span>
             </Link>
           )}
         </div>
       </div>
 
-      {/* Mobile menu sheet, portalled so it sits above the bottom nav */}
+      {/* Mobile menu sheet */}
       {mobileMenuOpen &&
         createPortal(
           <div className="md:hidden fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Navigation menu">
@@ -203,9 +236,9 @@ export const Navbar = () => {
               onClick={() => setMobileMenuOpen(false)}
             />
             <div className="sheet surface absolute inset-x-0 bottom-0 rounded-t-[24px] border-b-0 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#9CEBFF]/35" aria-hidden="true" />
               <div className="flex items-center justify-between mb-2 px-1">
-                <span className="eyebrow">Menu</span>
+                <span className="eyebrow">Winter Event Menu</span>
                 <button onClick={() => setMobileMenuOpen(false)} className="icon-btn" aria-label="Close navigation menu">
                   <X className="w-5 h-5" strokeWidth={1.75} />
                 </button>
@@ -218,13 +251,13 @@ export const Navbar = () => {
                     end={link.end}
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center justify-between px-2 py-3.5 border-b border-white/[0.06] last:border-b-0 text-[15px] font-medium transition-colors ${
-                        isActive ? 'text-white' : 'text-white/65'
+                      `flex items-center justify-between px-2 py-3.5 border-b border-white/[0.08] last:border-b-0 text-[15px] font-semibold transition-colors ${
+                        isActive ? 'text-[#FFC857]' : 'text-white/80'
                       }`
                     }
                   >
                     {link.label}
-                    <ChevronRight className="w-4 h-4 text-white/30" />
+                    <ChevronRight className="w-4 h-4 text-[#9CEBFF]/50" />
                   </NavLink>
                 ))}
               </nav>

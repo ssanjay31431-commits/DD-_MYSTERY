@@ -47,14 +47,14 @@ export const MobileBottomNav = () => {
       return pathname === '/';
     }
     if (item.match) {
-      return item.match.some(p => pathname.startsWith(p));
+      return item.match.some((p) => pathname.startsWith(p));
     }
     return pathname.startsWith(item.path);
   };
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#07080c]/95 backdrop-blur-md border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#07152F]/95 backdrop-blur-md border-t border-[#9CEBFF]/20 pb-[env(safe-area-inset-bottom)]"
       aria-label="Primary"
     >
       <div className="flex items-stretch justify-around max-w-md mx-auto h-16">
@@ -68,19 +68,19 @@ export const MobileBottomNav = () => {
               to={item.path}
               aria-current={active ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center flex-1 gap-1 transition-colors ${
-                active ? 'text-white' : 'text-white/45 hover:text-white/75'
+                active ? 'text-[#FFC857]' : 'text-white/55 hover:text-white/85'
               }`}
             >
-              {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-[#7C5CFF]" aria-hidden="true" />}
+              {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-gradient-to-r from-[#E50925] to-[#FFC857]" aria-hidden="true" />}
               <span className="relative">
-                <Icon className="w-[21px] h-[21px]" strokeWidth={active ? 2 : 1.75} />
+                <Icon className="w-[21px] h-[21px]" strokeWidth={active ? 2.1 : 1.75} />
                 {item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#7C5CFF] text-white font-bold text-[9px] leading-4 text-center ring-2 ring-[#07080c]">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E50925] text-white font-bold text-[9px] leading-4 text-center ring-2 ring-[#07152F]">
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
               </span>
-              <span className={`text-[10px] tracking-wide leading-none ${active ? 'font-semibold' : 'font-medium'}`}>
+              <span className={`text-[10px] tracking-wide leading-none ${active ? 'font-bold' : 'font-medium'}`}>
                 {item.label.charAt(0) + item.label.slice(1).toLowerCase()}
               </span>
             </Link>
