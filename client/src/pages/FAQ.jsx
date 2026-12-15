@@ -13,7 +13,7 @@ export const FAQ = () => {
     },
     {
       q: 'How long does delivery take?',
-      a: 'Standard delivery usually takes 3 to 5 business days across India. Express birthday dispatch is also available upon request.'
+      a: 'Standard delivery usually takes 3 to 5 business days across India. Express dispatch is also available upon request.'
     },
     {
       q: 'How does the Lucky Reward system work?',
@@ -21,7 +21,7 @@ export const FAQ = () => {
     },
     {
       q: 'What payment methods do you accept?',
-      a: 'We accept all major online payment options including UPI (Google Pay, PhonePe, Paytm), Credit & Debit Cards, Net Banking, and Digital Wallets powered by Razorpay.'
+      a: 'We accept all major online payment options including UPI (Google Pay, PhonePe, Paytm), Credit & Debit Cards, Net Banking, and Digital Wallets powered by Cashfree.'
     }
   ];
 
@@ -31,13 +31,13 @@ export const FAQ = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
       <div data-reveal className="text-center max-w-xl mx-auto space-y-3">
         <span className="eyebrow inline-flex items-center gap-1.5">
-          <HelpCircle className="w-3.5 h-3.5" /> Help Center
+          <HelpCircle className="w-3.5 h-3.5" /> Winter Event Help Center
         </span>
-        <h1 className="text-3xl sm:text-4xl font-bold">Frequently Asked Questions</h1>
-        <p className="text-white/60 text-sm sm:text-base">Everything you need to know about customizing and ordering DD Mystery Boxes.</p>
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">Frequently Asked Questions</h1>
+        <p className="text-[#EAF8FF]/70 text-sm sm:text-base">Everything you need to know about customizing and ordering DD Mystery Boxes.</p>
       </div>
 
-      <div className="surface rounded-2xl divide-y divide-white/[0.08]">
+      <div className="frost-card rounded-2xl divide-y divide-[#9CEBFF]/15">
         {faqs.map((faq, idx) => {
           const isOpen = openIdx === idx;
           return (
@@ -53,10 +53,10 @@ export const FAQ = () => {
                     onClick={() => setOpenIdx(isOpen ? null : idx)}
                     aria-expanded={isOpen}
                     aria-controls={`faq-a-${idx}`}
-                    className="w-full px-5 py-5 sm:px-6 text-left font-medium text-white text-[15px] sm:text-base flex justify-between items-center gap-4 hover:bg-white/[0.02] transition-colors"
+                    className="w-full px-5 py-5 sm:px-6 text-left font-semibold text-white text-[15px] sm:text-base flex justify-between items-center gap-4 hover:bg-white/[0.03] transition-colors"
                   >
                     <span>{faq.q}</span>
-                    <span className="accordion-icon w-8 h-8 rounded-full border border-white/15 flex items-center justify-center text-white/80 shrink-0" aria-hidden="true">
+                    <span className="accordion-icon w-8 h-8 rounded-full border border-[#9CEBFF]/30 flex items-center justify-center text-[#FFC857] shrink-0" aria-hidden="true">
                       <Plus className="w-4 h-4" />
                     </span>
                   </button>
@@ -70,7 +70,7 @@ export const FAQ = () => {
                   inert={isOpen ? undefined : ''}
                 >
                   <div>
-                    <p className="px-5 sm:px-6 pb-5 -mt-1 text-sm text-white/60 leading-relaxed max-w-3xl">
+                    <p className="px-5 sm:px-6 pb-5 -mt-1 text-sm text-[#EAF8FF]/75 leading-relaxed max-w-3xl">
                       {faq.a}
                     </p>
                   </div>

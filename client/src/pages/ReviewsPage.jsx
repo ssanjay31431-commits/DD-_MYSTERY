@@ -40,7 +40,6 @@ export const ReviewsPage = () => {
     e.preventDefault();
     if (!comment) return;
     try {
-      // Pick first product as target review item
       const { data: productPage } = await API.get('/products', { params: { limit: 1 } });
       const targetProdId = (Array.isArray(productPage) ? productPage : productPage.products || [])[0]?._id;
 
@@ -57,7 +56,6 @@ export const ReviewsPage = () => {
       addToast('Thank you! Your verified review was published.');
       setShowAddModal(false);
       setComment('');
-      // Refresh list
       const { data } = await API.get('/reviews');
       setReviews(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -73,16 +71,16 @@ export const ReviewsPage = () => {
           <span className="eyebrow block mb-2">
             Verified Unboxing Experiences
           </span>
-          <h1 className="text-3xl sm:text-4xl font-bold">Customer Birthday Reviews</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">Customer Mystery Reviews</h1>
         </div>
 
         <div className="flex items-center gap-2">
           {reviews.length > 1 && (
             <div className="hidden sm:flex items-center gap-2">
-              <button onClick={() => scrollReviews(-1)} className="icon-btn border border-white/15" aria-label="Previous reviews">
+              <button onClick={() => scrollReviews(-1)} className="icon-btn border border-[#9CEBFF]/25" aria-label="Previous reviews">
                 <ChevronLeft className="w-5 h-5" />
               </button>
-              <button onClick={() => scrollReviews(1)} className="icon-btn border border-white/15" aria-label="Next reviews">
+              <button onClick={() => scrollReviews(1)} className="icon-btn border border-[#9CEBFF]/25" aria-label="Next reviews">
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
@@ -99,23 +97,23 @@ export const ReviewsPage = () => {
       </div>
 
       {showAddModal && (
-        <form onSubmit={handleAddReview} className="surface p-6 sm:p-8 rounded-2xl space-y-4 max-w-xl mx-auto">
-          <h3 className="text-base font-semibold text-white">Share Your Birthday Surprise Review</h3>
+        <form onSubmit={handleAddReview} className="frost-card p-6 sm:p-8 rounded-2xl space-y-4 max-w-xl mx-auto">
+          <h3 className="text-base font-bold text-white">Share Your Mystery Box Review</h3>
           <div>
-            <label htmlFor="review-rating" className="block text-xs text-white/60 mb-1.5">Rating (1 to 5 Stars)</label>
+            <label htmlFor="review-rating" className="block text-xs text-[#9CEBFF]/80 mb-1.5">Rating (1 to 5 Stars)</label>
             <select
               id="review-rating"
               value={rating}
               onChange={(e) => setRating(Number(e.target.value))}
               className="input px-3.5 py-2.5 text-sm"
             >
-              <option value="5">5 ★ - Outstanding Birthday Surprise!</option>
+              <option value="5">5 ★ - Outstanding Surprise!</option>
               <option value="4">4 ★ - Great Experience</option>
               <option value="3">3 ★ - Good</option>
             </select>
           </div>
           <div>
-            <label htmlFor="review-comment" className="block text-xs text-white/60 mb-1.5">Your Review Comment</label>
+            <label htmlFor="review-comment" className="block text-xs text-[#9CEBFF]/80 mb-1.5">Your Review Comment</label>
             <textarea
               id="review-comment"
               required
@@ -123,7 +121,7 @@ export const ReviewsPage = () => {
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Tell us about the unboxing reaction..."
-              className="input px-3.5 py-2.5 text-sm placeholder:text-white/35"
+              className="input px-3.5 py-2.5 text-sm placeholder:text-white/40"
             />
           </div>
           <button type="submit" className="btn btn-primary h-11 px-6">
@@ -132,9 +130,8 @@ export const ReviewsPage = () => {
         </form>
       )}
 
-      {/* Reviews: horizontal glass carousel */}
       {reviews.length === 0 ? (
-        <div className="surface rounded-2xl text-center py-14 text-white/55">
+        <div className="frost-card rounded-2xl text-center py-14 text-white/60">
           {loading ? 'Loading reviews...' : 'No reviews published yet. Be the first to review!'}
         </div>
       ) : (
@@ -153,12 +150,12 @@ export const ReviewsPage = () => {
                 data-reveal
                 style={{ '--reveal-delay': `${Math.min(idx, 5) * 80}ms` }}
               >
-                <div className="surface h-full p-6 rounded-2xl flex flex-col justify-between gap-5">
+                <div className="frost-card h-full p-6 rounded-2xl flex flex-col justify-between gap-5">
                   <div>
                     <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-0.5 text-amber-400" aria-label={`${rev.rating || 5} out of 5 stars`}>
+                      <div className="flex items-center gap-0.5 text-[#FFC857]" aria-label={`${rev.rating || 5} out of 5 stars`}>
                         {[...Array(rev.rating || 5)].map((_, i) => (
-                          <Star key={i} className="w-4 h-4 fill-amber-400" aria-hidden="true" />
+                          <Star key={i} className="w-4 h-4 fill-[#FFC857]" aria-hidden="true" />
                         ))}
                       </div>
                       {rev.isVerifiedPurchase && (
@@ -168,20 +165,20 @@ export const ReviewsPage = () => {
                       )}
                     </div>
 
-                    <p className="text-[15px] text-white/80 leading-relaxed">
+                    <p className="text-[15px] text-[#EAF8FF]/85 leading-relaxed">
                       "{rev.comment}"
                     </p>
                   </div>
 
                   <div className="pt-4 border-t border-white/10 flex items-center gap-3">
-                    <span className="w-10 h-10 shrink-0 rounded-full bg-[#7C5CFF]/15 text-[#c4b5ff] flex items-center justify-center font-semibold text-sm">
+                    <span className="w-10 h-10 shrink-0 rounded-full bg-[#153C75] border border-[#9CEBFF]/30 text-[#9CEBFF] flex items-center justify-center font-bold text-sm">
                       <span>
                         {name.trim().charAt(0).toUpperCase() || 'H'}
                       </span>
                     </span>
                     <div className="min-w-0">
                       <span className="block font-semibold text-white text-sm truncate">{name}</span>
-                      <span className="block text-[11px] text-white/45">{new Date(rev.createdAt).toLocaleDateString()}</span>
+                      <span className="block text-[11px] text-white/50">{new Date(rev.createdAt).toLocaleDateString()}</span>
                     </div>
                   </div>
                 </div>
