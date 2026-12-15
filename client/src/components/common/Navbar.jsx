@@ -45,6 +45,23 @@ const ICON = { className: 'w-[19px] h-[19px]', strokeWidth: 1.8 };
 const CountBadge = ({ count }) =>
   count > 0 ? <span className="count-badge">{count > 99 ? '99+' : count}</span> : null;
 
+const getSafeProfileImageSrc = (user) => {
+  const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'User')}&background=E50925&color=fff`;
+  const raw = user?.profileImage;
+
+  if (!raw || typeof raw !== 'string') return fallback;
+
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    const protocol = parsed.protocol.toLowerCase();
+    if (protocol === 'http:' || protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch (e) {}
+
+  return fallback;
+};
+
 export const Navbar = () => {
   const { user, logout } = useAuth();
   const { cartCount } = useCart();
@@ -174,7 +191,7 @@ export const Navbar = () => {
                 aria-label="Account menu"
               >
                 <img
-                  src={user.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=E50925&color=fff`}
+                  src={getSafeProfileImageSrc(user)}
                   alt=""
                   className="w-8 h-8 rounded-full object-cover ring-1 ring-[#FFC857]/40"
                 />
