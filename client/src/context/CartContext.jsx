@@ -52,13 +52,19 @@ export const CartProvider = ({ children }) => {
     if (!product) return;
     const label = variant ? `${product.name || 'Mystery Box'} (${variant.name})` : (product.name || 'Mystery Box');
 
+    const chosenColorName = customization?.selectedColor || customization?.favoriteColor || '';
+    const colorImage = !variant && chosenColorName && Array.isArray(product.availableColors)
+      ? (product.availableColors.find((c) => String(c.name || '').toLowerCase() === String(chosenColorName).toLowerCase())?.image || '')
+      : '';
+
     const newItem = sanitizeItem({
       _id: `item_${Date.now()}`,
       product,
       customization,
       quantity,
       unitPrice: variant ? (variant.effectivePrice || variant.price || product.price) : (product.price || 499),
-      variant
+      variant,
+      colorImage
     });
 
     if (user) {

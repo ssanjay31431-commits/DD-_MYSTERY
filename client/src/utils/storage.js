@@ -36,6 +36,11 @@ const pickVariant = (item) => {
 export const sanitizeItem = (item) => {
   if (!item) return null;
   const customization = item.customization ? { ...item.customization } : {};
+  const colorName = customization.selectedColor || customization.favoriteColor || '';
+  const resolvedColorImage = item.colorImage ||
+    (colorName && Array.isArray(item.product?.availableColors)
+      ? (item.product.availableColors.find((c) => String(c.name || '').toLowerCase() === String(colorName).toLowerCase())?.image || '')
+      : '');
   
   return {
     _id: item._id,
@@ -43,7 +48,8 @@ export const sanitizeItem = (item) => {
     customization,
     quantity: item.quantity || 1,
     unitPrice: item.unitPrice || item.price || item.product?.price || 499,
-    variant: pickVariant(item)
+    variant: pickVariant(item),
+    ...(resolvedColorImage ? { colorImage: resolvedColorImage } : {})
   };
 };
 

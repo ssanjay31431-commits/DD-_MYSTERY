@@ -115,44 +115,63 @@ export const OrderDetails = () => {
         {/* Items & Customizations List */}
         <div>
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-pink-400 mb-4 flex items-center gap-2">
-            <Package className="w-4 h-4" /> Ordered Birthday Mystery Boxes
+            <Package className="w-4 h-4" /> Ordered Items &amp; Chosen Details
           </h3>
 
           <div className="space-y-4">
-            {order.items?.map((item, idx) => (
-              <div key={idx} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <img src={item.productSnapshot?.image || item.product?.image || '/favicon.svg'} alt="" className="w-16 h-16 rounded-xl object-cover" />
-                  <div>
-                    <h4 className="font-bold text-white text-sm">{item.productSnapshot?.name || item.product?.name || 'Birthday Box'}</h4>
-                    {(item.customizationSnapshot?.selectedSize || item.customizationSnapshot?.selectedColor) ? (
-                      <p className="text-xs text-pink-300 font-semibold">
-                        {[
-                          item.customizationSnapshot?.selectedSize && `Size: ${item.customizationSnapshot.selectedSize}`,
-                          item.customizationSnapshot?.selectedColor && `Colour: ${item.customizationSnapshot.selectedColor}`
-                        ].filter(Boolean).join(' • ')} | Qty: {item.quantity}
-                      </p>
-                    ) : (
-                      <>
-                        <p className="text-xs text-pink-300 font-semibold">
-                          For: {item.customizationSnapshot?.recipientName || 'Recipient'} • Theme: {item.customizationSnapshot?.theme || 'Theme'}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          Color: {item.customizationSnapshot?.favoriteColor || 'Purple'} | Qty: {item.quantity}
-                        </p>
-                      </>
-                    )}
-                    {item.customizationSnapshot?.personalMessage && (
-                      <p className="text-[11px] text-slate-300 italic mt-1">"{item.customizationSnapshot.personalMessage}"</p>
-                    )}
+            {order.items?.map((item, idx) => {
+              const cust = item.customizationSnapshot || {};
+              const imgSrc = item.variant?.image || item.productSnapshot?.image || item.product?.image || '/favicon.svg';
+              const unitPrice = item.unitPrice || item.productSnapshot?.price || item.product?.price || 499;
+              return (
+                <div key={idx} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row justify-between gap-4">
+                  <div className="flex items-start gap-4">
+                    <a href={imgSrc} target="_blank" rel="noreferrer" title="View full chosen photo" className="shrink-0">
+                      <img src={imgSrc} alt={item.productSnapshot?.name || ''} className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-contain bg-white p-1 border border-slate-700" />
+                    </a>
+                    <div className="space-y-1.5">
+                      <h4 className="font-bold text-white text-sm sm:text-base">{item.productSnapshot?.name || item.product?.name || 'DDMarket Order'}</h4>
+                      {(cust.selectedSize || cust.selectedColor) ? (
+                        <div className="flex flex-wrap gap-1.5 text-xs">
+                          {cust.selectedColor && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30 font-semibold">
+                              Colour: {cust.selectedColor}
+                            </span>
+                          )}
+                          {cust.selectedSize && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-semibold">
+                              Size: {cust.selectedSize}
+                            </span>
+                          )}
+                          <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200 font-semibold">
+                            Qty: {item.quantity} · ₹{unitPrice} each
+                          </span>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-xs text-pink-300 font-semibold">
+                            For: {cust.recipientName || 'Recipient'} • Theme: {cust.theme || 'Theme'}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            Color: {cust.favoriteColor || 'Purple'} | Qty: {item.quantity}
+                          </p>
+                        </>
+                      )}
+                      {item.variant?.name && (
+                        <p className="text-xs text-amber-300 font-semibold">Selected Option: {item.variant.name}</p>
+                      )}
+                      {cust.personalMessage && (
+                        <p className="text-[11px] text-slate-300 italic mt-1">"{cust.personalMessage}"</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="text-base font-black text-white font-display">₹{unitPrice * item.quantity}</span>
                   </div>
                 </div>
-
-                <div className="text-right">
-                  <span className="text-base font-black text-white font-display">₹{(item.unitPrice || item.product?.price || 499) * item.quantity}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

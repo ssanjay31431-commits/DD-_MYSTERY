@@ -9,7 +9,8 @@ const cartItemSchema = new mongoose.Schema({
   // Set only for variant products: which option the customer chose.
   variantId: { type: mongoose.Schema.Types.ObjectId, default: null },
   variantName: { type: String, default: '' },
-  variantImage: { type: String, default: '' }
+  variantImage: { type: String, default: '' },
+  colorImage: { type: String, default: '' }
 });
 
 const cartSchema = new mongoose.Schema(
