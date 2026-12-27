@@ -65,12 +65,11 @@ const productSchema = new mongoose.Schema(
 );
 
 // Photo counts let product lists build gallery URLs without loading the base64 images.
-productSchema.pre('validate', function syncGalleryCounts(next) {
+productSchema.pre('validate', function syncGalleryCounts() {
   this.galleryCount = Array.isArray(this.galleryImages) ? this.galleryImages.length : 0;
   (this.variants || []).forEach((variant) => {
     variant.galleryCount = Array.isArray(variant.gallery) ? variant.gallery.length : 0;
   });
-  next();
 });
 
 productSchema.index({ status: 1, isFeatured: -1 });

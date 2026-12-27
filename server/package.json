@@ -19,7 +19,7 @@
   "author": "DD Mystery Box Team",
   "license": "ISC",
   "dependencies": {
-    "axios": "^1.7.9",
+    "axios": "^1.23.0",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.0.1",
     "cors": "^2.8.5",
@@ -29,11 +29,11 @@
     "google-auth-library": "^11.0.2",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.2.0",
+    "mongoose": "^9.13.6",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
-    "nodemailer": "^9.0.5",
-    "sharp": "^0.34.5"
+    "nodemailer": "^11.4.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "mongodb-memory-server": "^11.4.0",

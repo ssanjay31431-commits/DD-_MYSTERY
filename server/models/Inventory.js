@@ -18,7 +18,7 @@ const inventorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-inventorySchema.pre('save', function (next) {
+inventorySchema.pre('save', function () {
   if (this.quantity <= 0) {
     this.status = 'Out of Stock';
   } else if (this.quantity <= this.lowStockThreshold) {
@@ -26,7 +26,6 @@ inventorySchema.pre('save', function (next) {
   } else {
     this.status = 'In Stock';
   }
-  next();
 });
 
 module.exports = mongoose.model('Inventory', inventorySchema);

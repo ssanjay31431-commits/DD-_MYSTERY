@@ -68,9 +68,9 @@ const userSchema = new mongoose.Schema(
 );
 
 // Encrypt password using bcrypt before saving
-userSchema.pre('save', async function (next) {
+userSchema.pre('save', async function () {
   if (!this.isModified('password') || !this.password) {
-    return next();
+    return;
   }
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
@@ -78,7 +78,6 @@ userSchema.pre('save', async function (next) {
     // Back-date by a second so the token issued alongside this change stays valid.
     this.passwordChangedAt = new Date(Date.now() - 1000);
   }
-  next();
 });
 
 // Match user entered password to hashed password in database
