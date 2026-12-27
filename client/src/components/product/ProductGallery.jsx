@@ -48,7 +48,7 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
 
   return (
     <div className="space-y-3">
-      <div className="relative rounded-3xl overflow-hidden bg-slate-900 aspect-square border-2 border-purple-500/30 shadow-2xl">
+      <div className="relative rounded-3xl overflow-hidden bg-[#F5F6F8] aspect-square border border-neutral-200 shadow-[var(--shadow-md)]">
         <div
           ref={trackRef}
           onScroll={handleScroll}
@@ -72,7 +72,7 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
                 alt={count > 1 ? `${alt} – photo ${i + 1}` : alt}
                 sizes="(max-width: 768px) 100vw, 50vw"
                 loading={i === 0 ? 'eager' : 'lazy'}
-                fetchPriority={i === 0 ? 'high' : undefined}
+                fetchpriority={i === 0 ? 'high' : undefined}
                 className={`w-full h-full object-cover ${i === 0 ? 'img-fade-in' : ''}`}
               />
             </div>
@@ -87,7 +87,7 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
               type="button"
               onClick={() => goTo(index - 1)}
               disabled={index === 0}
-              className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 text-white items-center justify-center hover:bg-slate-950/90 disabled:opacity-0 transition-opacity"
+              className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-neutral-200 text-[#111111] items-center justify-center hover:bg-white disabled:opacity-0 transition-opacity shadow-md"
               aria-label="Previous photo"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -96,13 +96,13 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
               type="button"
               onClick={() => goTo(index + 1)}
               disabled={index === count - 1}
-              className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 text-white items-center justify-center hover:bg-slate-950/90 disabled:opacity-0 transition-opacity"
+              className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-neutral-200 text-[#111111] items-center justify-center hover:bg-white disabled:opacity-0 transition-opacity shadow-md"
               aria-label="Next photo"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
 
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md">
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/50 backdrop-blur-md">
               {images.map((src, i) => (
                 <button
                   key={`dot-${src}`}
@@ -114,7 +114,7 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
                 />
               ))}
             </div>
-            <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded-full bg-slate-950/60 text-[10px] font-bold text-white">
+            <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded-full bg-black/55 text-[10px] font-bold text-white">
               {index + 1}/{count}
             </span>
           </>
@@ -129,7 +129,7 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
               type="button"
               onClick={() => goTo(i)}
               className={`shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 transition-all ${
-                i === index ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/30' : 'border-slate-800 opacity-70 hover:opacity-100'
+                i === index ? 'border-[#111111] ring-2 ring-black/15' : 'border-neutral-200 opacity-75 hover:opacity-100'
               }`}
               aria-label={`Show photo ${i + 1}`}
               aria-current={i === index ? 'true' : undefined}

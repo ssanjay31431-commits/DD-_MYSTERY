@@ -10,7 +10,6 @@ import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ScrollToTop } from './components/common/ScrollToTop';
-import { SnowfallCanvas } from './components/christmas/SnowfallCanvas';
 
 const Home = lazy(() => import('./pages/Home').then((module) => ({ default: module.Home })));
 const Shop = lazy(() => import('./pages/Shop').then((module) => ({ default: module.Shop })));
@@ -56,12 +55,9 @@ function CustomerLayout({ children }) {
   useScrollReveal();
 
   return (
-    <div className="relative flex flex-col min-h-screen text-slate-100 overflow-x-clip">
-      <div className="fixed inset-0 z-[1] pointer-events-none opacity-40">
-        <SnowfallCanvas density={28} />
-      </div>
+    <div className="customer-light flex flex-col min-h-screen bg-white text-[#111111] overflow-x-clip">
       <Navbar />
-      <main className="relative z-[2] flex-grow pb-20 md:pb-0">{children}</main>
+      <main className="flex-grow pb-24 md:pb-0">{children}</main>
       <Footer />
       <MobileBottomNav />
     </div>
@@ -82,7 +78,7 @@ export default function App() {
           <WishlistProvider>
             <Router>
               <ScrollToTop />
-              <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm font-bold text-[#9CEBFF]">Unwrapping Winter Wonderland...</div>}>
+              <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm font-medium text-neutral-500">Loading page...</div>}>
               <Routes>
                 {/* Customer Routes */}
                 <Route path="/" element={<CustomerLayout><Home /></CustomerLayout>} />
