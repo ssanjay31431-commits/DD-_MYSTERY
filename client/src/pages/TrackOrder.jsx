@@ -44,11 +44,11 @@ export const TrackOrder = () => {
       
       {/* Header Banner */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="text-xs font-black text-pink-400 uppercase tracking-widest inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20">
-          <Sparkles className="w-3.5 h-3.5" /> Real-time Tracking
+        <span className="eyebrow inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F6F8] border border-neutral-200">
+          <Sparkles className="w-3.5 h-3.5 text-[#6D7AB2]" /> Real-time Tracking
         </span>
-        <h1 className="text-3xl font-black text-white font-display">Track Your Birthday Mystery Box</h1>
-        <p className="text-slate-400 text-sm">
+        <h1 className="text-3xl font-semibold text-[#111111]">Track Your Mystery Box</h1>
+        <p className="text-neutral-500 text-sm">
           Enter your Order ID (e.g. DDMB-2026-00001) to view real-time preparation and shipping progress.
         </p>
       </div>
@@ -56,18 +56,18 @@ export const TrackOrder = () => {
       {/* Search Input */}
       <form onSubmit={handleSearch} className="max-w-md mx-auto flex gap-2">
         <div className="relative flex-1">
-          <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-5 h-5 text-neutral-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Enter Order ID (DDMB-2026-XXXXX)"
             value={orderIdInput}
             onChange={(e) => setOrderIdInput(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 rounded-2xl bg-slate-900 border border-purple-500/30 text-white placeholder-slate-500 text-sm focus:border-pink-500 focus:outline-none"
+            className="input pl-12 pr-4 py-3 rounded-full text-sm"
           />
         </div>
         <button
           type="submit"
-          className="px-6 py-3 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-bold text-xs uppercase"
+          className="btn btn-primary px-6 py-3 text-xs uppercase"
         >
           Track
         </button>
@@ -75,7 +75,7 @@ export const TrackOrder = () => {
 
       {/* Tracking Results */}
       {loading ? (
-        <div className="text-center py-12 text-slate-400">Fetching order tracking information...</div>
+        <div className="text-center py-12 text-neutral-500">Fetching order tracking information...</div>
       ) : searched && !trackingData ? (
         <EmptyState
           title="Order Not Found"
@@ -83,16 +83,16 @@ export const TrackOrder = () => {
           icon={Package}
         />
       ) : trackingData ? (
-        <div className="glass-panel p-8 rounded-3xl border border-purple-500/30 space-y-8 animate-in fade-in">
+        <div className="bg-white p-8 rounded-3xl border border-neutral-200 shadow-[var(--shadow-sm)] space-y-8">
           
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-slate-800">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-neutral-200">
             <div>
-              <span className="text-xs font-bold text-slate-400 uppercase">Tracking Order Reference</span>
-              <h2 className="text-2xl font-black text-white font-display">{trackingData.orderId}</h2>
+              <span className="text-xs font-semibold text-neutral-500 uppercase">Tracking Order Reference</span>
+              <h2 className="text-2xl font-semibold text-[#111111]">{trackingData.orderId}</h2>
             </div>
             <div className="text-left sm:text-right">
-              <span className="text-xs font-bold text-slate-400 uppercase block">Current Status</span>
-              <span className="inline-block px-3 py-1 rounded-full bg-pink-500/20 text-pink-300 font-extrabold text-xs uppercase border border-pink-500/30 mt-0.5">
+              <span className="text-xs font-semibold text-neutral-500 uppercase block">Current Status</span>
+              <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-xs uppercase border border-emerald-200 mt-0.5">
                 {trackingData.currentStatus}
               </span>
             </div>
@@ -102,13 +102,13 @@ export const TrackOrder = () => {
           <OrderTimeline currentStatus={trackingData.currentStatus} trackingHistory={trackingData.trackingHistory} />
 
           {/* Delivery & Items Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-neutral-200">
             <div>
-              <h4 className="font-bold text-white text-sm flex items-center gap-2 mb-2">
-                <MapPin className="w-4 h-4 text-pink-400" /> Delivery Address
+              <h4 className="font-semibold text-[#111111] text-sm flex items-center gap-2 mb-2">
+                <MapPin className="w-4 h-4 text-[#6D7AB2]" /> Delivery Address
               </h4>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                <strong className="text-white">{trackingData.deliveryAddressSnapshot?.fullName}</strong><br />
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                <strong className="text-[#111111]">{trackingData.deliveryAddressSnapshot?.fullName}</strong><br />
                 {[
                   trackingData.deliveryAddressSnapshot?.houseNo,
                   trackingData.deliveryAddressSnapshot?.street,

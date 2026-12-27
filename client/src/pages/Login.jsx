@@ -52,20 +52,20 @@ export const Login = () => {
 
   return (
     <div className="max-w-md mx-auto px-4 py-16">
-      <div className="glass-panel p-8 sm:p-10 rounded-3xl border border-purple-500/30 text-center space-y-6">
+      <div className="bg-white p-8 sm:p-10 rounded-3xl border border-neutral-200 shadow-[var(--shadow-md)] text-center space-y-6">
         
         {/* Brand Header */}
         <div className="space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E50925] to-[#B1061C] border border-[#FFC857]/60 flex items-center justify-center text-white mx-auto shadow-xl shadow-black/30">
-            <Gift className="w-8 h-8 text-[#FFC857]" />
+          <div className="w-12 h-12 rounded-2xl bg-[#111111] flex items-center justify-center text-white mx-auto shadow-sm">
+            <Gift className="w-6 h-6" />
           </div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-[#9CEBFF] block">
-            DD MYSTERY BOX · WINTER EVENT
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#6D7AB2] block">
+            DD MYSTERY BOX
           </span>
-          <h1 className="text-2xl font-black text-white font-display">
-            Welcome Back! 🎁
+          <h1 className="text-2xl font-semibold text-[#111111]">
+            Welcome Back
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-neutral-500">
             Sign in to access your surprise boxes, saved addresses, and lucky rewards.
           </p>
         </div>
@@ -73,36 +73,36 @@ export const Login = () => {
         {/* Email & Password Form */}
         <form onSubmit={handleSubmit} className="space-y-4 text-left">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
+            <label className="block text-xs font-medium text-neutral-700 mb-1">Email Address</label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
               <input
                 type="email"
                 required
                 placeholder="customer@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:border-pink-500 focus:outline-none"
+                className="input pl-9 pr-3 py-2.5 text-xs"
               />
             </div>
           </div>
 
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="block text-xs font-semibold text-slate-300">Password</label>
-              <Link to="/forgot-password" className="text-[11px] font-bold text-pink-400 hover:underline">
+              <label className="block text-xs font-medium text-neutral-700">Password</label>
+              <Link to="/forgot-password" className="text-[11px] font-semibold text-[#6D7AB2] hover:underline">
                 Forgot Password?
               </Link>
             </div>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
               <input
                 type="password"
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs focus:border-pink-500 focus:outline-none"
+                className="input pl-9 pr-3 py-2.5 text-xs"
               />
             </div>
           </div>
@@ -110,7 +110,7 @@ export const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-xl btn btn-christmas font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3.5 btn btn-primary text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'LOGIN'} <ArrowRight className="w-4 h-4" />
           </button>
@@ -119,10 +119,10 @@ export const Login = () => {
         {/* Divider */}
         <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-800" />
+            <div className="w-full border-t border-neutral-200" />
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="px-3 bg-[#0B1E42] rounded-full text-[#9CEBFF]/80 font-bold uppercase tracking-wider text-[10px]">
+            <span className="px-3 bg-white text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
               OR
             </span>
           </div>
@@ -133,16 +133,16 @@ export const Login = () => {
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={handleGoogleError}
-            theme="filled_black"
+            theme="outline"
             shape="pill"
             text="continue_with"
             size="large"
           />
         </div>
 
-        <div className="pt-2 text-xs text-slate-400">
+        <div className="pt-2 text-xs text-neutral-500">
           Don't have an account?{' '}
-          <Link to={`/register?redirect=${encodeURIComponent(redirect)}`} className="font-bold text-[#FFC857] hover:underline">
+          <Link to={`/register?redirect=${encodeURIComponent(redirect)}`} className="font-semibold text-[#111111] hover:underline">
             Create Account
           </Link>
         </div>

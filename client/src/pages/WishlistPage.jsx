@@ -10,12 +10,12 @@ export const WishlistPage = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center">
-          <Heart className="w-5 h-5 fill-pink-400" />
+        <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center">
+          <Heart className="w-5 h-5 fill-rose-500" />
         </div>
         <div>
-          <h1 className="text-3xl font-black text-white font-display">My Wishlist</h1>
-          <p className="text-xs text-slate-400">Your favorite saved birthday surprise box tiers.</p>
+          <h1 className="text-3xl font-semibold text-[#111111]">My Wishlist</h1>
+          <p className="text-xs text-neutral-500">Your favorite saved mystery box tiers.</p>
         </div>
       </div>
 

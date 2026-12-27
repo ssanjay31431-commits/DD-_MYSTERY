@@ -50,10 +50,10 @@ export const OrderTimeline = ({ currentStatus, trackingHistory = [] }) => {
 
   if (isCancelled) {
     return (
-      <div className="p-6 rounded-2xl bg-rose-950/40 border border-rose-500/30 text-center my-4">
-        <ShieldAlert className="w-10 h-10 text-rose-400 mx-auto mb-2" />
-        <h4 className="text-lg font-bold text-rose-200">Order Cancelled</h4>
-        <p className="text-xs text-rose-300/80 mt-1">This order was cancelled. Advance refund will be processed if payment was deducted.</p>
+      <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center my-4">
+        <ShieldAlert className="w-10 h-10 text-rose-500 mx-auto mb-2" />
+        <h4 className="text-lg font-bold text-rose-900">Order Cancelled</h4>
+        <p className="text-xs text-rose-700 mt-1">This order was cancelled. Refund will be processed if payment was deducted.</p>
       </div>
     );
   }
@@ -64,9 +64,9 @@ export const OrderTimeline = ({ currentStatus, trackingHistory = [] }) => {
       <div className="hidden md:flex items-center justify-between relative max-w-4xl mx-auto">
         
         {/* Connector Line */}
-        <div className="absolute top-5 left-8 right-8 h-1 bg-slate-800 z-0">
+        <div className="absolute top-5 left-8 right-8 h-1 bg-neutral-200 z-0">
           <div
-            className="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-emerald-400 transition-all duration-500"
+            className="h-full bg-[#111111] transition-all duration-500"
             style={{ width: `${(currentIndex / (steps.length - 1)) * 100}%` }}
           />
         </div>
@@ -82,15 +82,15 @@ export const OrderTimeline = ({ currentStatus, trackingHistory = [] }) => {
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
                   isDone
-                    ? 'bg-purple-600 border-pink-400 text-white shadow-lg shadow-purple-500/40'
-                    : 'bg-slate-900 border-slate-700 text-slate-500'
-                } ${isCurrent ? 'ring-4 ring-pink-500/30 scale-110' : ''}`}
+                    ? 'bg-[#111111] border-[#111111] text-white shadow-md'
+                    : 'bg-white border-neutral-300 text-neutral-400'
+                } ${isCurrent ? 'ring-4 ring-black/10 scale-110' : ''}`}
               >
                 {isDone ? <Check className="w-5 h-5 font-bold" /> : <StepIcon className="w-4 h-4" />}
               </div>
               <span
-                className={`mt-3 text-[11px] font-bold transition-colors text-center max-w-[70px] leading-tight ${
-                  isDone ? 'text-white' : 'text-slate-500'
+                className={`mt-3 text-[11px] font-semibold transition-colors text-center max-w-[70px] leading-tight ${
+                  isDone ? 'text-[#111111]' : 'text-neutral-400'
                 }`}
               >
                 {step.label}
@@ -101,14 +101,14 @@ export const OrderTimeline = ({ currentStatus, trackingHistory = [] }) => {
       </div>
 
       {/* Mobile Vertical Timeline */}
-      <div className="md:hidden space-y-4 relative border-l-2 border-purple-500/30 ml-4 pl-6">
+      <div className="md:hidden space-y-4 relative border-l-2 border-neutral-200 ml-4 pl-6">
         {trackingHistory && trackingHistory.length > 0 ? (
           trackingHistory.map((history, idx) => (
             <div key={idx} className="relative">
-              <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-purple-500 border-2 border-pink-400" />
-              <h5 className="text-sm font-bold text-white">{history.status}</h5>
-              <p className="text-xs text-slate-400">{history.comment}</p>
-              <span className="text-[10px] text-slate-500">{new Date(history.timestamp).toLocaleString()}</span>
+              <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-[#111111] border-2 border-white" />
+              <h5 className="text-sm font-semibold text-[#111111]">{history.status}</h5>
+              <p className="text-xs text-neutral-500">{history.comment}</p>
+              <span className="text-[10px] text-neutral-400">{new Date(history.timestamp).toLocaleString()}</span>
             </div>
           ))
         ) : (
@@ -117,11 +117,11 @@ export const OrderTimeline = ({ currentStatus, trackingHistory = [] }) => {
             return (
               <div key={step.key} className="relative">
                 <div className={`absolute -left-[31px] top-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                  isDone ? 'bg-purple-600 border-pink-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-500'
+                  isDone ? 'bg-[#111111] border-[#111111] text-white' : 'bg-white border-neutral-300 text-neutral-400'
                 }`}>
-                  <div className={`w-1.5 h-1.5 rounded-full ${isDone ? 'bg-pink-400' : 'bg-slate-600'}`} />
+                  <div className={`w-1.5 h-1.5 rounded-full ${isDone ? 'bg-white' : 'bg-neutral-300'}`} />
                 </div>
-                <h5 className={`text-xs font-bold ${isDone ? 'text-white' : 'text-slate-500'}`}>{step.label}</h5>
+                <h5 className={`text-xs font-semibold ${isDone ? 'text-[#111111]' : 'text-neutral-400'}`}>{step.label}</h5>
               </div>
             );
           })
