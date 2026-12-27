@@ -61,13 +61,13 @@ export const Register = () => {
             <Gift className="w-6 h-6" />
           </div>
           <span className="text-[11px] font-semibold uppercase tracking-widest text-[#6D7AB2] block">
-            DD MYSTERY BOX
+            DDMarket
           </span>
           <h1 className="text-2xl font-semibold text-[#111111]">
             Create Account
           </h1>
           <p className="text-xs text-neutral-500">
-            Join DD Mystery Box to start customizing your surprise boxes.
+            Join DDMarket to start customizing your surprise boxes.
           </p>
         </div>
 

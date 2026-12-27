@@ -60,7 +60,7 @@ export const Login = () => {
             <Gift className="w-6 h-6" />
           </div>
           <span className="text-[11px] font-semibold uppercase tracking-widest text-[#6D7AB2] block">
-            DD MYSTERY BOX
+            DDMarket
           </span>
           <h1 className="text-2xl font-semibold text-[#111111]">
             Welcome Back

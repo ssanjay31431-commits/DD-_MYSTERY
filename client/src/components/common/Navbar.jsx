@@ -129,7 +129,7 @@ export const Navbar = () => {
             <Menu {...ICON} />
           </button>
 
-          <Link to="/" className="flex items-center gap-2 min-w-0" aria-label="DD Mystery Box home">
+          <Link to="/" className="flex items-center gap-2 min-w-0" aria-label="DDMarket home">
             <img
               src="/logo-96.webp"
               alt=""
@@ -138,8 +138,8 @@ export const Navbar = () => {
               className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-neutral-200 shrink-0"
               onError={(e) => { e.currentTarget.src = '/logo-96.png'; }}
             />
-            <span className="font-bold text-[14.5px] sm:text-[17px] text-[#111111] tracking-[-0.02em] truncate">
-              DD Mystery Box
+            <span className="font-bold text-[15px] sm:text-[17px] text-[#111111] tracking-[-0.02em] truncate">
+              DDMarket
             </span>
           </Link>
         </div>
