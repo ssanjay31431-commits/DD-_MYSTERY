@@ -42,7 +42,7 @@ const BUDGET_TIERS = [
 
 const HOME_FAQS = [
   {
-    q: 'What is inside a DD Mystery Box?',
+    q: 'What is inside a DDMarket Mystery Box?',
     a: 'Each mystery box is curated to match your selected tier and theme — packed with brand chocolates, collectibles, retro toys, custom greeting cards, stickers, and a Lucky Reward spin.'
   },
   {
@@ -237,7 +237,7 @@ export const Home = () => {
                 <div className="flex items-end justify-between gap-3">
                   <div>
                     <span className="block text-xs text-white/85">{style.eyebrow}</span>
-                    <span className="text-lg font-semibold text-white">DD Mystery Box</span>
+                    <span className="text-lg font-semibold text-white">DDMarket Box</span>
                   </div>
                   <span className="w-9 h-9 rounded-full bg-white text-[#111111] flex items-center justify-center">
                     <ArrowRight className="w-4 h-4" />
@@ -362,7 +362,7 @@ export const Home = () => {
               Completely online on your schedule
             </h2>
             <p className="mt-3 text-sm sm:text-base text-neutral-500">
-              Every celebration is different, and so are our custom-curated mystery boxes.
+              Every celebration is different, and so are our custom-curated DDMarket mystery boxes.
             </p>
           </div>
 

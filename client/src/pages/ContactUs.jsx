@@ -10,7 +10,7 @@ export const ContactUs = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    addToast('Thank you! Your message has been sent to DD Mystery Box support team.');
+    addToast('Thank you! Your message has been sent to DDMarket support team.');
     setName('');
     setEmail('');
     setMessage('');
@@ -19,7 +19,7 @@ export const ContactUs = () => {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="text-center max-w-xl mx-auto space-y-2">
-        <h1 className="text-3xl font-semibold text-[#111111]">Contact DD Mystery Box</h1>
+        <h1 className="text-3xl font-semibold text-[#111111]">Contact DDMarket</h1>
         <p className="text-neutral-500 text-sm">Have a question or special bulk request? Send us a message or chat on WhatsApp!</p>
       </div>
 
@@ -78,7 +78,7 @@ export const ContactUs = () => {
               </div>
               <div>
                 <span className="block text-neutral-400">Mystery Workshop</span>
-                <span className="font-semibold text-[#111111]">DD Mystery Box HQ, Tech Park Hub, India</span>
+                <span className="font-semibold text-[#111111]">DDMarket HQ, Tech Park Hub, India</span>
               </div>
             </div>
           </div>

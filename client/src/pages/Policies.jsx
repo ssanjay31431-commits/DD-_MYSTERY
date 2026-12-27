@@ -6,7 +6,7 @@ export const PrivacyPolicy = () => (
     <p className="text-xs text-neutral-400">Last updated: August 2026</p>
     <div className="bg-white p-8 rounded-3xl border border-neutral-200 shadow-[var(--shadow-sm)] space-y-4 text-sm leading-relaxed">
       <h3 className="text-base font-semibold text-[#111111]">1. Information We Collect</h3>
-      <p>At DD MYSTERY BOX, we collect customer information such as name, email, phone number, shipping address, and customization details (recipient name, birthday date, preferences) solely for fulfilling your personalized surprise order.</p>
+      <p>At DDMarket, we collect customer information such as name, email, phone number, shipping address, and customization details (recipient name, birthday date, preferences) solely for fulfilling your personalized surprise order.</p>
 
       <h3 className="text-base font-semibold text-[#111111]">2. Payment Security</h3>
       <p>Payments are processed through 256-bit encrypted Cashfree payment gateways. We never store credit/debit card numbers or UPI PINs on our servers.</p>
@@ -23,13 +23,13 @@ export const TermsAndConditions = () => (
     <p className="text-xs text-neutral-400">Last updated: August 2026</p>
     <div className="bg-white p-8 rounded-3xl border border-neutral-200 shadow-[var(--shadow-sm)] space-y-4 text-sm leading-relaxed">
       <h3 className="text-base font-semibold text-[#111111]">1. Product Customization</h3>
-      <p>DD MYSTERY BOX curates items based on user preferences. Exact contents may vary while maintaining the specified budget tier value.</p>
+      <p>DDMarket curates items based on user preferences. Exact contents may vary while maintaining the specified budget tier value.</p>
 
       <h3 className="text-base font-semibold text-[#111111]">2. Lucky Reward Terms</h3>
       <p>Lucky scratch rewards are generated algorithmically per eligible order. Rewards cannot be exchanged for raw cash outside specified cashback codes.</p>
 
       <h3 className="text-base font-semibold text-[#111111]">3. Copyright & Brand</h3>
-      <p>"DD MYSTERY BOX" and tagline "Your Birthday. Your Theme. Your Surprise!" are protected trademarks.</p>
+      <p>"DDMarket" and tagline "Your Birthday. Your Theme. Your Surprise!" are protected trademarks.</p>
     </div>
   </div>
 );

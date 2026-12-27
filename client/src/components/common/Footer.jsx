@@ -64,14 +64,14 @@ export const Footer = () => {
             <Link to="/" className="inline-flex items-center gap-2.5">
               <img
                 src="/logo-96.webp"
-                alt="DD Mystery Box Logo"
+                alt="DDMarket Logo"
                 width="34"
                 height="34"
                 loading="lazy"
                 className="w-8 h-8 rounded-full object-cover border border-neutral-200"
                 onError={(e) => { e.currentTarget.src = '/logo-96.png'; }}
               />
-              <span className="text-base font-bold text-[#111111] tracking-[-0.02em]">DD Mystery Box</span>
+              <span className="text-base font-bold text-[#111111] tracking-[-0.02em]">DDMarket</span>
             </Link>
             <p className="text-sm font-medium text-neutral-800">"Not Just a Gift. A Mystery Waiting to Be Yours!"</p>
             <p className="text-sm text-neutral-500 leading-relaxed">
@@ -118,7 +118,7 @@ export const Footer = () => {
 
         {/* Bottom bar */}
         <div className="py-6 border-t border-neutral-200 flex flex-col md:flex-row items-center justify-between text-xs text-neutral-500 gap-3">
-          <p>© {new Date().getFullYear()} DD MYSTERY BOX. All Rights Reserved.</p>
+          <p>© {new Date().getFullYear()} DDMarket. All Rights Reserved.</p>
           <div className="flex items-center gap-1">
             <span>Crafted with</span>
             <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 inline" />

@@ -100,7 +100,7 @@ export const AuthProvider = ({ children }) => {
       setUser(data);
       localStorage.setItem('dd_user', JSON.stringify(data));
       localStorage.setItem('dd_token', data.token);
-      addToast(`Account created! Welcome to DD Mystery Box, ${data.name}!`);
+      addToast(`Account created! Welcome to DDMarket, ${data.name}!`);
       return data;
     } catch (error) {
       const msg = error.response?.data?.message || (!error.response ? 'Cannot reach the server. Please try again.' : 'Registration failed');
@@ -115,7 +115,7 @@ export const AuthProvider = ({ children }) => {
       setUser(data);
       localStorage.setItem('dd_user', JSON.stringify(data));
       localStorage.setItem('dd_token', data.token);
-      addToast(`Welcome to DD Mystery Box, ${data.name}! 🎁`);
+      addToast(`Welcome to DDMarket, ${data.name}! 🎁`);
       return data;
     } catch (error) {
       const msg = error.response?.data?.message || (!error.response ? 'Cannot reach the server. Please try again.' : 'Google authentication failed');
