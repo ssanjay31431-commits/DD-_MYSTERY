@@ -103,7 +103,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
       <div className="relative">
         <Link
           to={`/product/${product._id}`}
-          className="product-media block aspect-square"
+          className={`product-media block ${isClothing ? 'aspect-[4/3] bg-[#FFF7FA]' : 'aspect-square'}`}
           aria-label={`View ${product.name}`}
         >
           <OptimizedImage
@@ -111,7 +111,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
             alt={product.name}
             loading={imageLoading}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-            className="w-full h-full object-cover"
+            className={`w-full h-full ${isClothing ? 'object-contain p-1.5' : 'object-cover'}`}
           />
         </Link>
 
