@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const sharp = require('sharp');
+const { computeTotalClothStock } = require('../utils/clothStock');
 const PRODUCT_QUERY_MAX_TIME_MS = 5000;
 const MAX_PRODUCT_PAGE_SIZE = 48;
 const IMAGE_CHUNK_SIZE = 256 * 1024;
@@ -17,7 +18,7 @@ const PRODUCT_RESPONSE_FIELDS = [
   // Variant data without the (large) image strings; images are served by URL.
   'productType', 'variants._id', 'variants.name', 'variants.price', 'variants.stock',
   'variants.sku', 'variants.isDefault', 'variants.sortOrder', 'variants.active',
-  'availableSizes', 'availableColors',
+  'availableSizes', 'availableColors.name', 'availableColors.hex', 'availableColors.hasImage', 'availableColors.stock', 'availableColors.sizeStocks',
   'galleryCount', 'variants.galleryCount'
 ].join(' ');
 
@@ -47,10 +48,13 @@ const normalizeAvailableSizes = (input) => {
   return sizes;
 };
 
-const normalizeAvailableColors = (input) => {
+const normalizeAvailableColors = (input, existingProduct = null) => {
   if (!Array.isArray(input)) return [];
   const seen = new Set();
   const colors = [];
+  const existingColors = Array.isArray(existingProduct?.availableColors) ? existingProduct.availableColors : [];
+  const productId = existingProduct?._id ? String(existingProduct._id) : '';
+
   for (const raw of input) {
     const rawName = typeof raw === 'string' ? raw : raw?.name;
     if (typeof rawName !== 'string') continue;
@@ -59,12 +63,69 @@ const normalizeAvailableColors = (input) => {
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
+
     const hexRaw = typeof raw === 'object' && typeof raw?.hex === 'string' ? raw.hex.trim() : '';
     const hex = /^#[0-9a-fA-F]{3,8}$/.test(hexRaw) ? hexRaw : '#111111';
-    colors.push({ name, hex });
+
+    let image = typeof raw === 'object' && typeof raw?.image === 'string' ? raw.image.trim() : '';
+    if (image && productId) {
+      try {
+        const pathname = new URL(image, 'http://localhost').pathname;
+        const colorMatch = new RegExp(`^/api/products/${productId}/image/color/(\\d+)$`).exec(pathname);
+        if (colorMatch) {
+          image = existingColors[Number(colorMatch[1])]?.image || '';
+        } else {
+          const galleryMatch = new RegExp(`^/api/products/${productId}/image/gallery/(\\d+)$`).exec(pathname);
+          if (galleryMatch) {
+            image = existingProduct.galleryImages?.[Number(galleryMatch[1])] || '';
+          } else if (pathname === `/api/products/${productId}/image`) {
+            image = existingProduct.image || '';
+          }
+        }
+      } catch {
+        // leave image as provided; validateImageSource checks it next
+      }
+    }
+
+    const sizeStocks = [];
+    if (typeof raw === 'object' && Array.isArray(raw?.sizeStocks)) {
+      const seenSizes = new Set();
+      for (const entry of raw.sizeStocks) {
+        const sizeLabel = typeof entry?.size === 'string' ? entry.size.trim().slice(0, 32) : '';
+        if (!sizeLabel) continue;
+        const sizeKey = sizeLabel.toLowerCase();
+        if (seenSizes.has(sizeKey)) continue;
+        seenSizes.add(sizeKey);
+        const qty = Math.max(0, Math.min(MAX_VARIANT_STOCK, parseInt(entry.stock, 10) || 0));
+        sizeStocks.push({ size: sizeLabel, stock: qty });
+        if (sizeStocks.length >= MAX_CLOTH_OPTIONS) break;
+      }
+    }
+
+    let colorStock = null;
+    if (sizeStocks.length > 0) {
+      colorStock = sizeStocks.reduce((sum, entry) => sum + entry.stock, 0);
+    } else if (typeof raw === 'object' && raw?.stock !== undefined && raw?.stock !== null && raw?.stock !== '') {
+      colorStock = Math.max(0, Math.min(MAX_VARIANT_STOCK, parseInt(raw.stock, 10) || 0));
+    }
+
+    colors.push({ name, hex, image, hasImage: Boolean(image), stock: colorStock, sizeStocks });
     if (colors.length >= MAX_CLOTH_OPTIONS) break;
   }
   return colors;
+};
+
+const serializeAvailableColors = (colors, baseImageUrl) => {
+  if (!Array.isArray(colors)) return [];
+  return colors.map((color, index) => ({
+    name: color.name,
+    hex: color.hex || '#111111',
+    image: (color.hasImage || Boolean(color.image)) ? `${baseImageUrl}/color/${index}` : '',
+    stock: color.stock ?? null,
+    sizeStocks: Array.isArray(color.sizeStocks)
+      ? color.sizeStocks.map((s) => ({ size: s.size, stock: Math.max(0, Number(s.stock) || 0) }))
+      : []
+  }));
 };
 
 const getImageUrl = (req, productId, itemId, kind = 'content') => {
@@ -106,12 +167,12 @@ const serializeProduct = (product, req) => {
         gallery: galleryUrls(variant.galleryCount, `${base}/variant/${variant._id}`)
       }));
     result.availableSizes = Array.isArray(result.availableSizes) ? result.availableSizes : [];
-    result.availableColors = Array.isArray(result.availableColors) ? result.availableColors : [];
+    result.availableColors = serializeAvailableColors(result.availableColors, base);
     // The listing's stock is the total across variants.
     result.stock = result.variants.reduce((sum, variant) => sum + variant.stock, 0);
   } else {
     result.availableSizes = Array.isArray(result.availableSizes) ? result.availableSizes : [];
-    result.availableColors = Array.isArray(result.availableColors) ? result.availableColors : [];
+    result.availableColors = serializeAvailableColors(result.availableColors, base);
     result.variants = [];
   }
   return result;
@@ -153,7 +214,7 @@ const validateImageSource = (value) => {
   return 'Image must be an https URL or an uploaded PNG, JPEG, WebP or GIF';
 };
 
-const findInvalidProductImage = (image, contents, productId, variants) => {
+const findInvalidProductImage = (image, contents, productId, variants, availableColors) => {
   if (!(productId && isProductImageReference(image, productId))) {
     const error = validateImageSource(image);
     if (error) return error;
@@ -172,6 +233,13 @@ const findInvalidProductImage = (image, contents, productId, variants) => {
       if (productId && variant._id && isProductImageReference(variant.image, productId, variant._id, 'variant')) continue;
       const error = validateImageSource(variant.image);
       if (error) return `Variant "${variant.name || ''}": ${error}`;
+    }
+  }
+  if (Array.isArray(availableColors)) {
+    for (const color of availableColors) {
+      if (!color || typeof color !== 'object' || !color.image) continue;
+      const error = validateImageSource(color.image);
+      if (error) return `Colour "${color.name || ''}": ${error}`;
     }
   }
   return null;
@@ -213,6 +281,7 @@ const totalImageBytes = (product) =>
   imageBytes(product.image) +
   (product.galleryImages || []).reduce((sum, value) => sum + imageBytes(value), 0) +
   (product.contents || []).reduce((sum, item) => sum + imageBytes(item?.image), 0) +
+  (product.availableColors || []).reduce((sum, color) => sum + imageBytes(color?.image), 0) +
   (product.variants || []).reduce((sum, variant) =>
     sum + imageBytes(variant.image) + (variant.gallery || []).reduce((acc, value) => acc + imageBytes(value), 0), 0);
 const TOO_MANY_IMAGE_BYTES = 'Too many large photos for one product. Use fewer or smaller photos (each upload is compressed automatically).';
@@ -307,7 +376,23 @@ const isProductImageReference = (value, productId, contentId, kind = 'content') 
   }
 };
 
-const getImageExpression = (contentId, kind = 'content', galleryIndex = null) => {
+const getImageExpression = (contentId, kind = 'content', galleryIndex = null, colorIndex = null) => {
+  if (colorIndex !== null) {
+    return {
+      $let: {
+        vars: {
+          colorImg: { $ifNull: [{ $arrayElemAt: [{ $ifNull: ['$availableColors.image', []] }, colorIndex] }, ''] }
+        },
+        in: {
+          $cond: [
+            { $gt: [{ $strLenBytes: '$$colorImg' }, 0] },
+            '$$colorImg',
+            { $ifNull: ['$image', ''] }
+          ]
+        }
+      }
+    };
+  }
   if (galleryIndex !== null && !contentId) {
     return { $arrayElemAt: [{ $ifNull: ['$galleryImages', []] }, galleryIndex] };
   }
@@ -409,8 +494,10 @@ const getProductImage = async (req, res, next) => {
     const itemId = req.params.itemId || req.params.variantId;
     const imageKind = req.params.variantId ? 'variant' : 'content';
     const galleryIndex = req.params.galleryIndex === undefined ? null : Number(req.params.galleryIndex);
+    const colorIndex = req.params.colorIndex === undefined ? null : Number(req.params.colorIndex);
     if (!/^[0-9a-fA-F]{24}$/.test(id) || (itemId && !/^[0-9a-fA-F]{24}$/.test(itemId)) ||
-        (galleryIndex !== null && (!Number.isInteger(galleryIndex) || galleryIndex < 0 || galleryIndex >= MAX_GALLERY_IMAGES))) {
+        (galleryIndex !== null && (!Number.isInteger(galleryIndex) || galleryIndex < 0 || galleryIndex >= MAX_GALLERY_IMAGES)) ||
+        (colorIndex !== null && (!Number.isInteger(colorIndex) || colorIndex < 0 || colorIndex >= MAX_CLOTH_OPTIONS))) {
       return res.status(404).json({ message: 'Product image not found' });
     }
     const width = req.query.width === undefined
@@ -420,7 +507,7 @@ const getProductImage = async (req, res, next) => {
       return res.status(400).json({ message: 'Image width must be 320, 640, or 960' });
     }
 
-    const imageExpression = getImageExpression(itemId, imageKind, galleryIndex);
+    const imageExpression = getImageExpression(itemId, imageKind, galleryIndex, colorIndex);
     const fallbackExpression = { $ifNull: [imageExpression, ''] };
     const [metadata] = await Product.aggregate([
       { $match: { _id: new mongoose.Types.ObjectId(id) } },
@@ -644,7 +731,8 @@ const createProduct = async (req, res) => {
     if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
       return res.status(400).json({ message: 'Product price must be a positive number' });
     }
-    const imageError = findInvalidProductImage(image, contents, undefined, productType === 'VARIANT' ? req.body.variants : undefined);
+    const normalizedColors = normalizeAvailableColors(req.body.availableColors, null);
+    const imageError = findInvalidProductImage(image, contents, undefined, productType === 'VARIANT' ? req.body.variants : undefined, normalizedColors);
     if (imageError) {
       return res.status(400).json({ message: imageError });
     }
@@ -658,11 +746,12 @@ const createProduct = async (req, res) => {
 
     const galleryResult = buildGallery(galleryImages || [], [], null, 'Product photos');
     if (galleryResult.error) return res.status(400).json({ message: galleryResult.error });
-    if (totalImageBytes({ image, contents, galleryImages: galleryResult.images, variants }) > MAX_TOTAL_IMAGE_BYTES) {
+    if (totalImageBytes({ image, contents, galleryImages: galleryResult.images, variants, availableColors: normalizedColors }) > MAX_TOTAL_IMAGE_BYTES) {
       return res.status(413).json({ message: TOO_MANY_IMAGE_BYTES });
     }
 
     const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    const computedClothStock = computeTotalClothStock(normalizedColors);
 
     const product = new Product({
       name,
@@ -681,14 +770,16 @@ const createProduct = async (req, res) => {
       categoryName: categoryName || 'Mystery Box',
       status,
       isFeatured,
-      stock: productType === 'VARIANT' ? variants.reduce((sum, variant) => sum + variant.stock, 0) : Number(stock),
+      stock: productType === 'VARIANT'
+        ? variants.reduce((sum, variant) => sum + variant.stock, 0)
+        : (computedClothStock !== null ? computedClothStock : Number(stock)),
       sku: sku || `SKU-${Date.now()}`,
       weight: weight || '500g',
       deliveryCharge: Number(deliveryCharge),
       productType,
       variants,
       availableSizes: normalizeAvailableSizes(req.body.availableSizes),
-      availableColors: normalizeAvailableColors(req.body.availableColors)
+      availableColors: normalizedColors
     });
 
     const createdProduct = await product.save();
@@ -706,11 +797,15 @@ const updateProduct = async (req, res) => {
 
     if (product) {
       const isVariantProduct = req.body.productType === 'VARIANT' || (req.body.productType === undefined && product.productType === 'VARIANT');
+      const normalizedColors = req.body.availableColors !== undefined
+        ? normalizeAvailableColors(req.body.availableColors, product)
+        : undefined;
       const imageError = findInvalidProductImage(
         req.body.image,
         req.body.contents,
         product._id,
-        isVariantProduct && Array.isArray(req.body.variants) ? req.body.variants : undefined
+        isVariantProduct && Array.isArray(req.body.variants) ? req.body.variants : undefined,
+        normalizedColors
       );
       if (imageError) {
         return res.status(400).json({ message: imageError });
@@ -770,14 +865,19 @@ const updateProduct = async (req, res) => {
       product.categoryName = req.body.categoryName || product.categoryName;
       product.status = req.body.status || product.status;
       product.isFeatured = req.body.isFeatured ?? product.isFeatured;
-      if (product.productType !== 'VARIANT') {
-        product.stock = req.body.stock ?? product.stock;
-      }
       if (req.body.availableSizes !== undefined) {
         product.availableSizes = normalizeAvailableSizes(req.body.availableSizes);
       }
-      if (req.body.availableColors !== undefined) {
-        product.availableColors = normalizeAvailableColors(req.body.availableColors);
+      if (normalizedColors !== undefined) {
+        product.availableColors = normalizedColors;
+      }
+      if (product.productType !== 'VARIANT') {
+        const computedClothStock = computeTotalClothStock(product.availableColors);
+        if (computedClothStock !== null) {
+          product.stock = computedClothStock;
+        } else {
+          product.stock = req.body.stock ?? product.stock;
+        }
       }
       product.sku = req.body.sku || product.sku;
       product.weight = req.body.weight || product.weight;

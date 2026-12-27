@@ -12,6 +12,29 @@ const TOP_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
 const PANT_SIZES = ['26', '28', '30', '32', '34', '36', '38', '40', '42'];
 const DEFAULT_TOP_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 const DEFAULT_PANT_SIZES = ['28', '30', '32', '34', '36', '38'];
+const buildColorEntry = (preset, sizes = [], defaultQty = 10) => {
+  const existingMap = new Map(
+    (preset.sizeStocks || []).map((entry) => [String(entry.size).toLowerCase(), Math.max(0, Number(entry.stock) || 0)])
+  );
+  const sizeStocks = sizes.map((sz) => ({
+    size: sz,
+    stock: existingMap.has(sz.toLowerCase()) ? existingMap.get(sz.toLowerCase()) : defaultQty
+  }));
+  const stock = sizeStocks.length > 0
+    ? sizeStocks.reduce((sum, s) => sum + s.stock, 0)
+    : (preset.stock !== undefined && preset.stock !== null && preset.stock !== '' ? Math.max(0, Number(preset.stock) || 0) : defaultQty);
+  return {
+    name: preset.name,
+    hex: preset.hex || '#111111',
+    image: preset.image || '',
+    stock,
+    sizeStocks
+  };
+};
+
+const syncColorsWithSizes = (colors, nextSizes) =>
+  colors.map((c) => buildColorEntry(c, nextSizes, 10));
+
 const COLOR_PRESETS = [
   { name: 'Black', hex: '#111111' },
   { name: 'White', hex: '#FFFFFF' },
@@ -71,14 +94,17 @@ export const ClothingForm = () => {
   const [deliveryCharge, setDeliveryCharge] = useState(0);
 
   const [availableSizes, setAvailableSizes] = useState(DEFAULT_TOP_SIZES);
-  const [availableColors, setAvailableColors] = useState([
-    { name: 'Black', hex: '#111111' },
-    { name: 'White', hex: '#FFFFFF' },
-    { name: 'Navy Blue', hex: '#1E3A8A' }
-  ]);
+  const [availableColors, setAvailableColors] = useState(() =>
+    [
+      { name: 'Black', hex: '#111111' },
+      { name: 'White', hex: '#FFFFFF' },
+      { name: 'Navy Blue', hex: '#1E3A8A' }
+    ].map((c) => buildColorEntry(c, DEFAULT_TOP_SIZES, 10))
+  );
   const [customSizeInput, setCustomSizeInput] = useState('');
   const [customColorName, setCustomColorName] = useState('');
   const [customColorHex, setCustomColorHex] = useState('#111111');
+  const [bulkFillValues, setBulkFillValues] = useState({});
 
   const [variants, setVariants] = useState(() =>
     ['S', 'M', 'L', 'XL'].map((size, idx) => newSizeVariant({ name: size, isDefault: idx === 1 }))
@@ -105,8 +131,12 @@ export const ClothingForm = () => {
         setSku(data.sku || '');
         setWeight(data.weight || '350g');
         setDeliveryCharge(data.deliveryCharge ?? 0);
-        setAvailableSizes(Array.isArray(data.availableSizes) ? data.availableSizes : []);
-        setAvailableColors(Array.isArray(data.availableColors) ? data.availableColors : []);
+        const loadedSizes = Array.isArray(data.availableSizes) ? data.availableSizes : [];
+        const loadedColors = Array.isArray(data.availableColors)
+          ? data.availableColors.map((c) => buildColorEntry(c, loadedSizes, c.stock ?? 0))
+          : [];
+        setAvailableSizes(loadedSizes);
+        setAvailableColors(loadedColors);
 
         if (data.productType === 'VARIANT' && Array.isArray(data.variants) && data.variants.length > 0) {
           setMode('VARIANT');
@@ -140,17 +170,33 @@ export const ClothingForm = () => {
     soldOut: variants.filter((v) => Number(v.stock) <= 0).length
   }), [variants]);
 
+  const easyTotalStock = useMemo(() => {
+    if (availableColors.length === 0) return Math.max(0, Number(stock) || 0);
+    return availableColors.reduce((sum, c) => {
+      if (availableSizes.length > 0 && Array.isArray(c.sizeStocks) && c.sizeStocks.length > 0) {
+        return sum + c.sizeStocks.reduce((acc, s) => acc + Math.max(0, Number(s.stock) || 0), 0);
+      }
+      return sum + Math.max(0, Number(c.stock) || 0);
+    }, 0);
+  }, [availableColors, availableSizes, stock]);
+
+  const applySizes = (nextSizes) => {
+    setAvailableSizes(nextSizes);
+    setAvailableColors((prev) => syncColorsWithSizes(prev, nextSizes));
+  };
+
   const toggleEasySize = (size) => {
-    setAvailableSizes((prev) =>
-      prev.includes(size) ? prev.filter((item) => item !== size) : [...prev, size]
-    );
+    const next = availableSizes.includes(size)
+      ? availableSizes.filter((item) => item !== size)
+      : [...availableSizes, size];
+    applySizes(next);
   };
 
   const addCustomEasySize = () => {
     const cleaned = customSizeInput.trim();
     if (!cleaned) return;
     if (!availableSizes.some((s) => s.toLowerCase() === cleaned.toLowerCase())) {
-      setAvailableSizes((prev) => [...prev, cleaned]);
+      applySizes([...availableSizes, cleaned]);
     }
     setCustomSizeInput('');
   };
@@ -159,7 +205,7 @@ export const ClothingForm = () => {
     setAvailableColors((prev) =>
       prev.some((c) => c.name.toLowerCase() === preset.name.toLowerCase())
         ? prev.filter((c) => c.name.toLowerCase() !== preset.name.toLowerCase())
-        : [...prev, preset]
+        : [...prev, buildColorEntry(preset, availableSizes, 10)]
     );
   };
 
@@ -167,23 +213,67 @@ export const ClothingForm = () => {
     const cleaned = customColorName.trim();
     if (!cleaned) return;
     if (!availableColors.some((c) => c.name.toLowerCase() === cleaned.toLowerCase())) {
-      setAvailableColors((prev) => [...prev, { name: cleaned, hex: customColorHex || '#111111' }]);
+      setAvailableColors((prev) => [
+        ...prev,
+        buildColorEntry({ name: cleaned, hex: customColorHex || '#111111' }, availableSizes, 10)
+      ]);
     }
     setCustomColorName('');
+  };
+
+  const updateColorImage = (colorName, newImage) => {
+    setAvailableColors((prev) =>
+      prev.map((c) => (c.name === colorName ? { ...c, image: newImage } : c))
+    );
+  };
+
+  const updateColorSingleStock = (colorName, val) => {
+    const qty = Math.max(0, parseInt(val, 10) || 0);
+    setAvailableColors((prev) =>
+      prev.map((c) => (c.name === colorName ? { ...c, stock: qty } : c))
+    );
+  };
+
+  const updateColorSizeStock = (colorName, sizeName, val) => {
+    const qty = Math.max(0, parseInt(val, 10) || 0);
+    setAvailableColors((prev) =>
+      prev.map((c) => {
+        if (c.name !== colorName) return c;
+        const sizeStocks = (c.sizeStocks || []).map((s) =>
+          s.size === sizeName ? { ...s, stock: qty } : s
+        );
+        const total = sizeStocks.reduce((sum, s) => sum + s.stock, 0);
+        return { ...c, sizeStocks, stock: total };
+      })
+    );
+  };
+
+  const applyBulkStockToColor = (colorName) => {
+    const qty = Math.max(0, parseInt(bulkFillValues[colorName] ?? '10', 10) || 0);
+    setAvailableColors((prev) =>
+      prev.map((c) => {
+        if (c.name !== colorName) return c;
+        const sizeStocks = availableSizes.map((sz) => ({ size: sz, stock: qty }));
+        const total = sizeStocks.length > 0 ? sizeStocks.reduce((sum, s) => sum + s.stock, 0) : qty;
+        return { ...c, sizeStocks, stock: total };
+      })
+    );
   };
 
   const handleSelectClothType = (clothType) => {
     setTag(clothType);
     if (clothType === 'Pant' && !isEdit) {
       setAvailableSizes(DEFAULT_PANT_SIZES);
-      setAvailableColors([
-        { name: 'Black', hex: '#111111' },
-        { name: 'Blue Denim', hex: '#3B6FA0' },
-        { name: 'Navy Blue', hex: '#1E3A8A' },
-        { name: 'Olive Green', hex: '#556B2F' }
-      ]);
+      setAvailableColors(
+        [
+          { name: 'Black', hex: '#111111' },
+          { name: 'Blue Denim', hex: '#3B6FA0' },
+          { name: 'Navy Blue', hex: '#1E3A8A' },
+          { name: 'Olive Green', hex: '#556B2F' }
+        ].map((c) => buildColorEntry(c, DEFAULT_PANT_SIZES, 10))
+      );
     } else if (clothType !== 'Pant' && !isEdit && availableSizes.every((s) => PANT_SIZES.includes(s))) {
-      setAvailableSizes(DEFAULT_TOP_SIZES);
+      applySizes(DEFAULT_TOP_SIZES);
     }
   };
 
@@ -273,11 +363,21 @@ export const ClothingForm = () => {
             }))
           }
         : {
-            stock: Number(stock) || 0,
+            stock: availableColors.length > 0 ? easyTotalStock : (Number(stock) || 0),
             sku: sku.trim(),
             contents: [],
             availableSizes,
-            availableColors
+            availableColors: availableColors.map((c) => ({
+              name: c.name,
+              hex: c.hex,
+              image: c.image || '',
+              stock: availableSizes.length > 0
+                ? (c.sizeStocks || []).reduce((sum, s) => sum + Math.max(0, Number(s.stock) || 0), 0)
+                : Math.max(0, Number(c.stock) || 0),
+              sizeStocks: availableSizes.length > 0
+                ? (c.sizeStocks || []).map((s) => ({ size: s.size, stock: Math.max(0, Number(s.stock) || 0) }))
+                : []
+            }))
           })
     };
 
@@ -469,7 +569,7 @@ export const ClothingForm = () => {
                 <h3 className="text-base font-bold text-white font-display">2. Sizes, Colours &amp; Stock (1-Click Setup)</h3>
                 <p className="text-xs text-slate-400">
                   {mode === 'SINGLE'
-                    ? `${availableSizes.length} size(s) & ${availableColors.length} colour(s) selected · Stock: ${stock}`
+                    ? `${availableColors.length} colour(s) × ${availableSizes.length || 1} size(s) · Total stock: ${easyTotalStock}`
                     : `${variants.length} custom variant(s) configured · Total stock: ${totals.stock}${totals.soldOut > 0 ? ` · ${totals.soldOut} sold out` : ''}`}
                 </p>
               </div>
@@ -511,21 +611,21 @@ export const ClothingForm = () => {
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
-                        onClick={() => setAvailableSizes(['XS', 'S', 'M', 'L', 'XL', 'XXL'])}
+                        onClick={() => applySizes(['XS', 'S', 'M', 'L', 'XL', 'XXL'])}
                         className="px-2.5 py-1 rounded-lg bg-pink-500/15 border border-pink-400/40 text-pink-200 font-bold text-[11px] hover:bg-pink-500/25"
                       >
                         Full Top Sizes (XS–XXL)
                       </button>
                       <button
                         type="button"
-                        onClick={() => setAvailableSizes(['28', '30', '32', '34', '36', '38', '40'])}
+                        onClick={() => applySizes(['28', '30', '32', '34', '36', '38', '40'])}
                         className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 font-bold text-[11px] hover:bg-amber-500/25"
                       >
                         Full Pant Sizes (28–40)
                       </button>
                       <button
                         type="button"
-                        onClick={() => setAvailableSizes([])}
+                        onClick={() => applySizes([])}
                         className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold text-[11px] hover:text-white"
                       >
                         Clear
@@ -624,14 +724,16 @@ export const ClothingForm = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          setAvailableColors([
-                            { name: 'Black', hex: '#111111' },
-                            { name: 'White', hex: '#FFFFFF' },
-                            { name: 'Navy Blue', hex: '#1E3A8A' },
-                            { name: 'Grey', hex: '#6B7280' },
-                            { name: 'Olive Green', hex: '#556B2F' },
-                            { name: 'Beige', hex: '#D6C7B2' }
-                          ])
+                          setAvailableColors(
+                            [
+                              { name: 'Black', hex: '#111111' },
+                              { name: 'White', hex: '#FFFFFF' },
+                              { name: 'Navy Blue', hex: '#1E3A8A' },
+                              { name: 'Grey', hex: '#6B7280' },
+                              { name: 'Olive Green', hex: '#556B2F' },
+                              { name: 'Beige', hex: '#D6C7B2' }
+                            ].map((c) => buildColorEntry(c, availableSizes, 10))
+                          )
                         }
                         className="px-2.5 py-1 rounded-lg bg-pink-500/15 border border-pink-400/40 text-pink-200 font-bold text-[11px] hover:bg-pink-500/25"
                       >
@@ -639,7 +741,7 @@ export const ClothingForm = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setAvailableColors(COLOR_PRESETS)}
+                        onClick={() => setAvailableColors(COLOR_PRESETS.map((c) => buildColorEntry(c, availableSizes, 10)))}
                         className="px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-400/40 text-purple-200 font-bold text-[11px] hover:bg-purple-500/25"
                       >
                         All Colours
@@ -709,17 +811,147 @@ export const ClothingForm = () => {
                   </div>
 
                   {availableColors.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {availableColors.map((color) => (
-                        <span
-                          key={color.name}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-pink-500/30 text-white font-bold text-[11px]"
-                        >
-                          <span className="w-2.5 h-2.5 rounded-full border border-white/30" style={{ backgroundColor: color.hex }} />
-                          {color.name}
-                          <button type="button" onClick={() => toggleEasyColor(color)} className="text-slate-400 hover:text-white ml-0.5">×</button>
-                        </span>
-                      ))}
+                    <div className="space-y-4 pt-3 border-t border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-pink-200">
+                          Each Colour — Photo &amp; Individual Stock ({availableColors.length} colour sections · Total Stock: {easyTotalStock})
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Enter different stock numbers for each pant colour &amp; size below.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {availableColors.map((color, colorIdx) => {
+                          const colorTotal = availableSizes.length > 0 && Array.isArray(color.sizeStocks)
+                            ? color.sizeStocks.reduce((sum, s) => sum + Math.max(0, Number(s.stock) || 0), 0)
+                            : Math.max(0, Number(color.stock) || 0);
+                          return (
+                            <div key={color.name} className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[11px] font-black text-amber-300">#{colorIdx + 1}</span>
+                                  <span
+                                    className="w-4 h-4 rounded-full border border-white/40 shrink-0"
+                                    style={{ backgroundColor: color.hex || '#111111' }}
+                                  />
+                                  <span className="font-bold text-white text-sm">{color.name}</span>
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${colorTotal > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
+                                    Stock: {colorTotal}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleEasyColor(color)}
+                                  className="px-2 py-1 rounded-lg bg-slate-900 text-rose-400 hover:bg-rose-500/20 font-bold text-[11px]"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+
+                              {/* Optional Photo for THIS Colour */}
+                              <div className="space-y-2">
+                                <ImageUploader
+                                  label={`Photo for ${color.name} (optional — uses Main Photo if empty)`}
+                                  value={color.image || ''}
+                                  onChange={(val) => updateColorImage(color.name, val)}
+                                />
+                                {galleryImages.length > 0 && (
+                                  <div className="space-y-1">
+                                    <span className="text-[10px] font-semibold text-slate-400 block">
+                                      Or pick directly from your uploaded Extra Photos above:
+                                    </span>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {galleryImages.map((gImg, gIdx) => {
+                                        const isPicked = color.image === gImg;
+                                        return (
+                                          <button
+                                            key={gIdx}
+                                            type="button"
+                                            onClick={() => updateColorImage(color.name, isPicked ? '' : gImg)}
+                                            className={`relative rounded-lg overflow-hidden border-2 transition-all ${
+                                              isPicked ? 'border-pink-400 ring-2 ring-pink-400/40' : 'border-slate-700 hover:border-slate-500'
+                                            }`}
+                                            title={`Use Extra Photo #${gIdx + 1} for ${color.name}`}
+                                          >
+                                            <img src={gImg} alt="" className="w-10 h-10 object-cover" />
+                                            <span className="absolute bottom-0 right-0 px-1 bg-black/75 text-[9px] font-bold text-white">
+                                              #{gIdx + 1}
+                                            </span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Individual Stock per Size (or single stock if no sizes) */}
+                              {availableSizes.length > 0 ? (
+                                <div className="space-y-2 pt-1">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold text-slate-300">
+                                      Stock per Size ({color.name}):
+                                    </span>
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        placeholder="10"
+                                        value={bulkFillValues[color.name] ?? ''}
+                                        onChange={(e) => setBulkFillValues((prev) => ({ ...prev, [color.name]: e.target.value }))}
+                                        className="w-16 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-[11px]"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => applyBulkStockToColor(color.name)}
+                                        className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px]"
+                                      >
+                                        Fill all
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                    {availableSizes.map((sz) => {
+                                      const entry = (color.sizeStocks || []).find(
+                                        (s) => s.size.toLowerCase() === sz.toLowerCase()
+                                      );
+                                      const qty = entry ? entry.stock : 0;
+                                      return (
+                                        <div key={sz} className="p-2 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+                                          <label className="block text-[10px] font-bold text-amber-300">Size {sz}</label>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            step="1"
+                                            value={qty}
+                                            onChange={(e) => updateColorSizeStock(color.name, sz, e.target.value)}
+                                            className="w-full px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-xs"
+                                          />
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div>
+                                  <label className="block mb-1 text-[11px] font-bold text-slate-300">
+                                    Stock for {color.name}
+                                  </label>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={color.stock ?? 0}
+                                    onChange={(e) => updateColorSingleStock(color.name, e.target.value)}
+                                    className={`${inputClass} font-bold`}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -727,8 +959,17 @@ export const ClothingForm = () => {
                 {/* Stock, SKU, Weight */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block mb-1 font-bold text-slate-300">Available Stock</label>
-                    <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} className={inputClass} />
+                    <label className="block mb-1 font-bold text-slate-300">
+                      {availableColors.length > 0 ? 'Combined Total Stock (Auto)' : 'Available Stock'}
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={availableColors.length > 0 ? easyTotalStock : stock}
+                      readOnly={availableColors.length > 0}
+                      onChange={(e) => setStock(e.target.value)}
+                      className={`${inputClass} font-bold`}
+                    />
                   </div>
                   <div>
                     <label className="block mb-1 font-bold text-slate-300">SKU (optional)</label>

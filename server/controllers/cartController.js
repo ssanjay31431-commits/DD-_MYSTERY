@@ -1,6 +1,7 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const { isObjectId } = require('../middleware/securityMiddleware');
+const { checkClothOptionStock } = require('../utils/clothStock');
 
 const MAX_CART_QUANTITY = 20;
 const toQuantity = (value) => Math.min(MAX_CART_QUANTITY, Math.max(1, parseInt(value, 10) || 1));
@@ -43,6 +44,19 @@ const addToCart = async (req, res) => {
         return res.status(400).json({
           message: variant.stock > 0 ? `Only ${variant.stock} left in ${variant.name}` : `${variant.name} is out of stock`
         });
+      }
+    } else {
+      const clothStock = checkClothOptionStock(product, customization);
+      if (clothStock.tracked) {
+        if (clothStock.error) {
+          return res.status(400).json({ message: clothStock.error });
+        }
+        if (clothStock.available < quantity) {
+          const desc = [clothStock.colorName, clothStock.size].filter(Boolean).join(' - ');
+          return res.status(400).json({
+            message: clothStock.available > 0 ? `Only ${clothStock.available} left in ${desc}` : `${desc} is out of stock`
+          });
+        }
       }
     }
 

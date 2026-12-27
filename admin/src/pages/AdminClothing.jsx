@@ -167,7 +167,7 @@ export const AdminClothing = () => {
                           {(prod.availableColors || []).map((col) => (
                             <span key={col.name} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-pink-200">
                               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.hex || '#111111' }} />
-                              {col.name}
+                              {col.name}{col.stock !== null && col.stock !== undefined ? `: ${col.stock}` : ''}
                             </span>
                           ))}
                         </div>
