@@ -25,7 +25,7 @@ class ErrorBoundary extends React.Component {
       return (
         <div className="min-h-screen bg-[#0f0c1b] text-white flex flex-col items-center justify-center p-6 text-center">
           <div className="p-8 rounded-3xl bg-slate-900 border border-purple-500/30 max-w-md space-y-4">
-            <h2 className="text-xl font-bold text-pink-400">DD MYSTERY BOX</h2>
+            <h2 className="text-xl font-bold text-[#111111]">DDMarket</h2>
             <p className="text-sm text-slate-300">An unexpected UI error occurred while rendering the page.</p>
             <p className="text-xs font-mono text-rose-400 p-3 rounded-xl bg-slate-950 text-left overflow-x-auto">
               {this.state.error?.toString()}

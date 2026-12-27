@@ -4,7 +4,7 @@ import { Plus, HelpCircle } from 'lucide-react';
 export const FAQ = () => {
   const faqs = [
     {
-      q: 'What exactly is inside a DD Mystery Box?',
+      q: 'What exactly is inside a DDMarket Mystery Box?',
       a: 'Each mystery box is custom-curated based on your chosen theme, favorite colors, age, and personal preferences! It typically includes assorted chocolates, theme collectibles/toys, custom printed greeting card, stickers, confetti party pack, and a Lucky Reward scratch card.'
     },
     {
@@ -34,7 +34,7 @@ export const FAQ = () => {
           <HelpCircle className="w-3.5 h-3.5" /> Help Center
         </span>
         <h1 className="text-3xl sm:text-4xl font-semibold text-[#111111]">Frequently Asked Questions</h1>
-        <p className="text-neutral-500 text-sm sm:text-base">Everything you need to know about customizing and ordering DD Mystery Boxes.</p>
+        <p className="text-neutral-500 text-sm sm:text-base">Everything you need to know about customizing and ordering DDMarket mystery boxes.</p>
       </div>
 
       <div className="bg-white rounded-2xl border border-neutral-200 divide-y divide-neutral-200">

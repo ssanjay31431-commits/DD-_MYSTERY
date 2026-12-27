@@ -93,7 +93,7 @@ export const MyOrders = () => {
         </div>
         <div>
           <h1 className="text-3xl font-black text-white font-display">My Orders</h1>
-          <p className="text-xs text-slate-400">View and track all your DD Mystery Box orders.</p>
+          <p className="text-xs text-slate-400">View and track all your DDMarket orders.</p>
         </div>
       </div>
 

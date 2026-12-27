@@ -202,7 +202,7 @@ export const PaymentPage = () => {
               displayItems.map((item, idx) => (
                 <div key={idx} className="flex justify-between items-center">
                   <span className="font-medium text-slate-200 truncate max-w-[200px] sm:max-w-xs">
-                    {item.productSnapshot?.name || item.name || 'DD Mystery Box'} x {item.quantity}
+                    {item.productSnapshot?.name || item.name || 'DDMarket Mystery Box'} x {item.quantity}
                   </span>
                   <span className="font-bold text-white">
                     ₹{(item.unitPrice || item.productSnapshot?.price || 0) * item.quantity}
@@ -211,7 +211,7 @@ export const PaymentPage = () => {
               ))
             ) : (
               <div className="flex justify-between items-center">
-                <span className="font-medium text-slate-200">DD Mystery Box</span>
+                <span className="font-medium text-slate-200">DDMarket Mystery Box</span>
                 <span className="font-bold text-white">₹{totalAmount}</span>
               </div>
             )}
