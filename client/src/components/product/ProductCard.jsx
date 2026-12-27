@@ -26,7 +26,6 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
 
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 
-  // Variant products are one card; the customer picks the colour/design on the details page.
   const hasVariants = isVariantProduct(product);
   const range = priceRange(product);
   const soldOut = isSoldOut(product);
@@ -74,7 +73,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   };
 
   return (
-    <article className="group frost-card rounded-2xl overflow-hidden flex flex-col w-full">
+    <article className="group bg-white border border-neutral-200 hover:border-neutral-300 rounded-2xl overflow-hidden flex flex-col w-full shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-lg)] transition-all duration-300">
       {/* Image */}
       <div className="relative">
         <Link
@@ -89,7 +88,6 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#07152F]/60 via-transparent to-transparent pointer-events-none" />
         </Link>
 
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
@@ -102,41 +100,41 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
 
         <button
           onClick={() => toggleWishlist(product._id)}
-          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-[#07152F]/70 backdrop-blur-md border border-[#9CEBFF]/25 text-white flex items-center justify-center hover:border-[#FFC857]/60 hover:bg-[#07152F]/90 transition-colors"
+          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm border border-neutral-200 text-neutral-700 flex items-center justify-center hover:bg-white shadow-sm transition-colors"
           title="Save to Wishlist"
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
           aria-pressed={isWishlisted}
         >
-          <Heart className={`w-[18px] h-[18px] ${isWishlisted ? 'text-[#E50925] fill-[#E50925]' : ''}`} strokeWidth={1.75} />
+          <Heart className={`w-[18px] h-[18px] ${isWishlisted ? 'text-rose-500 fill-rose-500' : ''}`} strokeWidth={1.75} />
         </button>
       </div>
 
       {/* Details */}
       <div className="flex flex-col flex-1 p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3 text-xs text-[#9CEBFF]/75">
-          <span className="font-semibold">{contentsLabel}</span>
+        <div className="flex items-center justify-between gap-3 text-xs text-neutral-500">
+          <span className="font-medium">{contentsLabel}</span>
           {hasRating && (
-            <span className="inline-flex items-center gap-1 text-white">
-              <Star className="w-3.5 h-3.5 fill-[#FFC857] text-[#FFC857]" />
-              <span className="font-bold">{Number(product.rating).toFixed(1)}</span>
-              <span className="text-white/50">({product.numReviews})</span>
+            <span className="inline-flex items-center gap-1 text-[#111111] font-medium">
+              <Star className="w-3.5 h-3.5 fill-[#00B67A] text-[#00B67A]" />
+              {Number(product.rating).toFixed(1)}
+              <span className="text-neutral-400">({product.numReviews})</span>
             </span>
           )}
         </div>
 
-        <h3 className="mt-2 font-display text-[17px] font-bold leading-snug text-white">
-          <Link to={`/product/${product._id}`} className="hover:text-[#FFC857] transition-colors">
+        <h3 className="mt-2 text-[17px] font-semibold leading-snug text-[#111111]">
+          <Link to={`/product/${product._id}`} className="hover:text-[#6D7AB2] transition-colors">
             {product.name}
           </Link>
         </h3>
         {product.tagline && product.tagline !== product.name && (
-          <p className="mt-0.5 text-sm text-[#9CEBFF]/80 line-clamp-1">"{product.tagline}"</p>
+          <p className="mt-0.5 text-sm text-neutral-500 line-clamp-1">"{product.tagline}"</p>
         )}
-        <p className="mt-2 text-sm text-[#EAF8FF]/65 line-clamp-2 leading-relaxed">{product.description}</p>
+        <p className="mt-2 text-sm text-neutral-600 line-clamp-2 leading-relaxed">{product.description}</p>
 
         {contentNames.length > 0 && (
-          <p className="mt-3 text-xs text-[#EAF8FF]/60 line-clamp-1">
-            <span className="text-[#FFC857] font-semibold">Inside: </span>
+          <p className="mt-3 text-xs text-neutral-500 line-clamp-1">
+            <span className="text-neutral-800 font-medium">What's inside: </span>
             {contentNames.slice(0, 3).join(', ')}
             {contentNames.length > 3 && ` +${contentNames.length - 3} more`}
           </p>
@@ -145,18 +143,18 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
         {/* Price */}
         <div className="mt-auto pt-4">
           <div className="flex items-baseline gap-2">
-            <span className="font-display text-2xl font-extrabold text-white tracking-[-0.02em]">
-              {hasVariants && range.min !== range.max && <span className="text-sm font-medium text-[#9CEBFF]/70">From </span>}
+            <span className="text-xl font-bold text-[#111111] tracking-[-0.02em]">
+              {hasVariants && range.min !== range.max && <span className="text-sm font-medium text-neutral-500">From </span>}
               ₹{hasVariants ? range.min : product.price}
             </span>
             {discount > 0 && (
               <>
-                <span className="text-sm text-white/45 line-through">₹{product.originalPrice}</span>
-                <span className="text-xs font-extrabold text-emerald-300 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25">{discount}% OFF</span>
+                <span className="text-sm text-neutral-400 line-through">₹{product.originalPrice}</span>
+                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">{discount}% off</span>
               </>
             )}
           </div>
-          <p className="mt-1 text-[11px] text-[#9CEBFF]/65">Full Online Payment · Safe Cashfree Checkout</p>
+          <p className="mt-1 text-[11px] text-neutral-400">Full Online Payment · Secure checkout</p>
         </div>
 
         {/* Actions */}
@@ -183,13 +181,13 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
               {cartState === 'adding' ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Adding</>
               ) : cartState === 'added' ? (
-                <><Check className="w-4 h-4 text-emerald-300" /> Added</>
+                <><Check className="w-4 h-4 text-emerald-600" /> Added</>
               ) : (
                 <><ShoppingBag className="w-4 h-4" strokeWidth={1.75} /> Add to cart</>
               )}
             </button>
             <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
-              <Sparkles className="w-4 h-4 text-[#FFC857]" strokeWidth={1.75} /> Customize
+              <Sparkles className="w-4 h-4 text-[#6D7AB2]" strokeWidth={1.75} /> Customize
             </Link>
           </div>
         )}

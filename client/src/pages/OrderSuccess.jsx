@@ -43,7 +43,7 @@ export const OrderSuccess = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
-      <div className="glass-panel p-8 sm:p-12 rounded-3xl border border-emerald-500/40 text-center bg-gradient-to-b from-emerald-950/30 to-[#18132a] space-y-4">
+      <div className="bg-white p-8 sm:p-12 rounded-3xl border border-emerald-200 text-center bg-gradient-to-b from-emerald-50/70 to-white space-y-4 shadow-[var(--shadow-sm)]">
         <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto animate-bounce">
           <CheckCircle2 className="w-10 h-10" />
         </div>

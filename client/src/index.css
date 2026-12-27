@@ -2,56 +2,44 @@
 @tailwind components;
 
 /* ==========================================================================
-   DD MYSTERY BOX · Winter Christmas Event Design System
+   DD MYSTERY BOX · Clean Editorial Storefront Design System
    --------------------------------------------------------------------------
-   Palette:
-     Midnight Navy : #07152F
-     Winter Blue   : #153C75
-     Ice Blue      : #9CEBFF
-     Christmas Red : #E50925
-     Luxury Gold   : #FFC857
-     Snow White    : #FFFFFF
+   Crisp white canvas (#FFFFFF), soft neutral surfaces (#F5F6F8),
+   charcoal ink (#111111), slate-periwinkle display accent (#6D7AB2),
+   Trustpilot green (#00B67A), and sleek black pill CTAs.
    ========================================================================== */
 
 :root {
-  --bg: #07152F;
-  --bg-navy: #0B1E42;
-  --winter-blue: #153C75;
-  --surface: rgba(11, 29, 64, 0.78);
-  --surface-solid: #0D224A;
-  --surface-2: rgba(21, 60, 117, 0.48);
-  --surface-2-solid: #123163;
-  --border: rgba(156, 235, 255, 0.16);
-  --border-strong: rgba(156, 235, 255, 0.34);
-  --border-gold: rgba(255, 200, 87, 0.42);
+  --bg: #FFFFFF;
+  --bg-soft: #F5F6F8;
+  --surface: #FFFFFF;
+  --surface-2: #F3F4F6;
+  --border: #E5E7EB;
+  --border-strong: #D1D5DB;
 
-  --text: #FFFFFF;
-  --text-2: rgba(236, 246, 255, 0.8);
-  --text-3: rgba(156, 235, 255, 0.72);
+  --text: #111111;
+  --text-2: #4B5563;
+  --text-3: #6B7280;
 
-  --ice: #9CEBFF;
-  --red: #E50925;
-  --red-hover: #FF1D3B;
-  --gold: #FFC857;
-  --gold-deep: #E59B1B;
+  --accent: #111111;
+  --accent-hover: #262626;
+  --accent-soft: #F3F4F6;
+  --periwinkle: #6D7AB2;
+  --trust: #00B67A;
+  --sale: #E11D48;
 
-  --accent: #E50925;
-  --accent-hover: #FF1D3B;
-  --accent-soft: rgba(229, 9, 37, 0.16);
-  --sale: #E50925;
-
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-xl: 24px;
 
-  --shadow-sm: 0 4px 14px rgba(3, 10, 26, 0.45);
-  --shadow-md: 0 16px 38px -12px rgba(2, 8, 22, 0.75);
-  --shadow-lg: 0 28px 68px -20px rgba(2, 8, 22, 0.88), 0 0 36px -12px rgba(156, 235, 255, 0.14);
+  --shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.05);
+  --shadow-md: 0 10px 28px -10px rgba(17, 24, 39, 0.1);
+  --shadow-lg: 0 22px 48px -16px rgba(17, 24, 39, 0.14);
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur: 240ms;
-  --dur-slow: 520ms;
+  --dur: 220ms;
+  --dur-slow: 480ms;
 }
 
 @layer base {
@@ -73,25 +61,19 @@
     @apply font-sans antialiased min-h-screen;
     color: var(--text-2);
     background-color: var(--bg);
-    background-image:
-      radial-gradient(ellipse 95% 48% at 50% -6%, rgba(21, 60, 117, 0.85) 0%, rgba(11, 30, 66, 0.5) 42%, transparent 76%),
-      radial-gradient(circle at 12% 28%, rgba(156, 235, 255, 0.08) 0%, transparent 38%),
-      radial-gradient(circle at 88% 36%, rgba(255, 200, 87, 0.06) 0%, transparent 40%),
-      linear-gradient(180deg, #07152F 0%, #091B3C 55%, #061229 100%);
-    background-attachment: scroll;
     word-wrap: break-word;
     overflow-wrap: break-word;
     font-feature-settings: 'cv11', 'ss01';
   }
 
   ::selection {
-    background: var(--red);
-    color: #fff;
+    background: #111111;
+    color: #FFFFFF;
   }
 
   h1, h2, h3, h4 {
     color: var(--text);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   img, video, canvas, svg {
@@ -100,13 +82,13 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--ice);
+    outline: 2px solid #111111;
     outline-offset: 2px;
   }
 }
 
 /* ==========================================================================
-   Frosted Winter Surfaces
+   Surfaces
    ========================================================================== */
 
 .surface,
@@ -115,37 +97,14 @@
 .glass-2,
 .glass-3,
 .frost-glass {
-  background: linear-gradient(165deg, rgba(21, 60, 117, 0.44) 0%, rgba(8, 23, 53, 0.86) 100%);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow-sm);
 }
 
 .surface-2 {
-  background: rgba(15, 42, 87, 0.72);
+  background: var(--bg-soft);
   border: 1px solid var(--border);
-}
-
-.frost-card {
-  position: relative;
-  background: linear-gradient(155deg, rgba(28, 76, 145, 0.48) 0%, rgba(9, 25, 58, 0.84) 100%);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(156, 235, 255, 0.22);
-  box-shadow:
-    0 18px 40px -18px rgba(2, 9, 24, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: transform 320ms var(--ease), border-color 320ms var(--ease), box-shadow 320ms var(--ease);
-}
-
-.frost-card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(255, 200, 87, 0.55);
-  box-shadow:
-    0 24px 52px -16px rgba(2, 9, 24, 0.92),
-    0 0 28px -6px rgba(156, 235, 255, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .surface-hover,
@@ -157,9 +116,9 @@
 .surface-hover:hover,
 .glass-panel-hover:hover,
 .frost-glass-hover:hover {
-  transform: translateY(-4px);
-  border-color: rgba(156, 235, 255, 0.38);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
 }
 
 .divider {
@@ -168,7 +127,7 @@
 }
 
 /* ==========================================================================
-   Buttons
+   Buttons (Black Pill & Crisp Outlined)
    ========================================================================== */
 
 .btn {
@@ -176,122 +135,73 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: var(--radius-md);
-  font-weight: 700;
+  border-radius: 9999px;
+  font-weight: 600;
   font-size: 0.875rem;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 240ms var(--ease), border-color 240ms var(--ease), color 240ms var(--ease), transform 240ms var(--ease), box-shadow 240ms var(--ease);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 .btn:active {
-  transform: translateY(1px) scale(0.99);
+  transform: translateY(1px);
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .btn-primary,
 .btn-luminous,
 .ice-button {
-  background: linear-gradient(135deg, #E50925 0%, #B8071E 100%);
+  background: #111111;
   color: #FFFFFF;
-  border: 1px solid rgba(255, 200, 87, 0.45);
-  box-shadow: 0 10px 26px -8px rgba(229, 9, 37, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  border: 1px solid #111111;
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.14);
 }
 
 .btn-primary:hover,
 .btn-luminous:hover,
 .ice-button:hover {
-  background: linear-gradient(135deg, #F61A36 0%, #CA0A24 100%);
-  border-color: rgba(255, 200, 87, 0.8);
-  box-shadow: 0 14px 32px -6px rgba(229, 9, 37, 0.72), 0 0 22px rgba(255, 200, 87, 0.3);
-}
-
-.btn-christmas {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #FF2A46 0%, #E50925 48%, #AF051B 100%);
-  color: #FFFFFF;
-  border: 2px solid #FFC857;
-  border-radius: 9999px;
-  box-shadow:
-    0 12px 34px -6px rgba(229, 9, 37, 0.75),
-    0 0 28px rgba(255, 200, 87, 0.35),
-    inset 0 2px 0 rgba(255, 255, 255, 0.42);
-}
-
-.btn-christmas::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
-  transform: translateX(-120%);
-  transition: transform 650ms var(--ease);
-}
-
-.btn-christmas:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow:
-    0 16px 40px -6px rgba(229, 9, 37, 0.88),
-    0 0 38px rgba(255, 200, 87, 0.58),
-    inset 0 2px 0 rgba(255, 255, 255, 0.55);
-}
-
-.btn-christmas:hover::after {
-  transform: translateX(120%);
-}
-
-.btn-gold {
-  background: linear-gradient(180deg, #FFD875 0%, #FFC857 52%, #E59B1B 100%);
-  color: #07152F;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 10px 26px -8px rgba(255, 200, 87, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
-.btn-gold:hover {
-  background: linear-gradient(180deg, #FFE294 0%, #FFD06A 55%, #EEAA2B 100%);
-  box-shadow: 0 14px 32px -6px rgba(255, 200, 87, 0.72);
+  background: #27272A;
+  border-color: #27272A;
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.2);
 }
 
 .btn-light {
-  background: linear-gradient(180deg, #FFFFFF 0%, #E7F7FF 100%);
-  color: #07152F;
-  border: 1px solid rgba(156, 235, 255, 0.65);
-  box-shadow: 0 10px 26px -10px rgba(156, 235, 255, 0.45);
+  background: #FFFFFF;
+  color: #111111;
+  border: 1px solid #E5E7EB;
 }
 
 .btn-light:hover {
-  background: #FFFFFF;
-  box-shadow: 0 14px 30px -8px rgba(156, 235, 255, 0.6);
+  background: #F9FAFB;
+  border-color: #D1D5DB;
 }
 
 .btn-secondary,
 .btn-glass {
-  background: rgba(21, 60, 117, 0.36);
-  color: #FFFFFF;
-  border: 1px solid rgba(156, 235, 255, 0.28);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: #FFFFFF;
+  color: #111111;
+  border: 1px solid #D1D5DB;
 }
 
 .btn-secondary:hover,
 .btn-glass:hover {
-  background: rgba(21, 60, 117, 0.62);
-  border-color: rgba(156, 235, 255, 0.55);
+  background: #F9FAFB;
+  border-color: #9CA3AF;
 }
 
 .btn-ghost {
   background: transparent;
-  color: var(--text-2);
+  color: #4B5563;
 }
 
 .btn-ghost:hover {
-  color: #FFFFFF;
-  background: rgba(156, 235, 255, 0.1);
+  color: #111111;
+  background: #F3F4F6;
 }
 
 .icon-btn {
@@ -302,114 +212,106 @@
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  color: var(--text-2);
-  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+  color: #374151;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
 .icon-btn:hover {
-  color: #FFFFFF;
-  background: rgba(156, 235, 255, 0.14);
+  color: #111111;
+  background: #F3F4F6;
 }
 
 .count-badge {
   position: absolute;
-  top: 2px;
-  right: 0px;
-  min-width: 18px;
-  height: 18px;
+  top: 3px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--red);
-  color: #fff;
+  background: #111111;
+  color: #FFFFFF;
   font-size: 10px;
-  font-weight: 800;
-  line-height: 18px;
+  font-weight: 700;
+  line-height: 17px;
   text-align: center;
-  box-shadow: 0 0 0 2px #07152F;
+  box-shadow: 0 0 0 2px #FFFFFF;
 }
 
 /* ==========================================================================
-   Christmas Typography & Badges
+   Hero 3-Card Pastel Gradients (DripVitals Reference Aesthetic)
    ========================================================================== */
 
-.christmas-title-white {
-  background: linear-gradient(180deg, #FFFFFF 0%, #E3F8FF 52%, #9CEBFF 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 4px 0 rgba(7, 21, 47, 0.92)) drop-shadow(0 12px 28px rgba(7, 21, 47, 0.85));
+.hero-card-blue {
+  background: linear-gradient(155deg, #6CA1DA 0%, #9BC4EC 48%, #477FC0 100%);
 }
 
-.christmas-title-gold {
-  background: linear-gradient(180deg, #FFF5C8 0%, #FFC857 48%, #E59819 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 4px 0 rgba(88, 22, 10, 0.9)) drop-shadow(0 10px 26px rgba(255, 200, 87, 0.35));
+.hero-card-green {
+  background: linear-gradient(155deg, #98C595 0%, #BCE0B8 48%, #689D66 100%);
 }
+
+.hero-card-peach {
+  background: linear-gradient(155deg, #F6B37F 0%, #FAD1AB 48%, #E68B4C 100%);
+}
+
+/* ==========================================================================
+   Badges, labels, text
+   ========================================================================== */
 
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   height: 24px;
-  padding: 0 0.6rem;
+  padding: 0 0.65rem;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
 .badge-new {
-  background: linear-gradient(135deg, #FFC857 0%, #F59E0B 100%);
-  color: #07152F;
+  background: #FFFFFF;
+  color: #111111;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
 .badge-sale {
-  background: var(--red);
+  background: #111111;
   color: #FFFFFF;
 }
 
 .badge-accent {
-  background: rgba(156, 235, 255, 0.16);
-  color: #9CEBFF;
-  border: 1px solid rgba(156, 235, 255, 0.3);
+  background: #EEF2FF;
+  color: #4F5D99;
 }
 
 .badge-muted {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
+  background: #F3F4F6;
+  color: #4B5563;
 }
 
 .badge-success {
-  background: rgba(52, 211, 153, 0.16);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.25);
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid #A7F3D0;
 }
 
 .eyebrow {
   font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ice);
+  color: #6D7AB2;
 }
 
-.ice-text {
-  background: linear-gradient(135deg, #FFFFFF 0%, #9CEBFF 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.text-gold {
-  color: var(--gold);
-}
-
+.ice-text,
 .text-shimmer,
-.text-aurora {
-  color: #FFFFFF;
+.text-aurora,
+.text-gold {
+  color: var(--text);
 }
 
 /* ==========================================================================
@@ -417,25 +319,25 @@
    ========================================================================== */
 
 .site-header {
-  background: rgba(7, 21, 47, 0.78);
-  -webkit-backdrop-filter: saturate(150%) blur(16px);
-  backdrop-filter: saturate(150%) blur(16px);
-  border-bottom: 1px solid rgba(156, 235, 255, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: saturate(150%) blur(12px);
+  backdrop-filter: saturate(150%) blur(12px);
+  border-bottom: 1px solid #F3F4F6;
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 .site-header.is-scrolled {
-  border-bottom-color: rgba(156, 235, 255, 0.24);
-  background: rgba(7, 21, 47, 0.94);
-  box-shadow: 0 12px 32px -10px rgba(2, 9, 24, 0.85);
+  border-bottom-color: #E5E7EB;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 4px 20px -10px rgba(17, 24, 39, 0.08);
 }
 
 .nav-link {
   position: relative;
   padding: 0.5rem 0.25rem;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.76);
+  font-weight: 500;
+  color: #4B5563;
   transition: color var(--dur) var(--ease);
 }
 
@@ -445,20 +347,21 @@
   left: 0;
   right: 0;
   bottom: -2px;
-  height: 2px;
+  height: 1.5px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--gold), var(--ice));
+  background: #111111;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--dur) var(--ease);
 }
 
 .nav-link:hover {
-  color: #FFFFFF;
+  color: #111111;
 }
 
 .nav-link.active {
-  color: var(--gold);
+  color: #111111;
+  font-weight: 600;
 }
 
 .nav-link.active::after {
@@ -466,7 +369,7 @@
 }
 
 .sheet-backdrop {
-  background: rgba(4, 11, 26, 0.72);
+  background: rgba(17, 24, 39, 0.45);
   animation: fade-in var(--dur) var(--ease);
 }
 
@@ -492,74 +395,42 @@
 .glass-input {
   width: 100%;
   border-radius: var(--radius-md);
-  background: rgba(7, 21, 47, 0.78);
-  color: #FFFFFF;
-  border: 1px solid rgba(156, 235, 255, 0.22);
+  background: #FFFFFF;
+  color: #111111;
+  border: 1px solid #D1D5DB;
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 .input:focus,
 .glass-input:focus {
   outline: none;
-  border-color: var(--ice);
-  box-shadow: 0 0 0 3px rgba(156, 235, 255, 0.16);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
 }
 
 .input option,
 .glass-input option {
-  background: #0B1E42;
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: #111111;
 }
 
 /* ==========================================================================
-   Product media & animations
+   Product media & Horizontal scrollers
    ========================================================================== */
 
 .product-media {
   position: relative;
   overflow: hidden;
-  background: rgba(7, 21, 47, 0.85);
+  background: #F5F6F8;
 }
 
 .product-media img {
-  transition: transform 700ms var(--ease);
+  transition: transform 650ms var(--ease);
 }
 
 .group:hover .product-media img {
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
-
-@keyframes magic-orbit {
-  0%   { transform: rotate(0deg) scale(1); }
-  50%  { transform: rotate(180deg) scale(1.04); }
-  100% { transform: rotate(360deg) scale(1); }
-}
-
-@keyframes gift-bob {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
-  50%      { transform: translate3d(0, -10px, 0) rotate(2deg); }
-}
-
-@keyframes gift-bob-alt {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(2deg); }
-  50%      { transform: translate3d(0, -14px, 0) rotate(-3deg); }
-}
-
-.animate-magic-orbit {
-  animation: magic-orbit 22s linear infinite;
-}
-
-.animate-gift-bob {
-  animation: gift-bob 4.4s ease-in-out infinite;
-}
-
-.animate-gift-bob-alt {
-  animation: gift-bob-alt 5.2s ease-in-out infinite;
-}
-
-/* ==========================================================================
-   Horizontal scroller & Chips
-   ========================================================================== */
 
 .h-scroller {
   display: grid;
@@ -607,18 +478,17 @@
   height: 36px;
   padding: 0 0.95rem;
   border-radius: 999px;
-  border: 1px solid rgba(156, 235, 255, 0.24);
-  background: rgba(21, 60, 117, 0.38);
-  color: #EAF8FF;
+  border: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  color: #374151;
   font-size: 0.8125rem;
-  font-weight: 600;
-  transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+  font-weight: 500;
+  transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease);
 }
 
 .chip:hover {
-  border-color: rgba(255, 200, 87, 0.55);
-  color: #FFFFFF;
-  transform: translateY(-1px);
+  border-color: #111111;
+  color: #111111;
 }
 
 /* ==========================================================================
@@ -661,7 +531,7 @@
    ========================================================================== */
 
 .skeleton {
-  background: linear-gradient(90deg, rgba(156, 235, 255, 0.05) 25%, rgba(156, 235, 255, 0.14) 50%, rgba(156, 235, 255, 0.05) 75%);
+  background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
@@ -673,7 +543,7 @@
 
 .reveal-ready [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, 14px, 0);
+  transform: translate3d(0, 12px, 0);
   transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
   transition-delay: var(--reveal-delay, 0ms);
 }
@@ -687,10 +557,7 @@
   .sheet,
   .sheet-backdrop,
   .skeleton,
-  .img-fade-in,
-  .animate-magic-orbit,
-  .animate-gift-bob,
-  .animate-gift-bob-alt {
+  .img-fade-in {
     animation: none !important;
   }
 
@@ -703,22 +570,94 @@
   .product-media img,
   .accordion-panel,
   .accordion-icon,
-  .frost-card,
   .surface-hover {
     transition: none;
   }
 }
 
-/* Tailwind utilities win over component defaults */
 @tailwind utilities;
 
-/* Ensure legacy glass-panel borders match the Winter Ice hairline */
 .glass-panel,
 .frost-glass {
   border-color: var(--border);
 }
 
-/* Birthday Ribbon Effects for Live Preview (preserved) */
+/* Light-mode safety layer for legacy customer subpages (Checkout, Profile, Orders, Customize) */
+.customer-light .bg-slate-900,
+.customer-light .bg-slate-900\/90,
+.customer-light .bg-slate-900\/60,
+.customer-light .bg-slate-950,
+.customer-light .bg-slate-950\/90,
+.customer-light .bg-slate-950\/80,
+.customer-light .bg-purple-950\/40,
+.customer-light .bg-\[\#18132a\] {
+  background-color: #F5F6F8 !important;
+  color: #111111;
+}
+
+.customer-light .border-slate-800,
+.customer-light .border-slate-700 {
+  border-color: #E5E7EB !important;
+}
+
+.customer-light .text-slate-200,
+.customer-light .text-slate-300 {
+  color: #374151 !important;
+}
+
+.customer-light .text-slate-400,
+.customer-light .text-slate-500 {
+  color: #6B7280 !important;
+}
+
+.customer-light .text-emerald-400 {
+  color: #047857 !important;
+}
+
+.customer-light .text-amber-300,
+.customer-light .text-amber-400 {
+  color: #B45309 !important;
+}
+
+.customer-light .text-pink-400,
+.customer-light .text-purple-400 {
+  color: #4F5D99 !important;
+}
+
+.customer-light .text-white {
+  color: #111111;
+}
+
+.customer-light :is(.btn-primary, .btn-luminous, .ice-button, .badge-sale, .count-badge, .hero-card-blue, .hero-card-green, .hero-card-peach, [class*="bg-[#111111]"], [class*="bg-[#7C5CFF]"], [class*="bg-purple-6"], [class*="bg-purple-7"], [class*="bg-pink-5"], [class*="bg-pink-6"], [class*="bg-emerald-6"], [class*="bg-rose-5"], [class*="bg-rose-6"], [class*="bg-black"], [class*="bg-[#00B67A]"]),
+.customer-light :is(.btn-primary, .btn-luminous, .ice-button, .badge-sale, .count-badge, .hero-card-blue, .hero-card-green, .hero-card-peach, [class*="bg-[#111111]"], [class*="bg-[#7C5CFF]"], [class*="bg-purple-6"], [class*="bg-purple-7"], [class*="bg-pink-5"], [class*="bg-pink-6"], [class*="bg-emerald-6"], [class*="bg-rose-5"], [class*="bg-rose-6"], [class*="bg-black"], [class*="bg-[#00B67A]"]) :is(.text-white, h1, h2, h3, h4, h5, strong, span) {
+  color: #FFFFFF;
+}
+
+.customer-light .hero-card-blue .bg-white\/95,
+.customer-light .hero-card-blue .bg-white,
+.customer-light .hero-card-green .bg-white,
+.customer-light .hero-card-peach .bg-white {
+  color: #111111 !important;
+}
+
+.customer-light .mobile-dock-active,
+.customer-light .mobile-dock-active :is(span, svg) {
+  color: #FFFFFF !important;
+}
+
+.customer-light input.bg-slate-900,
+.customer-light textarea.bg-slate-900,
+.customer-light select.bg-slate-900 {
+  background-color: #FFFFFF !important;
+  color: #111111 !important;
+  border-color: #D1D5DB !important;
+}
+
+.customer-light :is(h1, h2, h3, h4, h5, strong):not(.hero-card-blue *, .hero-card-green *, .hero-card-peach *) {
+  color: #111111;
+}
+
+/* Birthday Ribbon Effects for Live Preview */
 .ribbon-vertical {
   position: absolute;
   top: 0;
@@ -726,8 +665,8 @@
   left: 50%;
   width: 28px;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #e59b1b, #ffc857, #e59b1b);
-  box-shadow: 0 0 12px rgba(255, 200, 87, 0.45);
+  background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
   z-index: 10;
 }
 
@@ -738,8 +677,8 @@
   top: 50%;
   height: 28px;
   transform: translateY(-50%);
-  background: linear-gradient(180deg, #e59b1b, #ffc857, #e59b1b);
-  box-shadow: 0 0 12px rgba(255, 200, 87, 0.45);
+  background: linear-gradient(180deg, #f59e0b, #fbbf24, #f59e0b);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
   z-index: 10;
 }
 
@@ -749,12 +688,12 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #07152F;
+  background: #F5F6F8;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(156, 235, 255, 0.24);
+  background: #D1D5DB;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 200, 87, 0.45);
+  background: #9CA3AF;
 }

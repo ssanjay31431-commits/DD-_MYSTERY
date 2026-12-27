@@ -1,263 +1,76 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Sparkles,
-  Gift,
-  Star,
   ArrowRight,
-  ChevronRight,
-  Ticket,
-  Truck,
+  Star,
+  CheckCircle2,
   ShieldCheck,
+  Truck,
+  Gift,
+  Sparkles,
   RotateCw,
-  Crown,
-  Snowflake,
-  Clock,
-  Tag,
   Award,
   Plus,
-  HelpCircle,
-  CheckCircle2,
-  Flame
+  Package,
+  Clock
 } from 'lucide-react';
 import API from '../services/api';
 import { ProductCard } from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/common/SkeletonLoader';
 import { OptimizedImage } from '../components/common/OptimizedImage';
-import { SnowfallCanvas } from '../components/christmas/SnowfallCanvas';
-import { ChristmasLights } from '../components/christmas/ChristmasLights';
-import { WinterCountdown } from '../components/christmas/WinterCountdown';
 
-const heroHighlights = [
-  {
-    title: 'Christmas Mystery Rewards',
-    subtitle: 'Win cashback & gift cards!',
-    icon: Gift,
-    accent: 'from-[#E50925] to-[#FF5B6E]',
-    href: '#special-rewards'
-  },
-  {
-    title: 'Exclusive Winter Gifts',
-    subtitle: 'Curated festive treasures',
-    icon: Snowflake,
-    accent: 'from-[#153C75] to-[#9CEBFF]',
-    href: '#collection'
-  },
-  {
-    title: 'Limited Time Surprises',
-    subtitle: "Don't miss holiday drops!",
-    icon: Clock,
-    accent: 'from-[#FFC857] to-[#E59B1B]',
-    href: '#event-features'
-  },
-  {
-    title: 'Special Christmas Offers',
-    subtitle: 'Save big + Lucky Spin!',
-    icon: Crown,
-    accent: 'from-[#FFC857] to-[#E50925]',
-    href: '#collection'
-  }
+const HERO_CARD_THEMES = [
+  { gradient: 'hero-card-blue', eyebrow: 'Surprise with', badge: 'Most Popular' },
+  { gradient: 'hero-card-green', eyebrow: 'Celebrate with', badge: null },
+  { gradient: 'hero-card-peach', eyebrow: 'Collect with', badge: null },
 ];
 
-const eventFeatures = [
-  {
-    badge: 'Lucky Wheel',
-    title: 'Christmas Mystery Rewards',
-    body: 'Every confirmed online order unlocks our real Lucky Reward Wheel — win up to ₹1,000 Mega Gift Cards, ₹500 cashback, or free personalized keychains.',
-    icon: Award,
-    iconBg: 'from-[#FFC857] to-[#E59B1B]',
-    iconColor: 'text-[#07152F]',
-    highlight: 'Up to ₹1,000 Value'
-  },
-  {
-    badge: 'Handpicked',
-    title: 'Exclusive Winter Gifts',
-    body: 'Discover curated chocolates, retro 90s collectibles, anime & superhero merch, custom greeting cards, and keepsakes wrapped for the holiday season.',
-    icon: Gift,
-    iconBg: 'from-[#E50925] to-[#B8071E]',
-    iconColor: 'text-white',
-    highlight: '100% Customizable'
-  },
-  {
-    badge: 'Festive Drop',
-    title: 'Limited Time Surprises',
-    body: 'From Marvel Edition drops to Winter Mystery Tiers, grab seasonal editions with live MongoDB inventory before the countdown hits zero.',
-    icon: Flame,
-    iconBg: 'from-[#9CEBFF] to-[#153C75]',
-    iconColor: 'text-[#07152F]',
-    highlight: 'Limited Stock'
-  },
-  {
-    badge: 'Winter Deals',
-    title: 'Special Christmas Offers',
-    body: 'Enjoy festive bundle savings, free delivery above ₹199, and 100% secure instant Cashfree checkout across UPI, cards & net banking.',
-    icon: Tag,
-    iconBg: 'from-[#34D399] to-[#059669]',
-    iconColor: 'text-[#07152F]',
-    highlight: 'Free Delivery ₹199+'
-  }
+const TRUST_STRIP = [
+  { icon: ShieldCheck, label: 'No surprises, upfront pricing' },
+  { icon: Sparkles, label: '100% customizable themes' },
+  { icon: Truck, label: 'Pan-India safe delivery' },
+  { icon: CheckCircle2, label: 'Safe Cashfree checkout' },
+  { icon: Award, label: 'Lucky Reward spin included' },
+  { icon: Gift, label: 'Handpicked collectibles' },
 ];
 
-const rewardPoolPreview = [
-  { title: '₹1,000 Mega Gift Card', code: 'MEGA1000', tag: 'Grand Prize', tone: 'from-[#FFC857]/25 to-[#E50925]/20 border-[#FFC857]/45 text-[#FFC857]' },
-  { title: '₹500 Cashback Voucher', code: 'REWARD500', tag: 'Cashback', tone: 'from-[#9CEBFF]/20 to-[#153C75]/35 border-[#9CEBFF]/40 text-[#9CEBFF]' },
-  { title: '20% OFF Next Surprise', code: 'LUCKY20', tag: 'Festive Code', tone: 'from-[#E50925]/25 to-[#153C75]/30 border-[#E50925]/45 text-rose-200' },
-  { title: 'Free Personalized Keychain', code: 'FREEKEYCHAIN', tag: 'Bonus Gift', tone: 'from-emerald-500/20 to-[#153C75]/30 border-emerald-400/40 text-emerald-300' },
+const BUDGET_TIERS = [
+  { price: 199, label: 'Choco Starter', desc: 'Full-size chocolates & 5 surprise gifts inside.', tag: 'Best Value' },
+  { price: 499, label: '90s & Signature', desc: '16+ nostalgic collectibles, toys & scratch reward.', tag: 'Most Popular' },
+  { price: 999, label: 'Collector Edition', desc: 'Limited drops, movie tickets & grand keepsakes.', tag: 'Premium' },
 ];
 
-const steps = [
+const HOME_FAQS = [
   {
-    num: '01',
-    title: 'Pick & Personalize Your Box',
-    body: 'Choose your mystery box tier or variant, then add recipient name, favorite theme, color glow, and a heartfelt Christmas or birthday note.'
+    q: 'What is inside a DD Mystery Box?',
+    a: 'Each mystery box is curated to match your selected tier and theme — packed with brand chocolates, collectibles, retro toys, custom greeting cards, stickers, and a Lucky Reward spin.'
   },
   {
-    num: '02',
-    title: 'Safe Cashfree Online Payment',
-    body: 'Complete 100% verified online payment safely via UPI, Cards, or Net Banking powered by Cashfree Payment Gateway.'
-  },
-  {
-    num: '03',
-    title: 'Express Dispatch & Lucky Spin',
-    body: 'Track your box live to the doorstep and spin the real Lucky Reward Wheel right on your Order Confirmation page!'
-  }
-];
-
-const homeFaqs = [
-  {
-    q: 'What is inside a DD Mystery Box during the Christmas Event?',
-    a: 'Every box is custom-curated based on your chosen tier and theme — packed with brand chocolates, collectibles, retro toys, custom-printed greeting cards, stickers, and a chance to spin the Lucky Reward Wheel.'
-  },
-  {
-    q: 'Can I customize the box for Christmas, Birthdays, or Anniversaries?',
-    a: 'Yes! Use our Live Box Customizer to set the recipient name, celebration date, favorite color, theme (Marvel, Anime, Luxury, Cute, Nostalgia & more), and personal gift message.'
+    q: 'Can I customize my box with a name and theme?',
+    a: 'Yes. Open our Live Box Customizer to add the recipient name, celebration date, favorite color, theme (Marvel, Anime, Luxury, Nostalgia & more), and a personal note.'
   },
   {
     q: 'How does the Lucky Reward Wheel work?',
-    a: 'Once your Cashfree payment is confirmed, your Order Success page automatically unlocks a real server-verified Lucky Reward spin where you can win gift cards, cashback vouchers, free keychains, or 20% OFF coupons.'
+    a: 'Once your online payment is confirmed via Cashfree, your Order Confirmation page unlocks a verified Lucky Reward Wheel spin for cashback vouchers, free keychains, or 20% discount codes.'
   },
   {
-    q: 'How fast is delivery across India?',
-    a: 'Standard delivery takes 3 to 5 business days across India with protective festive packaging and live order tracking from confirmation to doorstep.'
+    q: 'How long does shipping take across India?',
+    a: 'Standard delivery takes 3 to 5 business days across India with protective packaging and live step-by-step order tracking.'
   }
 ];
 
-const SectionHeader = ({ eyebrow, title, subtitle, action }) => (
-  <div data-reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10">
-    <div>
-      <p className="eyebrow inline-flex items-center gap-1.5 mb-2">
-        <Snowflake className="w-3.5 h-3.5" /> {eyebrow}
-      </p>
-      <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
-        {title}
-      </h2>
-      {subtitle && <p className="mt-2 text-sm sm:text-base text-[#EAF8FF]/70 max-w-2xl">{subtitle}</p>}
-    </div>
-    {action}
-  </div>
-);
-
-const FeaturedSkeleton = () => (
-  <div className="frost-card rounded-3xl overflow-hidden grid md:grid-cols-2" aria-label="Loading Featured Drop">
-    <div className="skeleton aspect-square md:aspect-auto md:min-h-[380px]" />
-    <div className="p-6 lg:p-8 space-y-4">
-      <div className="skeleton h-5 w-28 rounded-full" />
-      <div className="skeleton h-9 w-3/4 rounded-lg" />
-      <div className="skeleton h-4 w-1/3 rounded-md" />
-      <div className="space-y-3 pt-2">
-        <div className="skeleton h-4 w-full rounded-md" />
-        <div className="skeleton h-4 w-5/6 rounded-md" />
-        <div className="skeleton h-4 w-2/3 rounded-md" />
-      </div>
-      <div className="skeleton h-12 w-full rounded-xl mt-6" />
-    </div>
-  </div>
-);
-
-const FeaturedProduct = ({ product, savings }) => {
-  const productUrl = `/product/${product._id}`;
-
-  return (
-    <article className="frost-card rounded-3xl overflow-hidden grid md:grid-cols-12 shadow-[var(--shadow-lg)]">
-      <Link
-        to={productUrl}
-        className="group product-media block md:col-span-6 aspect-square md:aspect-auto md:min-h-[400px]"
-        aria-label={`View ${product.name}`}
+const TrustStars = ({ count = 5 }) => (
+  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+    {Array.from({ length: count }).map((_, i) => (
+      <span
+        key={i}
+        className="inline-flex items-center justify-center w-4 h-4 rounded-[2px] bg-[#00B67A] text-white"
       >
-        <OptimizedImage
-          src={product.image}
-          alt={product.name}
-          loading="eager"
-          fetchpriority="high"
-          sizes="(max-width: 768px) 100vw, 50vw"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#07152F]/70 via-transparent to-transparent pointer-events-none" />
-      </Link>
-
-      <div className="md:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="badge badge-new uppercase">Holiday Drop</span>
-            {savings > 0 && <span className="badge badge-sale">Save {savings}%</span>}
-            <span className="badge badge-accent">Limited Edition</span>
-          </div>
-
-          <p className="eyebrow mt-5">Featured Collector Box</p>
-          <h3 className="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
-            {product.name}
-          </h3>
-          <div className="mt-2.5 flex items-center gap-2 text-sm text-[#EAF8FF]/80">
-            <Star className="h-4 w-4 fill-[#FFC857] text-[#FFC857]" />
-            <span className="font-bold text-white">{product.rating || 4.9}</span>
-            <span className="text-white/50">({product.numReviews || 0} reviews)</span>
-          </div>
-
-          <ul className="mt-6 space-y-3 text-sm">
-            <li className="flex items-start gap-3 text-white">
-              <Ticket className="w-[18px] h-[18px] mt-0.5 shrink-0 text-[#FFC857]" strokeWidth={1.9} />
-              <span className="font-medium">2 FREE Avengers: Doomsday movie tickets</span>
-            </li>
-            <li className="flex items-start gap-3 text-[#EAF8FF]/80">
-              <Gift className="w-[18px] h-[18px] mt-0.5 shrink-0 text-[#9CEBFF]" strokeWidth={1.8} />
-              <span>₹500+ worth of curated Marvel goodies inside</span>
-            </li>
-            <li className="flex items-start gap-3 text-[#EAF8FF]/80">
-              <Truck className="w-[18px] h-[18px] mt-0.5 shrink-0 text-[#9CEBFF]" strokeWidth={1.8} />
-              <span>{product.deliveryCharge === 0 ? 'Free winter express delivery' : 'Fast delivery'} across India</span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="mt-8 pt-6 border-t border-white/10">
-          <div className="flex items-baseline justify-between gap-4 flex-wrap">
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-display text-3xl sm:text-4xl font-black text-white tracking-tight">₹{product.price}</span>
-              {product.originalPrice > product.price && (
-                <span className="text-base text-white/45 line-through">₹{product.originalPrice}</span>
-              )}
-            </div>
-            {product.stock > 0 && product.stock <= 50 && (
-              <span className="text-xs font-bold text-[#FFC857] px-2.5 py-1 rounded-full bg-[#FFC857]/15 border border-[#FFC857]/30">
-                Only {product.stock} left!
-              </span>
-            )}
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Link to={productUrl} className="group btn btn-christmas h-12 px-6 text-sm font-extrabold">
-              Grab It Now
-              <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
-            <Link to={`/customize/${product._id}`} className="btn btn-secondary h-12 px-5 text-sm">
-              <Sparkles className="w-4 h-4 text-[#FFC857]" /> Customize Box
-            </Link>
-          </div>
-        </div>
-      </div>
-    </article>
-  );
-};
+        <Star className="w-2.5 h-2.5 fill-white text-white" />
+      </span>
+    ))}
+  </span>
+);
 
 export const Home = () => {
   const [products, setProducts] = useState([]);
@@ -266,52 +79,10 @@ export const Home = () => {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [marvelProduct, setMarvelProduct] = useState(null);
-  const [marvelLoading, setMarvelLoading] = useState(true);
-  const [marvelError, setMarvelError] = useState(false);
-  const [marvelReloadKey, setMarvelReloadKey] = useState(0);
-
   const [themes, setThemes] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [selectedTierPrice, setSelectedTierPrice] = useState(499);
   const [openFaq, setOpenFaq] = useState(0);
-
-  // Subtle GPU 3D parallax state for hero centerpiece & background
-  const heroRef = useRef(null);
-  const [parallax, setParallax] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    if (isTouch) return undefined;
-
-    let rafId = 0;
-    const handleMove = (e) => {
-      const el = heroRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-      const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-      window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(() => {
-        setParallax({ x: nx, y: ny });
-      });
-    };
-
-    const handleLeave = () => {
-      window.cancelAnimationFrame(rafId);
-      setParallax({ x: 0, y: 0 });
-    };
-
-    const el = heroRef.current;
-    if (!el) return undefined;
-    el.addEventListener('mousemove', handleMove, { passive: true });
-    el.addEventListener('mouseleave', handleLeave);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      el.removeEventListener('mousemove', handleMove);
-      el.removeEventListener('mouseleave', handleLeave);
-    };
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -334,26 +105,13 @@ export const Home = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    setMarvelLoading(true);
-    setMarvelError(false);
     API.get('/products', { params: { search: 'marvel', limit: 5 }, signal: controller.signal })
       .then(({ data }) => {
         const list = Array.isArray(data?.products) ? data.products : Array.isArray(data) ? data : [];
         setMarvelProduct(list.find((p) => /marvel/i.test(p.name || '')) || null);
       })
-      .catch((err) => {
-        if (controller.signal.aborted) return;
-        console.error('Marvel product request failed:', err);
-        setMarvelError(true);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setMarvelLoading(false);
-      });
-    return () => controller.abort();
-  }, [marvelReloadKey]);
+      .catch(() => {});
 
-  useEffect(() => {
-    const controller = new AbortController();
     API.get('/themes', { signal: controller.signal })
       .then(({ data }) => setThemes(Array.isArray(data) ? data : []))
       .catch(() => {});
@@ -365,525 +123,553 @@ export const Home = () => {
     return () => controller.abort();
   }, []);
 
-  const marvelSavings = marvelProduct?.originalPrice > marvelProduct?.price
-    ? Math.round((1 - marvelProduct.price / marvelProduct.originalPrice) * 100)
-    : 0;
-
-  const primaryBox = products.find((p) => p.price === 499) || products[0];
+  const heroProducts = products.slice(0, 3);
+  const showcaseProduct = marvelProduct || products[0] || null;
+  const customizeTarget = products.find((p) => p.price === 499) || products[0];
+  const activeTier = BUDGET_TIERS.find((t) => t.price === selectedTierPrice) || BUDGET_TIERS[1];
+  const matchingTierProduct =
+    products.find((p) => p.price === selectedTierPrice) ||
+    products.find((p) => Math.abs((p.price || 0) - selectedTierPrice) <= 200) ||
+    products[0];
 
   return (
-    <div className="pb-6">
+    <div className="bg-white text-[#111111]">
 
       {/* ====================================================================
-          1. CINEMATIC WINTER CHRISTMAS HERO
+          1. HERO SECTION (Clean White Editorial + 3 Gradient Product Cards)
       ==================================================================== */}
-      <section
-        ref={heroRef}
-        className="relative overflow-hidden bg-[#07152F] border-b border-[#9CEBFF]/20"
-      >
-        {/* Background Winter Village Scene with subtle 3D parallax */}
-        <div
-          className="absolute inset-0 pointer-events-none transition-transform duration-300 ease-out"
-          style={{
-            transform: `translate3d(${parallax.x * -10}px, ${parallax.y * -6}px, 0) scale(1.04)`
-          }}
-          aria-hidden="true"
-        >
-          <picture>
-            <source srcSet="/christmas/winter-village-bg.webp" type="image/webp" />
-            <img
-              src="/christmas/winter-village-bg.jpg"
-              alt=""
-              className="w-full h-full object-cover object-center opacity-75"
-              fetchpriority="high"
-            />
-          </picture>
-          {/* Cinematic midnight-navy directional vignette for crisp typography */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(95deg, rgba(7,21,47,0.92) 0%, rgba(7,21,47,0.72) 44%, rgba(7,21,47,0.34) 76%, rgba(7,21,47,0.68) 100%), linear-gradient(180deg, rgba(7,21,47,0.45) 0%, transparent 32%, rgba(7,21,47,0.88) 100%)'
-            }}
-          />
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 sm:pt-10 lg:pt-12">
+        {/* Trust rating bar */}
+        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] font-medium text-neutral-700">
+          <TrustStars />
+          <span className="font-semibold text-[#111111]">4.9</span>
+          <span className="text-neutral-300">|</span>
+          <span className="text-neutral-600">10,000+ happy surprises</span>
         </div>
 
-        {/* Animated Snowfall across entire hero */}
-        <div className="absolute inset-0 z-[2] pointer-events-none">
-          <SnowfallCanvas density={78} />
+        {/* Hero Headline + Right-Aligned CTA */}
+        <div className="mt-4 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-3xl">
+            <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.5rem] font-medium leading-[1.06] tracking-[-0.035em] text-[#111111]">
+              <span className="block text-[#6D7AB2]">Your partner in surprise</span>
+              <span className="block">and mystery box gifting</span>
+            </h1>
+            <p className="mt-4 text-sm sm:text-base text-neutral-500 max-w-xl">
+              Look, feel, and celebrate every moment with curated mystery boxes tailored to their favorite theme.
+            </p>
+          </div>
+
+          <div className="shrink-0">
+            <Link to="/shop" className="btn btn-primary h-11 px-6 text-sm font-medium">
+              <span>Get Started</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
-        {/* Glowing Christmas Lights */}
-        <ChristmasLights className="relative z-[3]" />
-
-        {/* Main Hero Content */}
-        <div className="relative z-[4] max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-10 sm:pt-8 lg:pt-10 lg:pb-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-
-            {/* Left Column: Festive Title, Countdown, CTAs */}
-            <div className="lg:col-span-6 text-center lg:text-left">
-              {/* Red Ribbon Winter Event Banner */}
-              <div data-reveal className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#E50925] via-[#C80720] to-[#9E0518] border border-[#FFC857]/60 shadow-[0_10px_28px_-6px_rgba(229,9,37,0.7)]">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#FFC857] text-[#07152F] text-xs font-black">
-                  ❄
-                </span>
-                <span className="font-festive text-xs sm:text-sm font-bold tracking-wide text-white">
-                  Winter Event · Official Christmas Drop
-                </span>
-                <span className="w-2 h-2 rounded-full bg-[#FFC857] animate-pulse" aria-hidden="true" />
-              </div>
-
-              {/* Hero Heading */}
-              <h1 data-reveal style={{ '--reveal-delay': '60ms' }} className="mt-5 tracking-tight leading-[0.98]">
-                <span className="block font-display font-black uppercase text-[2.35rem] sm:text-5xl lg:text-[3.55rem] xl:text-[4.15rem] christmas-title-white">
-                  DD MYSTERY
-                </span>
-                <span className="block font-festive font-bold text-[2.2rem] sm:text-5xl lg:text-[3.3rem] xl:text-[3.85rem] christmas-title-gold mt-1">
-                  CHRISTMAS EVENT
-                </span>
-              </h1>
-
-              {/* Subtitle */}
-              <p data-reveal style={{ '--reveal-delay': '110ms' }} className="mt-4 text-base sm:text-lg lg:text-xl font-semibold text-[#EAF8FF] max-w-xl mx-auto lg:mx-0">
-                Unwrap the Magic. Discover the Surprise!{' '}
-                <span className="text-[#FFC857]">🎄</span>
-              </p>
-              <p data-reveal style={{ '--reveal-delay': '140ms' }} className="mt-2 text-sm text-[#9CEBFF]/80 max-w-lg mx-auto lg:mx-0 leading-relaxed">
-                Curated winter &amp; birthday mystery boxes packed with chocolates, collectibles, custom themes, and real Lucky Rewards.
-              </p>
-
-              {/* Live Event Countdown */}
-              <div data-reveal style={{ '--reveal-delay': '170ms' }} className="mt-6 flex justify-center lg:justify-start">
-                <WinterCountdown />
-              </div>
-
-              {/* Red & Gold Primary CTA + Customize Button */}
-              <div data-reveal style={{ '--reveal-delay': '210ms' }} className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3.5">
+        {/* 3-Card Pastel Gradient Showcase Row */}
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5">
+          {loading ? (
+            [0, 1, 2].map((i) => (
+              <div key={i} className="rounded-2xl skeleton h-[300px] sm:h-[330px]" />
+            ))
+          ) : heroProducts.length > 0 ? (
+            heroProducts.map((product, idx) => {
+              const style = HERO_CARD_THEMES[idx % HERO_CARD_THEMES.length];
+              return (
                 <Link
-                  to="/shop"
-                  className="group relative btn btn-christmas h-14 px-8 text-base font-extrabold tracking-wide"
+                  key={product._id}
+                  to={`/product/${product._id}`}
+                  className={`group relative ${style.gradient} rounded-2xl p-5 sm:p-6 min-h-[290px] sm:min-h-[330px] flex flex-col justify-between overflow-hidden transition-transform duration-300 hover:-translate-y-1 shadow-sm hover:shadow-xl`}
                 >
-                  <Gift className="w-5 h-5 text-[#FFC857]" strokeWidth={2.2} />
-                  <span>Get Your Mystery Box</span>
-                  <ChevronRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
-                </Link>
-
-                <Link
-                  to={primaryBox ? `/customize/${primaryBox._id}` : '/shop'}
-                  className="btn btn-secondary h-14 px-6 text-sm sm:text-[15px] rounded-full"
-                >
-                  <Sparkles className="w-4 h-4 text-[#9CEBFF]" />
-                  <span>Customize Surprise</span>
-                </Link>
-              </div>
-
-              {/* Compact Trust Strip */}
-              <dl data-reveal style={{ '--reveal-delay': '250ms' }} className="mt-8 grid grid-cols-3 max-w-lg mx-auto lg:mx-0 divide-x divide-[#9CEBFF]/20 rounded-2xl bg-[#07152F]/65 backdrop-blur-md border border-[#9CEBFF]/15 py-3.5 px-2">
-                <div className="px-2 sm:px-4 text-center lg:text-left">
-                  <dt className="sr-only">Happy Surprises</dt>
-                  <dd className="font-display text-base sm:text-xl font-extrabold text-white">10,000+</dd>
-                  <dd className="text-[11px] text-[#9CEBFF]/75 mt-0.5">Happy Surprises</dd>
-                </div>
-                <div className="px-2 sm:px-4 text-center lg:text-left">
-                  <dt className="sr-only">Customer Rating</dt>
-                  <dd className="font-display text-base sm:text-xl font-extrabold text-[#FFC857]">4.9 ★</dd>
-                  <dd className="text-[11px] text-[#9CEBFF]/75 mt-0.5">Verified Rating</dd>
-                </div>
-                <div className="px-2 sm:px-4 text-center lg:text-left">
-                  <dt className="sr-only">Safe Checkout</dt>
-                  <dd className="font-display text-base sm:text-xl font-extrabold text-white">Cashfree</dd>
-                  <dd className="text-[11px] text-[#9CEBFF]/75 mt-0.5">100% Safe Online</dd>
-                </div>
-              </dl>
-            </div>
-
-            {/* Right Column: 3D Santa Claus & Glowing Christmas Mystery Box Centerpiece */}
-            <div className="lg:col-span-6 relative flex flex-col items-center justify-center pt-2 lg:pt-0">
-              <div
-                className="relative w-full max-w-[480px] sm:max-w-[530px] aspect-square flex items-center justify-center transition-transform duration-300 ease-out"
-                style={{
-                  transform: `translate3d(${parallax.x * 14}px, ${parallax.y * 10}px, 0)`
-                }}
-              >
-                {/* Glowing Golden & Ice Aura behind Mystery Box */}
-                <div
-                  className="absolute inset-8 rounded-full blur-3xl opacity-75 pointer-events-none"
-                  style={{
-                    background:
-                      'radial-gradient(circle, rgba(255,200,87,0.42) 0%, rgba(229,9,37,0.28) 42%, rgba(156,235,255,0.18) 72%, transparent 100%)'
-                  }}
-                  aria-hidden="true"
-                />
-
-                {/* Orbiting Magic Ring */}
-                <div
-                  className="absolute inset-6 sm:inset-10 rounded-full border border-dashed border-[#FFC857]/35 animate-magic-orbit pointer-events-none"
-                  aria-hidden="true"
-                >
-                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#FFC857] shadow-[0_0_16px_#FFC857]" />
-                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#9CEBFF] shadow-[0_0_14px_#9CEBFF]" />
-                </div>
-
-                {/* Floating Decorative Gift Badges */}
-                <div
-                  className="hidden sm:flex absolute top-6 left-4 z-20 items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#0B1E42]/85 backdrop-blur-md border border-[#FFC857]/45 shadow-xl animate-gift-bob"
-                  aria-hidden="true"
-                >
-                  <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#FFC857] to-[#E59B1B] text-[#07152F] flex items-center justify-center font-bold">
-                    🎁
-                  </span>
-                  <div className="text-left leading-tight">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#9CEBFF]">Bonus Spin</span>
-                    <span className="block text-xs font-extrabold text-white">Up to ₹1,000</span>
+                  <div className="flex items-center justify-between gap-2 relative z-10 min-h-[26px]">
+                    {style.badge ? (
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/95 text-[#111111] text-xs font-semibold shadow-sm">
+                        {style.badge}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="text-xs font-semibold text-white/90 bg-black/15 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                      ₹{product.price}
+                    </span>
                   </div>
+
+                  {/* Centered product image */}
+                  <div className="my-3 flex items-center justify-center relative z-10">
+                    <div className="w-40 h-40 sm:w-44 sm:h-44 rounded-2xl overflow-hidden bg-white/90 p-1.5 shadow-[0_18px_36px_-10px_rgba(0,0,0,0.28)] transition-transform duration-500 group-hover:scale-105">
+                      <OptimizedImage
+                        src={product.image}
+                        alt={product.name}
+                        loading="eager"
+                        fetchpriority={idx === 0 ? 'high' : undefined}
+                        sizes="(max-width: 768px) 80vw, 240px"
+                        className="w-full h-full object-cover rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Bottom label + white circular arrow */}
+                  <div className="flex items-end justify-between gap-3 relative z-10">
+                    <div className="min-w-0">
+                      <span className="block text-xs font-medium text-white/85">{style.eyebrow}</span>
+                      <h2 className="text-base sm:text-lg font-semibold text-white leading-snug line-clamp-2">
+                        {product.name}
+                      </h2>
+                    </div>
+                    <span className="w-9 h-9 rounded-full bg-white text-[#111111] flex items-center justify-center shrink-0 shadow-md transition-transform duration-300 group-hover:translate-x-0.5">
+                      <ArrowRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })
+          ) : (
+            HERO_CARD_THEMES.map((style, idx) => (
+              <Link
+                key={idx}
+                to="/shop"
+                className={`group relative ${style.gradient} rounded-2xl p-6 min-h-[280px] flex flex-col justify-between overflow-hidden`}
+              >
+                <span className="inline-flex self-start px-3 py-1 rounded-full bg-white/90 text-[#111111] text-xs font-semibold">
+                  {style.badge || 'Curated Tier'}
+                </span>
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <span className="block text-xs text-white/85">{style.eyebrow}</span>
+                    <span className="text-lg font-semibold text-white">DD Mystery Box</span>
+                  </div>
+                  <span className="w-9 h-9 rounded-full bg-white text-[#111111] flex items-center justify-center">
+                    <ArrowRight className="w-4 h-4" />
+                  </span>
                 </div>
+              </Link>
+            ))
+          )}
+        </div>
+      </section>
 
-                <div
-                  className="hidden sm:flex absolute top-14 right-2 z-20 items-center gap-2 px-3 py-1.5 rounded-full bg-[#E50925]/90 border border-[#FFC857]/60 shadow-xl animate-gift-bob-alt"
-                  aria-hidden="true"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#FFC857]" />
-                  <span className="text-xs font-extrabold text-white">Mystery Inside!</span>
+      {/* ====================================================================
+          2. TRUST BAR STRIP
+      ==================================================================== */}
+      <section className="border-y border-neutral-200/90 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 text-xs sm:text-[13px] font-medium text-neutral-600">
+            {TRUST_STRIP.map(({ icon: Icon, label }) => (
+              <li key={label} className="inline-flex items-center justify-center lg:justify-start gap-2 whitespace-nowrap">
+                <Icon className="w-4 h-4 text-neutral-400 shrink-0" strokeWidth={1.75} />
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          3. SPLIT FEATURE SECTION ("Gift with a box made just for you")
+      ==================================================================== */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+
+          {/* Left Visual with Floating Metric Card */}
+          <div data-reveal className="lg:col-span-6 relative">
+            <div className="relative rounded-3xl overflow-hidden bg-[#F5F6F8] border border-neutral-200/80 aspect-[4/3] sm:aspect-[5/4] flex items-center justify-center">
+              {showcaseProduct ? (
+                <OptimizedImage
+                  src={showcaseProduct.image}
+                  alt={showcaseProduct.name}
+                  sizes="(max-width: 1024px) 100vw, 560px"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-3 text-neutral-400">
+                  <Gift className="w-16 h-16" strokeWidth={1.4} />
+                  <span className="text-sm font-medium">Custom Curated Mystery Box</span>
                 </div>
+              )}
 
-                {/* Main 3D Santa & Glowing Mystery Box Illustration */}
-                <picture className="relative z-10 w-full h-full flex items-center justify-center animate-float-slow">
-                  <source srcSet="/christmas/santa-mystery-box.webp" type="image/webp" />
-                  <img
-                    src="/christmas/santa-mystery-box.png"
-                    alt="Santa Claus in sunglasses giving a thumbs-up beside a glowing red and gold 3D Christmas Mystery Box"
-                    className="w-full h-full object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.65)]"
-                    fetchpriority="high"
-                  />
-                </picture>
-
-                {/* Rustic Holiday Sign Card (Bottom Right) */}
-                <div className="hidden md:block absolute -bottom-1 right-2 z-20 px-4 py-2.5 rounded-xl bg-gradient-to-b from-[#6B3E26] to-[#4A2816] border-2 border-[#FFC857]/55 shadow-2xl rotate-[2deg]">
-                  <p className="font-festive text-xs text-[#FFF4D6] leading-snug text-center">
-                    Your Birthday.<br />
-                    Your Theme.<br />
-                    <span className="text-[#FFC857] font-bold">Your Surprise!</span>
-                  </p>
+              {/* Floating white metric widget (mirrors reference BMI floating card) */}
+              <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-[290px] bg-white/95 backdrop-blur-md rounded-2xl p-4 border border-neutral-200/90 shadow-[0_18px_40px_-12px_rgba(17,24,39,0.22)]">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <span>Surprise Rating</span>
+                  <span className="inline-flex items-center gap-1 text-[#111111] font-bold">
+                    {showcaseProduct?.rating || 4.9}
+                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                  </span>
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-2xl font-bold text-[#111111] tracking-tight">
+                    {showcaseProduct?.contents?.length ? `${showcaseProduct.contents.length}+ Items` : '16+ Items'}
+                  </span>
+                  <span className="text-xs text-neutral-500">curated inside</span>
+                </div>
+                <div className="mt-3 grid grid-cols-4 gap-1.5" aria-hidden="true">
+                  <span className="h-1.5 rounded-full bg-[#6CA1DA]" />
+                  <span className="h-1.5 rounded-full bg-[#689D66]" />
+                  <span className="h-1.5 rounded-full bg-[#F5B17D]" />
+                  <span className="h-1.5 rounded-full bg-[#E11D48]" />
+                </div>
+                <div className="mt-1.5 flex justify-between text-[10px] font-medium text-neutral-400">
+                  <span>Mini</span>
+                  <span>Standard</span>
+                  <span>Collector</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Hero Bottom Event Highlights Bar */}
-          <div className="mt-8 lg:mt-10 relative">
-            <div className="flex justify-center -mb-3.5 relative z-10">
-              <span className="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-gradient-to-r from-[#153C75] via-[#1C4E96] to-[#153C75] border border-[#9CEBFF]/45 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
-                <Snowflake className="w-3.5 h-3.5 text-[#9CEBFF]" />
-                <span>Event Highlights</span>
-                <Snowflake className="w-3.5 h-3.5 text-[#9CEBFF]" />
-              </span>
-            </div>
+          {/* Right Copy + 3 Green Checkmarks + Black Pill CTA */}
+          <div data-reveal style={{ '--reveal-delay': '80ms' }} className="lg:col-span-6 space-y-6">
+            <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] leading-[1.12] text-[#111111]">
+              Gift with a box<br />made just for you
+            </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-6 pb-4 px-3 sm:px-4 rounded-3xl bg-[#0B1E42]/75 backdrop-blur-xl border border-[#9CEBFF]/25 shadow-[0_20px_50px_-15px_rgba(2,8,22,0.9)]">
-              {heroHighlights.map(({ title, subtitle, icon: Icon, accent, href }) => (
-                <a
-                  key={title}
-                  href={href}
-                  className="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#07152F]/60 border border-white/10 hover:border-[#FFC857]/55 hover:bg-[#153C75]/45 transition-all duration-300"
-                >
-                  <span className={`w-11 h-11 rounded-xl bg-gradient-to-br ${accent} flex items-center justify-center text-white shrink-0 shadow-lg group-hover:scale-105 transition-transform`}>
-                    <Icon className="w-5 h-5" strokeWidth={2.1} />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-white leading-tight truncate">{title}</h2>
-                    <p className="text-xs text-[#9CEBFF]/80 mt-0.5 truncate">{subtitle}</p>
-                  </div>
-                </a>
-              ))}
+            <ul className="space-y-3.5 text-sm sm:text-[15px] text-neutral-700">
+              <li className="flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
+                <span>100% customizable themes, colors &amp; personal message</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
+                <span>Same transparent price, every box. No hidden fees</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
+                <span>Unlock a real Lucky Reward spin on every confirmed order</span>
+              </li>
+            </ul>
+
+            <div className="pt-2">
+              <Link
+                to={customizeTarget ? `/customize/${customizeTarget._id}` : '/shop'}
+                className="btn btn-primary h-12 px-7 text-sm font-medium"
+              >
+                <span>Customize Your Box</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
       {/* ====================================================================
-          2. EVENT FEATURES (4 PREMIUM ANIMATED CARDS)
+          4. BENTO GRID SECTION ("Completely online on your schedule")
       ==================================================================== */}
-      <section id="event-features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
-        <SectionHeader
-          eyebrow="Winter Event Perks"
-          title="Unwrap Extraordinary Christmas Magic"
-          subtitle="Four reasons our Winter Christmas Mystery Event is packed with unforgettable surprises, collectibles, and real rewards."
-        />
+      <section className="bg-[#F5F6F8] border-y border-neutral-200/80 py-14 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div data-reveal className="text-center max-w-2xl mx-auto">
+            <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#111111]">
+              Completely online on your schedule
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-neutral-500">
+              Every celebration is different, and so are our custom-curated mystery boxes.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
-          {eventFeatures.map(({ badge, title, body, icon: Icon, iconBg, iconColor, highlight }, idx) => (
-            <article
-              key={title}
-              data-reveal
-              style={{ '--reveal-delay': `${idx * 75}ms` }}
-              className="frost-card rounded-2xl p-6 flex flex-col justify-between group"
-            >
+          {/* Top 2 Bento Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Left Bento Card */}
+            <article data-reveal className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 flex flex-col justify-between text-center shadow-[var(--shadow-sm)]">
               <div>
-                <div className="flex items-center justify-between gap-2 mb-5">
-                  <span className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${iconBg} ${iconColor} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                    <Icon className="w-6 h-6" strokeWidth={2} />
-                  </span>
-                  <span className="badge badge-accent">{badge}</span>
-                </div>
-
-                <h3 className="font-display text-lg font-extrabold text-white group-hover:text-[#FFC857] transition-colors">
-                  {title}
+                <h3 className="text-2xl font-medium tracking-tight text-[#111111]">
+                  Curated by gift<br />specialists
                 </h3>
-                <p className="mt-2.5 text-sm text-[#EAF8FF]/70 leading-relaxed">
-                  {body}
+                <p className="mt-2.5 text-sm text-neutral-500 max-w-sm mx-auto">
+                  Handpicked chocolates, themed collectibles &amp; greeting cards tailored to your exact preferences.
                 </p>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-bold">
-                <span className="text-[#FFC857]">{highlight}</span>
-                <Link to="/shop" className="inline-flex items-center gap-1 text-[#9CEBFF] hover:text-white transition-colors">
-                  Explore <ArrowRight className="w-3.5 h-3.5" />
+              <div className="my-6 rounded-2xl bg-[#F5F6F8] border border-neutral-200/70 p-5 flex flex-col items-center justify-center gap-3 min-h-[168px]">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-neutral-200 shadow-sm text-xs font-medium text-neutral-800">
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
+                  <span>Verified Quality &amp; 100% Original Items</span>
+                </div>
+                <div className="w-full max-w-xs bg-white rounded-xl p-3 border border-neutral-200 text-left shadow-sm">
+                  <span className="text-[11px] font-semibold text-[#6D7AB2] block">Custom Blueprint</span>
+                  <p className="text-xs text-neutral-700 mt-0.5">"Packed with love for your birthday celebration!"</p>
+                </div>
+              </div>
+
+              <div>
+                <Link to="/shop" className="btn btn-primary h-11 px-6 text-sm font-medium">
+                  <span>Explore All Boxes</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </article>
-          ))}
+
+            {/* Right Bento Card */}
+            <article data-reveal style={{ '--reveal-delay': '70ms' }} className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 flex flex-col justify-between text-center shadow-[var(--shadow-sm)]">
+              <div>
+                <h3 className="text-2xl font-medium tracking-tight text-[#111111]">
+                  Track your surprise<br />at every step
+                </h3>
+                <p className="mt-2.5 text-sm text-neutral-500 max-w-sm mx-auto">
+                  Real-time preparation timeline from order confirmation to doorstep delivery across India.
+                </p>
+              </div>
+
+              <div className="my-6 rounded-2xl bg-[#F5F6F8] border border-neutral-200/70 p-5 flex flex-col items-center justify-center gap-3 min-h-[168px]">
+                <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 w-full">
+                  {[
+                    { step: 'Confirmed', done: true },
+                    { step: 'Packed', done: true },
+                    { step: 'Shipped', done: true },
+                    { step: 'Delivered', done: false },
+                  ].map((item) => (
+                    <div key={item.step} className="bg-white rounded-xl px-3 py-2.5 border border-neutral-200 text-center">
+                      <span className={`w-2 h-2 rounded-full mx-auto mb-1.5 block ${item.done ? 'bg-[#16A34A]' : 'bg-neutral-300'}`} />
+                      <span className="text-[11px] font-semibold text-neutral-800 whitespace-nowrap">{item.step}</span>
+                    </div>
+                  ))}
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs text-neutral-500">
+                  <Clock className="w-3.5 h-3.5" /> 3–5 business day pan-India dispatch
+                </span>
+              </div>
+
+              <div>
+                <Link to="/track" className="btn btn-primary h-11 px-6 text-sm font-medium">
+                  <span>Track Your Order</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </article>
+          </div>
+
+          {/* Wide Bottom Bento Card */}
+          <article data-reveal className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[var(--shadow-sm)]">
+            <div className="lg:col-span-6 space-y-5">
+              <h3 className="text-2xl sm:text-3xl font-medium tracking-tight text-[#111111]">
+                Designed for moments,<br />styled by you
+              </h3>
+              <ul className="space-y-3 text-sm text-neutral-600">
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+                  <span>{themes.length > 0 ? `${themes.length}+ live box themes` : '11+ live box themes'} from Marvel &amp; Anime to Luxury</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+                  <span>Instant Live Box Preview while choosing colors &amp; messages</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+                  <span>Verified Cashfree online payment &amp; Lucky Reward spin</span>
+                </li>
+              </ul>
+              <div className="pt-1">
+                <Link
+                  to={customizeTarget ? `/customize/${customizeTarget._id}` : '/shop'}
+                  className="btn btn-primary h-11 px-6 text-sm font-medium"
+                >
+                  <span>Start Customizing</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 bg-[#F5F6F8] rounded-2xl border border-neutral-200/70 p-5 sm:p-6 relative">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Available Box Themes</span>
+                <span className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white border border-neutral-200 text-[11px] font-semibold text-[#16A34A]">
+                  100% Custom
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(themes.length > 0
+                  ? themes
+                  : [
+                      { _id: '1', name: 'Marvel', accentColor: '#ef4444' },
+                      { _id: '2', name: 'Anime', accentColor: '#8b5cf6' },
+                      { _id: '3', name: 'Luxury', accentColor: '#d97706' },
+                      { _id: '4', name: 'Nostalgia', accentColor: '#6D7AB2' },
+                      { _id: '5', name: 'Cute', accentColor: '#06b6d4' },
+                      { _id: '6', name: 'Gaming', accentColor: '#2563eb' },
+                    ]
+                ).map((theme) => (
+                  <span key={theme._id} className="chip">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: theme.accentColor || '#6D7AB2' }}
+                      aria-hidden="true"
+                    />
+                    <span>{theme.name}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
       {/* ====================================================================
-          3. CHRISTMAS EVENT HIGHLIGHTS (LIVE FEATURED DROP + THEMES)
+          5. LIVE SIGNATURE MYSTERY BOX COLLECTION (MongoDB Products)
       ==================================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
-        <SectionHeader
-          eyebrow="Christmas Event Highlights"
-          title="Featured Collector Spotlight"
-          action={
-            <Link to="/shop" className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#FFC857] hover:text-white transition-colors">
-              See All Drops <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-            </Link>
-          }
-        />
-
-        {marvelLoading ? (
-          <FeaturedSkeleton />
-        ) : marvelProduct ? (
-          <FeaturedProduct product={marvelProduct} savings={marvelSavings} />
-        ) : marvelError ? (
-          <div className="frost-card rounded-3xl p-10 text-center" role="alert">
-            <p className="text-xl font-bold text-white">Featured Collector Edition</p>
-            <p className="mt-2 text-sm text-[#EAF8FF]/70">We couldn't load this drop right now. Check your connection and try again.</p>
-            <button
-              type="button"
-              onClick={() => setMarvelReloadKey((key) => key + 1)}
-              className="btn btn-secondary h-10 px-5 mt-5"
-            >
-              <RotateCw className="w-4 h-4" strokeWidth={1.75} /> Retry
-            </button>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+        <div data-reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <p className="eyebrow mb-2">Featured Collection</p>
+            <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-[#111111]">
+              Our Signature Mystery Boxes
+            </h2>
           </div>
-        ) : null}
-
-        {/* Live Themes from MongoDB */}
-        {themes.length > 0 && (
-          <div data-reveal className="mt-8 p-5 sm:p-6 rounded-2xl surface border border-[#9CEBFF]/20 flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
-            <div className="shrink-0">
-              <p className="eyebrow">Live Box Themes</p>
-              <p className="mt-1 text-sm text-white font-semibold">🎄 Customize your box with {themes.length}+ active themes</p>
-            </div>
-            <ul className="chip-row -mx-1 px-1 md:flex-wrap" aria-label="Active Mystery Box Themes">
-              {themes.map((theme) => (
-                <li key={theme._id} className="chip">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: theme.accentColor || '#FFC857' }}
-                    aria-hidden="true"
-                  />
-                  <span>{theme.name}</span>
-                  {theme.isPopular && <span className="text-[10px] font-bold text-[#FFC857]">★</span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-
-      {/* ====================================================================
-          4. MYSTERY BOX COLLECTION (LIVE MONGODB PRODUCTS)
-      ==================================================================== */}
-      <section id="collection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
-        <SectionHeader
-          eyebrow="Mystery Box Collection"
-          title="Signature Winter & Gift Mystery Boxes"
-          subtitle="Real-time stock, custom gift options, and instant online checkout. Pick your favorite tier below."
-          action={
-            <Link to="/shop" className="group hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-[#9CEBFF] hover:text-white transition-colors">
-              View All Boxes <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-            </Link>
-          }
-        />
+          <Link to="/shop" className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#111111] hover:text-[#6D7AB2] transition-colors">
+            <span>View All Boxes</span>
+            <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </Link>
+        </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <CardSkeleton /><CardSkeleton /><CardSkeleton />
           </div>
         ) : productsError ? (
-          <div className="frost-card rounded-2xl p-8 text-center" role="alert">
-            <p className="text-sm text-[#EAF8FF]/80">{productsError}</p>
+          <div className="surface rounded-2xl p-8 text-center" role="alert">
+            <p className="text-sm text-neutral-600">{productsError}</p>
             <button onClick={() => setReloadKey((key) => key + 1)} className="btn btn-secondary h-10 px-5 mt-4">
               <RotateCw className="w-4 h-4" strokeWidth={1.75} /> Retry
             </button>
           </div>
         ) : products.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {products.map((product, idx) => (
-                <div key={product._id} data-reveal style={{ '--reveal-delay': `${Math.min(idx, 5) * 70}ms` }} className="flex">
+                <div key={product._id} data-reveal style={{ '--reveal-delay': `${Math.min(idx, 5) * 60}ms` }} className="flex">
                   <ProductCard product={product} />
                 </div>
               ))}
             </div>
             <div data-reveal className="mt-10 text-center">
-              <Link to="/shop" className="btn btn-gold rounded-full h-12 px-8 w-full sm:w-auto font-extrabold">
+              <Link to="/shop" className="btn btn-secondary h-12 px-7 w-full sm:w-auto">
                 Browse Full Mystery Collection <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </>
         ) : (
-          <p className="text-center text-sm text-white/60">No products are currently available.</p>
+          <p className="text-center text-sm text-neutral-500">No products are currently available.</p>
         )}
       </section>
 
       {/* ====================================================================
-          5. SPECIAL REWARDS (LUCKY WHEEL SHOWCASE)
+          6. INTERACTIVE BOX TIER FINDER (Echoes Bottom-Right Reference Card)
       ==================================================================== */}
-      <section id="special-rewards" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
-        <div className="relative frost-card rounded-3xl p-6 sm:p-10 lg:p-12 overflow-hidden border border-[#FFC857]/35">
-          <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#FFC857]/15 blur-3xl" aria-hidden="true" />
-          <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#E50925]/20 blur-3xl" aria-hidden="true" />
+      <section className="bg-[#F5F6F8] border-y border-neutral-200/80 py-14 sm:py-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div data-reveal className="text-center max-w-xl mx-auto mb-8">
+            <h2 className="text-3xl sm:text-4xl font-medium tracking-tight text-[#111111]">
+              Want to pick your perfect box?
+            </h2>
+            <p className="mt-2.5 text-sm text-neutral-500">
+              Choose a budget tier to preview what fits your occasion best.
+            </p>
+          </div>
 
-          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-5 text-center lg:text-left">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFC857]/15 border border-[#FFC857]/40 text-[#FFC857] text-xs font-extrabold uppercase tracking-wider">
-                <Crown className="w-3.5 h-3.5" /> Special Winter Rewards
-              </span>
-              <h2 className="mt-4 font-display text-2xl sm:text-4xl font-extrabold text-white leading-tight">
-                Unlock the Lucky Reward Wheel!
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-[#EAF8FF]/75 leading-relaxed">
-                Every confirmed paid order unlocks a real server-verified spin on our Lucky Reward Wheel right on your Order Confirmation page — awarding instant coupon codes, free gifts, and cashback vouchers saved directly to your account.
-              </p>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+            {/* Tier selector card */}
+            <div className="md:col-span-6 bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 flex flex-col justify-between shadow-[var(--shadow-sm)]">
+              <div>
+                <span className="text-xs font-semibold text-neutral-500">Selected Box Budget</span>
+                <div className="mt-2 text-5xl font-bold tracking-tight text-[#111111] tabular-nums">
+                  ₹{activeTier.price}
+                </div>
+                <p className="mt-2 text-sm text-neutral-500">{activeTier.desc}</p>
+              </div>
 
-              <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
-                <Link to="/shop" className="btn btn-christmas h-12 px-7 text-sm font-extrabold">
-                  <Sparkles className="w-4 h-4 text-[#FFC857]" /> Order &amp; Unlock Spin
-                </Link>
-                <Link to="/my-orders" className="btn btn-secondary h-12 px-6 text-sm rounded-full">
-                  View My Orders
-                </Link>
+              <div className="mt-6 grid grid-cols-3 gap-2">
+                {BUDGET_TIERS.map((tier) => {
+                  const active = tier.price === selectedTierPrice;
+                  return (
+                    <button
+                      key={tier.price}
+                      type="button"
+                      onClick={() => setSelectedTierPrice(tier.price)}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-colors ${
+                        active
+                          ? 'bg-[#111111] text-white border-[#111111]'
+                          : 'bg-[#F5F6F8] text-neutral-700 border-neutral-200 hover:border-neutral-400'
+                      }`}
+                    >
+                      ₹{tier.price}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {rewardPoolPreview.map((reward, idx) => (
-                <div
-                  key={reward.code}
-                  data-reveal
-                  style={{ '--reveal-delay': `${idx * 70}ms` }}
-                  className={`p-5 rounded-2xl bg-gradient-to-br ${reward.tone} border backdrop-blur-md flex flex-col justify-between gap-3 hover:-translate-y-1 transition-transform duration-300`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-90">{reward.tag}</span>
-                    <Award className="w-5 h-5 shrink-0" />
+            {/* Recommended Box Preview Card */}
+            <div className="md:col-span-6 bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 flex flex-col justify-between shadow-[var(--shadow-sm)]">
+              {matchingTierProduct ? (
+                <>
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-[#F5F6F8] border border-neutral-200 shrink-0">
+                      <OptimizedImage
+                        src={matchingTierProduct.image}
+                        alt={matchingTierProduct.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="badge badge-accent">{activeTier.tag}</span>
+                      <h3 className="mt-1.5 text-lg font-semibold text-[#111111] truncate">{matchingTierProduct.name}</h3>
+                      <p className="text-sm font-bold text-[#111111]">₹{matchingTierProduct.price}</p>
+                    </div>
                   </div>
-                  <h3 className="font-display text-base sm:text-lg font-extrabold text-white">{reward.title}</h3>
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10">
-                    <span className="text-white/65">Reward Code</span>
-                    <span className="font-mono font-bold px-2 py-0.5 rounded bg-[#07152F]/75 text-white">{reward.code}</span>
+                  <p className="mt-4 text-sm text-neutral-500 line-clamp-2">{matchingTierProduct.description}</p>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Link to={`/product/${matchingTierProduct._id}`} className="btn btn-primary h-11 px-6 text-sm font-medium">
+                      View This Box <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <Link to={`/customize/${matchingTierProduct._id}`} className="btn btn-secondary h-11 px-5 text-sm font-medium">
+                      Customize
+                    </Link>
                   </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-start justify-center h-full gap-4">
+                  <Package className="w-8 h-8 text-neutral-400" />
+                  <p className="text-sm text-neutral-600">Explore our full catalog of curated mystery boxes.</p>
+                  <Link to="/shop" className="btn btn-primary h-11 px-6 text-sm font-medium">
+                    Browse Boxes <ArrowRight className="w-4 h-4" />
+                  </Link>
                 </div>
-              ))}
+              )}
             </div>
           </div>
         </div>
       </section>
 
       {/* ====================================================================
-          6. HOW IT WORKS
-      ==================================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
-        <SectionHeader
-          eyebrow="How It Works"
-          title="Three Simple Steps to Winter Magic"
-          subtitle="From customizing your surprise to secure Cashfree checkout and unlocking your Lucky Reward."
-        />
-
-        <ol className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
-          {steps.map((step, idx) => (
-            <li
-              key={step.title}
-              data-reveal
-              style={{ '--reveal-delay': `${idx * 80}ms` }}
-              className="frost-card rounded-2xl p-6 sm:p-7"
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex w-10 h-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#E50925] to-[#B1061C] border border-[#FFC857]/50 font-display text-sm font-black text-white shadow-md">
-                  {step.num}
-                </span>
-                <Snowflake className="w-4 h-4 text-[#9CEBFF]/45" />
-              </div>
-              <h3 className="mt-5 font-display text-lg font-bold text-white">{step.title}</h3>
-              <p className="mt-2 text-sm text-[#EAF8FF]/70 leading-relaxed">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-
-        <div data-reveal className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#9CEBFF]/80">
-          <span className="inline-flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#FFC857]" strokeWidth={1.85} /> Secure online checkout with Cashfree</span>
-          <span className="inline-flex items-center gap-2"><Truck className="w-4 h-4 text-[#9CEBFF]" strokeWidth={1.85} /> Tracked delivery across India</span>
-        </div>
-      </section>
-
-      {/* ====================================================================
-          7. VERIFIED CUSTOMER REVIEWS + FAQ
+          7. REVIEWS + FAQ
       ==================================================================== */}
       {reviews.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
-          <SectionHeader
-            eyebrow="Happy Unboxings"
-            title="What Our Customers Say"
-            action={
-              <Link to="/reviews" className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#9CEBFF] hover:text-white transition-colors">
-                All Reviews <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-              </Link>
-            }
-          />
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20">
+          <div data-reveal className="flex items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="eyebrow mb-2">Verified Reviews</p>
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-[#111111]">Loved by gift givers</h2>
+            </div>
+            <Link to="/reviews" className="text-sm font-semibold text-[#111111] hover:text-[#6D7AB2] inline-flex items-center gap-1">
+              All reviews <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {reviews.map((rev, idx) => {
+            {reviews.map((rev) => {
               const reviewerName = rev.user?.name || 'Happy Customer';
               return (
-                <article
-                  key={rev._id}
-                  data-reveal
-                  style={{ '--reveal-delay': `${idx * 70}ms` }}
-                  className="frost-card rounded-2xl p-6 flex flex-col justify-between gap-4"
-                >
+                <article key={rev._id} className="bg-white rounded-2xl border border-neutral-200 p-6 flex flex-col justify-between gap-4 shadow-[var(--shadow-sm)]">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <div className="flex items-center gap-0.5 text-[#FFC857]" aria-label={`${rev.rating || 5} out of 5 stars`}>
-                        {[...Array(rev.rating || 5)].map((_, i) => (
-                          <Star key={i} className="w-4 h-4 fill-[#FFC857]" aria-hidden="true" />
-                        ))}
-                      </div>
+                      <TrustStars count={rev.rating || 5} />
                       {rev.isVerifiedPurchase && (
-                        <span className="badge badge-success">
-                          <CheckCircle2 className="w-3 h-3" /> Verified
-                        </span>
+                        <span className="badge badge-success">Verified</span>
                       )}
                     </div>
-                    <p className="text-sm text-[#EAF8FF]/85 leading-relaxed">"{rev.comment}"</p>
+                    <p className="text-sm text-neutral-700 leading-relaxed">"{rev.comment}"</p>
                   </div>
-                  <div className="pt-3 border-t border-white/10 flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-full bg-[#153C75] border border-[#9CEBFF]/30 text-[#9CEBFF] flex items-center justify-center font-bold text-xs">
-                      {reviewerName.trim().charAt(0).toUpperCase() || 'H'}
-                    </span>
-                    <div className="min-w-0">
-                      <span className="block text-sm font-bold text-white truncate">{reviewerName}</span>
-                      <span className="block text-[11px] text-white/50">{new Date(rev.createdAt).toLocaleDateString()}</span>
-                    </div>
+                  <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500">
+                    <span className="font-semibold text-[#111111]">{reviewerName}</span>
+                    <span>{new Date(rev.createdAt).toLocaleDateString()}</span>
                   </div>
                 </article>
               );
@@ -892,19 +678,15 @@ export const Home = () => {
         </section>
       )}
 
-      {/* FAQ Section */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
+      {/* Clean Minimal FAQ */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20">
         <div data-reveal className="text-center max-w-xl mx-auto mb-8">
-          <span className="eyebrow inline-flex items-center gap-1.5">
-            <HelpCircle className="w-3.5 h-3.5" /> Winter Event FAQ
-          </span>
-          <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-white">
-            Frequently Asked Questions
-          </h2>
+          <p className="eyebrow mb-2">Questions</p>
+          <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-[#111111]">Frequently asked questions</h2>
         </div>
 
-        <div className="frost-card rounded-2xl divide-y divide-[#9CEBFF]/15">
-          {homeFaqs.map((faq, idx) => {
+        <div className="bg-white rounded-2xl border border-neutral-200 divide-y divide-neutral-200">
+          {HOME_FAQS.map((faq, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div key={faq.q}>
@@ -915,10 +697,10 @@ export const Home = () => {
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                     aria-expanded={isOpen}
                     aria-controls={`home-faq-a-${idx}`}
-                    className="w-full px-5 py-4 sm:px-6 sm:py-5 text-left font-semibold text-white text-sm sm:text-base flex justify-between items-center gap-4 hover:bg-white/[0.03] transition-colors"
+                    className="w-full px-5 py-4 sm:px-6 sm:py-5 text-left font-medium text-[#111111] text-sm sm:text-base flex justify-between items-center gap-4 hover:bg-neutral-50 transition-colors"
                   >
                     <span>{faq.q}</span>
-                    <span className="accordion-icon w-8 h-8 rounded-full border border-[#9CEBFF]/30 flex items-center justify-center text-[#FFC857] shrink-0" aria-hidden="true">
+                    <span className="accordion-icon w-8 h-8 rounded-full border border-neutral-200 flex items-center justify-center text-neutral-700 shrink-0" aria-hidden="true">
                       <Plus className="w-4 h-4" />
                     </span>
                   </button>
@@ -932,7 +714,7 @@ export const Home = () => {
                   inert={isOpen ? undefined : ''}
                 >
                   <div>
-                    <p className="px-5 sm:px-6 pb-5 -mt-1 text-sm text-[#EAF8FF]/75 leading-relaxed">
+                    <p className="px-5 sm:px-6 pb-5 -mt-1 text-sm text-neutral-600 leading-relaxed">
                       {faq.a}
                     </p>
                   </div>
@@ -940,12 +722,6 @@ export const Home = () => {
               </div>
             );
           })}
-        </div>
-
-        <div className="mt-6 text-center">
-          <Link to="/faq" className="text-sm font-bold text-[#9CEBFF] hover:text-[#FFC857] transition-colors inline-flex items-center gap-1.5">
-            View Full Help Center <ArrowRight className="w-4 h-4" />
-          </Link>
         </div>
       </section>
 

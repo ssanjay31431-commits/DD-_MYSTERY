@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Package, Star, ShoppingBag, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -7,35 +7,36 @@ import { useCart } from '../../context/CartContext';
 export const MobileBottomNav = () => {
   const location = useLocation();
   const { user } = useAuth();
-  const { cartCount } = useCart();
+  const { cartItems = [] } = useCart();
+  const cartCount = cartItems.reduce((sum, item) => sum + (Number(item?.quantity) || 1), 0);
   const pathname = location.pathname;
 
   const navItems = [
     {
-      label: 'HOME',
+      label: 'Home',
       path: '/',
       icon: Home,
       exact: true
     },
     {
-      label: 'BOXES',
+      label: 'Boxes',
       path: '/shop',
       icon: Package,
       match: ['/shop', '/product', '/customize']
     },
     {
-      label: 'REVIEWS',
+      label: 'Reviews',
       path: '/reviews',
       icon: Star
     },
     {
-      label: 'CART',
+      label: 'Cart',
       path: '/cart',
       icon: ShoppingBag,
       badge: cartCount
     },
     {
-      label: 'PROFILE',
+      label: 'Profile',
       path: user ? '/profile' : '/login',
       icon: User,
       match: ['/profile', '/my-orders', '/order', '/saved-addresses', '/login', '/register']
@@ -52,41 +53,80 @@ export const MobileBottomNav = () => {
     return pathname.startsWith(item.path);
   };
 
-  return (
-    <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#07152F]/95 backdrop-blur-md border-t border-[#9CEBFF]/20 pb-[env(safe-area-inset-bottom)]"
-      aria-label="Primary"
-    >
-      <div className="flex items-stretch justify-around max-w-md mx-auto h-16">
-        {navItems.map((item) => {
-          const active = isItemActive(item);
-          const Icon = item.icon;
+  const foundIndex = navItems.findIndex(isItemActive);
+  const activeIndex = foundIndex >= 0 ? foundIndex : 0;
 
-          return (
-            <Link
-              key={item.label}
-              to={item.path}
-              aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center flex-1 gap-1 transition-colors ${
-                active ? 'text-[#FFC857]' : 'text-white/55 hover:text-white/85'
+  const prevIndexRef = useRef(activeIndex);
+  const [glideDirection, setGlideDirection] = useState(0); // -1 left, 1 right, 0 settled
+
+  useEffect(() => {
+    if (prevIndexRef.current !== activeIndex) {
+      setGlideDirection(activeIndex > prevIndexRef.current ? 1 : -1);
+      prevIndexRef.current = activeIndex;
+      const timer = window.setTimeout(() => setGlideDirection(0), 340);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [activeIndex]);
+
+  return (
+    <div className="md:hidden fixed bottom-0 inset-x-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
+      <nav
+        className="pointer-events-auto relative max-w-md mx-auto rounded-full p-1.5 bg-white/92 backdrop-blur-xl border border-neutral-200/90 shadow-[0_14px_38px_-10px_rgba(17,24,39,0.22),inset_0_1px_0_rgba(255,255,255,0.95)]"
+        aria-label="Primary"
+      >
+        <div className="relative grid grid-cols-5 items-center h-14">
+          {/* Gliding Elastic Active Pill */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 w-1/5 pointer-events-none transition-transform duration-[420ms] ease-[cubic-bezier(0.34,1.38,0.64,1)]"
+            style={{
+              transform: `translate3d(${activeIndex * 100}%, 0, 0)`
+            }}
+          >
+            <div
+              className={`w-full h-full rounded-full bg-[#111111] shadow-[0_6px_18px_-4px_rgba(17,17,17,0.45)] transition-transform duration-300 ease-out ${
+                glideDirection !== 0 ? 'scale-x-[1.18] scale-y-[0.92]' : 'scale-100'
               }`}
-            >
-              {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-gradient-to-r from-[#E50925] to-[#FFC857]" aria-hidden="true" />}
-              <span className="relative">
-                <Icon className="w-[21px] h-[21px]" strokeWidth={active ? 2.1 : 1.75} />
-                {item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E50925] text-white font-bold text-[9px] leading-4 text-center ring-2 ring-[#07152F]">
-                    {item.badge > 99 ? '99+' : item.badge}
-                  </span>
-                )}
-              </span>
-              <span className={`text-[10px] tracking-wide leading-none ${active ? 'font-bold' : 'font-medium'}`}>
-                {item.label.charAt(0) + item.label.slice(1).toLowerCase()}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+            />
+          </div>
+
+          {navItems.map((item, idx) => {
+            const active = idx === activeIndex;
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.label}
+                to={item.path}
+                aria-current={active ? 'page' : undefined}
+                className={`relative z-10 flex flex-col items-center justify-center h-full rounded-full gap-0.5 transition-colors duration-200 select-none active:scale-95 ${
+                  active ? 'mobile-dock-active text-white' : 'text-neutral-500 hover:text-[#111111]'
+                }`}
+                style={active ? { color: '#FFFFFF' } : undefined}
+              >
+                <span className="relative">
+                  <Icon className="w-[19px] h-[19px]" strokeWidth={active ? 2.15 : 1.75} />
+                  {item.badge > 0 && (
+                    <span
+                      className={`absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full font-bold text-[9px] leading-4 text-center ring-2 ${
+                        active
+                          ? 'bg-white text-[#111111] ring-[#111111]'
+                          : 'bg-[#111111] text-white ring-white'
+                      }`}
+                    >
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  )}
+                </span>
+                <span className={`text-[10px] tracking-wide leading-none ${active ? 'font-semibold' : 'font-medium'}`}>
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
   );
 };

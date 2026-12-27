@@ -54,12 +54,12 @@ export const CartPage = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-[#F5F6F8] border border-neutral-200 text-[#111111] flex items-center justify-center">
           <ShoppingBag className="w-5 h-5" />
         </div>
         <div>
-          <h1 className="text-3xl font-black text-white font-display">Your Cart</h1>
-          <p className="text-xs text-slate-400">Review your selected mystery boxes before proceeding to checkout.</p>
+          <h1 className="text-3xl font-semibold text-[#111111]">Your Cart</h1>
+          <p className="text-xs text-neutral-500">Review your selected mystery boxes before proceeding to checkout.</p>
         </div>
       </div>
 
@@ -75,66 +75,66 @@ export const CartPage = () => {
               : item.variantId ? { _id: item.variantId, name: item.variantName, image: item.variantImage } : null;
 
             return (
-              <div key={item._id} className="glass-panel p-4 sm:p-6 rounded-2xl border border-purple-500/20 flex flex-col sm:flex-row gap-4 sm:gap-6 items-start sm:items-center justify-between">
+              <div key={item._id} className="bg-white p-4 sm:p-6 rounded-2xl border border-neutral-200 shadow-[var(--shadow-sm)] flex flex-col sm:flex-row gap-4 sm:gap-6 items-start sm:items-center justify-between">
                 
                 <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                   <img
                     src={variant?.image || product.image || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=300&q=80'}
                     alt={variant ? `${product.name} – ${variant.name}` : product.name}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-slate-800 shrink-0"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-neutral-200 shrink-0"
                   />
                   <div className="min-w-0">
-                    <h3 className="font-bold text-white text-sm sm:text-base truncate">{product.name || 'Mystery Box'}</h3>
+                    <h3 className="font-semibold text-[#111111] text-sm sm:text-base truncate">{product.name || 'Mystery Box'}</h3>
                     {variant?.name && (
-                      <p className="text-xs font-bold text-white/80">Option: {variant.name}</p>
+                      <p className="text-xs font-semibold text-neutral-700">Option: {variant.name}</p>
                     )}
-                    <p className="text-xs text-pink-400 font-semibold truncate">
+                    <p className="text-xs text-[#6D7AB2] font-semibold truncate">
                       For: {customization.recipientName || 'Recipient'} • Theme: {customization.theme || 'Nostalgia'}
                     </p>
 
                     {/* What's Inside brief summary */}
                     {product.contents && product.contents.length > 0 && (
-                      <p className="text-[11px] text-slate-400 mt-1 line-clamp-1">
+                      <p className="text-[11px] text-neutral-500 mt-1 line-clamp-1">
                         Includes: {product.contents.slice(0, 3).map((content) => (typeof content === 'object' ? content?.name : content)).filter(Boolean).join(', ')}...
                       </p>
                     )}
 
                     <Link
                       to={`/product/${product._id || 'default'}${variant?._id ? `?variant=${variant._id}` : ''}`}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-400 hover:text-pink-400 mt-1.5"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6D7AB2] hover:text-[#111111] mt-1.5"
                     >
                       <Edit3 className="w-3 h-3" /> View Box Details
                     </Link>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-800">
-                  <div className="flex items-center bg-slate-900 rounded-xl border border-slate-800">
+                <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-neutral-200">
+                  <div className="flex items-center bg-[#F5F6F8] rounded-full border border-neutral-200">
                     <button
                       onClick={() => updateQuantity(item._id, item.quantity - 1)}
-                      className="px-3 py-1.5 text-slate-400 hover:text-white font-bold"
+                      className="px-3 py-1.5 text-neutral-600 hover:text-[#111111] font-bold"
                     >
                       -
                     </button>
-                    <span className="px-3 py-1.5 text-white font-bold text-sm">{item.quantity}</span>
+                    <span className="px-3 py-1.5 text-[#111111] font-bold text-sm">{item.quantity}</span>
                     <button
                       onClick={() => updateQuantity(item._id, item.quantity + 1)}
-                      className="px-3 py-1.5 text-slate-400 hover:text-white font-bold"
+                      className="px-3 py-1.5 text-neutral-600 hover:text-[#111111] font-bold"
                     >
                       +
                     </button>
                   </div>
 
                   <div className="text-right">
-                    <span className="block text-lg font-black text-white font-display">
+                    <span className="block text-lg font-bold text-[#111111]">
                       ₹{(item.unitPrice || product.price || 0) * item.quantity}
                     </span>
-                    <span className="text-[10px] text-slate-500">₹{item.unitPrice || product.price} each</span>
+                    <span className="text-[10px] text-neutral-500">₹{item.unitPrice || product.price} each</span>
                   </div>
 
                   <button
                     onClick={() => removeFromCart(item._id)}
-                    className="p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                    className="p-2 rounded-xl text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                     title="Remove Item"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -146,21 +146,21 @@ export const CartPage = () => {
           })}
 
           <div className="flex justify-between items-center pt-2">
-            <Link to="/shop" className="text-xs font-bold text-slate-400 hover:text-white">
+            <Link to="/shop" className="text-xs font-semibold text-neutral-500 hover:text-[#111111]">
               ← Continue Shopping
             </Link>
           </div>
         </div>
 
         <div className="lg:col-span-4">
-          <div className="glass-panel p-6 rounded-3xl border border-purple-500/30 space-y-6">
-            <h3 className="text-lg font-bold text-white font-display border-b border-slate-800 pb-4">
+          <div className="bg-white p-6 rounded-3xl border border-neutral-200 shadow-[var(--shadow-sm)] space-y-6">
+            <h3 className="text-lg font-semibold text-[#111111] border-b border-neutral-200 pb-4">
               Order Summary
             </h3>
 
             <form onSubmit={handleApplyCoupon} className="space-y-2">
-              <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-pink-400" /> Apply Coupon Code
+              <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#6D7AB2]" /> Apply Coupon Code
               </label>
               <div className="flex gap-2">
                 <input
@@ -168,53 +168,53 @@ export const CartPage = () => {
                   placeholder="e.g. FIRSTORDER10"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs uppercase focus:border-pink-500 focus:outline-none"
+                  className="input px-3 py-2 text-xs uppercase"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase"
+                  className="btn btn-primary px-4 py-2 text-xs uppercase"
                 >
                   Apply
                 </button>
               </div>
 
               {couponApplied.code && (
-                <p className="text-xs text-emerald-400 font-semibold flex items-center gap-1 pt-1">
+                <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1 pt-1">
                   <Sparkles className="w-3.5 h-3.5" /> Coupon '{couponApplied.code}' Applied! (-₹{couponApplied.discountAmount})
                 </p>
               )}
             </form>
 
-            <div className="space-y-3 text-xs border-t border-slate-800 pt-4">
-              <div className="flex justify-between text-slate-300">
+            <div className="space-y-3 text-xs border-t border-neutral-200 pt-4">
+              <div className="flex justify-between text-neutral-600">
                 <span>Subtotal</span>
-                <span className="font-bold text-white">₹{subtotal}</span>
+                <span className="font-semibold text-[#111111]">₹{subtotal}</span>
               </div>
 
               {couponApplied.discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-400 font-semibold">
+                <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Coupon Discount</span>
                   <span>-₹{couponApplied.discountAmount}</span>
                 </div>
               )}
 
-              <div className="flex justify-between text-base font-black text-white border-t border-slate-800 pt-3">
+              <div className="flex justify-between text-base font-bold text-[#111111] border-t border-neutral-200 pt-3">
                 <span>Total Order Value</span>
-                <span className="text-white">₹{totalAmount}</span>
+                <span>₹{totalAmount}</span>
               </div>
               
               {/* Full Online Payment Breakdown Box */}
-              <div className="p-4 rounded-2xl bg-slate-950/90 border border-purple-500/30 space-y-1.5 mt-4">
-                <span className="text-[11px] font-bold text-pink-400 uppercase tracking-wider block flex items-center gap-1">
+              <div className="p-4 rounded-2xl bg-[#F5F6F8] border border-neutral-200 space-y-1.5 mt-4">
+                <span className="text-[11px] font-semibold text-[#6D7AB2] uppercase tracking-wider block flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" /> Full Payment Only
                 </span>
                 
-                <div className="flex justify-between text-xs text-emerald-400 font-bold">
+                <div className="flex justify-between text-xs text-emerald-700 font-bold">
                   <span>Total Amount Payable Online:</span>
                   <span>₹{totalAmount}</span>
                 </div>
 
-                <p className="text-[10px] text-slate-400 italic pt-1">
+                <p className="text-[10px] text-neutral-500 italic pt-1">
                   Complete ₹{totalAmount} full payment online at checkout to confirm your order.
                 </p>
               </div>
@@ -222,7 +222,7 @@ export const CartPage = () => {
 
             <button
               onClick={() => navigate('/checkout')}
-              className="w-full py-4 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-sm uppercase tracking-wider shadow-2xl shadow-black/30 hover:scale-[1.02] transition-all flex items-center justify-center gap-2"
+              className="w-full py-4 btn btn-primary font-semibold text-sm uppercase tracking-wider flex items-center justify-center gap-2"
             >
               Proceed to Checkout <ArrowRight className="w-4 h-4" />
             </button>

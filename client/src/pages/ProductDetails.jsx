@@ -117,9 +117,9 @@ export const ProductDetails = () => {
   if (error || !product) {
     return (
       <div className="min-h-[40vh] flex flex-col items-center justify-center gap-3 px-4 text-center">
-        <p className="text-sm text-rose-300" role="alert">{error || 'Product unavailable.'}</p>
-        <button onClick={() => setReloadKey((key) => key + 1)} className="font-bold text-pink-300 hover:text-white">Retry</button>
-        <Link to="/shop" className="text-sm font-bold text-slate-300 hover:text-white">Back to products</Link>
+        <p className="text-sm text-rose-600" role="alert">{error || 'Product unavailable.'}</p>
+        <button onClick={() => setReloadKey((key) => key + 1)} className="font-semibold text-[#6D7AB2] hover:text-[#111111]">Retry</button>
+        <Link to="/shop" className="text-sm font-medium text-neutral-600 hover:text-[#111111]">Back to products</Link>
       </div>
     );
   }
@@ -131,11 +131,11 @@ export const ProductDetails = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <Link to="/shop" className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white mb-2">
+      <Link to="/shop" className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-500 hover:text-[#111111] mb-2">
         <ArrowLeft className="w-4 h-4" /> Back to All Mystery Boxes
       </Link>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 glass-panel p-4 sm:p-8 rounded-3xl border border-purple-500/20">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 bg-white p-4 sm:p-8 rounded-3xl border border-neutral-200 shadow-[var(--shadow-sm)]">
         
         {/* Left Column: Product Image & Highlights */}
         <div className="space-y-6">
@@ -145,31 +145,31 @@ export const ProductDetails = () => {
             resetKey={selectedVariant?._id || currentProduct._id}
           >
             {currentProduct.tag && (
-              <span className="absolute top-4 left-4 px-4 py-1.5 rounded-full bg-[#7C5CFF] text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-black/30 pointer-events-none">
+              <span className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-white/95 border border-neutral-200 text-[#111111] font-semibold text-xs uppercase tracking-wider shadow-sm pointer-events-none">
                 {currentProduct.tag}
               </span>
             )}
 
             <button
               onClick={() => toggleWishlist(currentProduct._id)}
-              className="absolute top-4 right-4 p-3 rounded-full bg-slate-900/90 backdrop-blur-md border border-slate-700 text-slate-300 hover:text-pink-400"
+              className="absolute top-4 right-4 p-3 rounded-full bg-white/90 backdrop-blur-md border border-neutral-200 text-neutral-600 hover:text-rose-500 shadow-sm"
               title="Save to Wishlist"
             >
-              <Heart className={`w-5 h-5 ${isWishlisted ? 'text-pink-500 fill-pink-500' : ''}`} />
+              <Heart className={`w-5 h-5 ${isWishlisted ? 'text-rose-500 fill-rose-500' : ''}`} />
             </button>
           </ProductGallery>
 
           {/* Highlights Checklist */}
           {currentProduct.highlights && currentProduct.highlights.length > 0 && (
-            <div className="p-5 rounded-2xl bg-slate-950/80 border border-purple-500/20 space-y-2">
-              <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Award className="w-4 h-4" /> Quality & Guarantee Highlights
+            <div className="p-5 rounded-2xl bg-[#F5F6F8] border border-neutral-200 space-y-2">
+              <h4 className="text-xs font-semibold text-[#6D7AB2] uppercase tracking-wider flex items-center gap-1.5">
+                <Award className="w-4 h-4" /> Quality &amp; Guarantee Highlights
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 {currentProduct.highlights.map((hl, idx) => (
-                  <div key={idx} className="flex items-center gap-2 text-xs text-slate-200">
-                    <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="font-semibold">{hl}</span>
+                  <div key={idx} className="flex items-center gap-2 text-xs text-neutral-700">
+                    <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
+                    <span className="font-medium">{hl}</span>
                   </div>
                 ))}
               </div>
@@ -180,27 +180,27 @@ export const ProductDetails = () => {
         {/* Right Column: Details & Complete "What's Inside?" Breakdown */}
         <div className="flex flex-col justify-between space-y-6">
           <div>
-            <div className="flex items-center gap-2 text-amber-400 mb-1 text-sm font-bold">
-              <div className="flex">
+            <div className="flex items-center gap-2 text-[#00B67A] mb-1.5 text-sm font-semibold">
+              <div className="flex gap-0.5">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-amber-400" />
+                  <Star key={i} className="w-4 h-4 fill-[#00B67A]" />
                 ))}
               </div>
-              <span>{currentProduct.rating || 4.9} / 5.0</span>
-              <span className="text-slate-400 font-normal">({currentProduct.numReviews || 128} reviews)</span>
+              <span className="text-[#111111]">{currentProduct.rating || 4.9} / 5.0</span>
+              <span className="text-neutral-400 font-normal">({currentProduct.numReviews || 128} reviews)</span>
             </div>
 
-            <h1 className="text-3xl font-black text-white font-display leading-tight">{currentProduct.name}</h1>
+            <h1 className="text-3xl font-semibold text-[#111111] leading-tight">{currentProduct.name}</h1>
             {currentProduct.tagline && (
-              <p className="text-sm font-bold text-pink-400 italic mt-1">"{currentProduct.tagline}"</p>
+              <p className="text-sm font-medium text-[#6D7AB2] italic mt-1">"{currentProduct.tagline}"</p>
             )}
 
-            <div className="flex items-center gap-4 mt-3 pb-4 border-b border-slate-800">
-              <span className="text-4xl font-black text-white font-display">₹{price}</span>
+            <div className="flex items-center gap-4 mt-3 pb-4 border-b border-neutral-200">
+              <span className="text-4xl font-bold text-[#111111]">₹{price}</span>
               {currentProduct.originalPrice > price && (
-                <span className="text-lg text-slate-400 line-through">₹{currentProduct.originalPrice}</span>
+                <span className="text-lg text-neutral-400 line-through">₹{currentProduct.originalPrice}</span>
               )}
-              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-md border border-emerald-500/20">
+              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                 Full Online Payment
               </span>
             </div>
@@ -208,12 +208,12 @@ export const ProductDetails = () => {
             {hasVariants && (
               <div className="mt-4 space-y-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-xs font-bold text-slate-300">
-                    Option: <span className="text-white">{selectedVariant?.name}</span>
+                  <p className="text-xs font-medium text-neutral-600">
+                    Option: <span className="text-[#111111] font-semibold">{selectedVariant?.name}</span>
                   </p>
                   <p
-                    className={`text-xs font-bold ${
-                      isSelectedSoldOut ? 'text-rose-400' : availableStock <= 5 ? 'text-amber-300' : 'text-emerald-400'
+                    className={`text-xs font-semibold ${
+                      isSelectedSoldOut ? 'text-rose-600' : availableStock <= 5 ? 'text-amber-600' : 'text-emerald-600'
                     }`}
                     aria-live="polite"
                   >
@@ -231,15 +231,15 @@ export const ProductDetails = () => {
                         role="radio"
                         aria-checked={isSelected}
                         onClick={() => selectVariant(variant._id)}
-                        className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                        className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
                           isSelected
-                            ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-white'
-                            : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                            ? 'border-[#111111] bg-[#111111] text-white'
+                            : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400'
                         } ${soldOut ? 'opacity-60' : ''}`}
                       >
                         <OptimizedImage src={variant.image} alt="" sizes="32px" className="w-7 h-7 rounded-lg object-cover" />
-                        <span className={soldOut ? 'line-through decoration-slate-500' : ''}>{variant.name}</span>
-                        {soldOut && <span className="text-[9px] font-black uppercase text-rose-300">Sold out</span>}
+                        <span className={soldOut ? 'line-through decoration-neutral-400' : ''}>{variant.name}</span>
+                        {soldOut && <span className="text-[9px] font-bold uppercase text-rose-500">Sold out</span>}
                       </button>
                     );
                   })}
@@ -247,35 +247,35 @@ export const ProductDetails = () => {
               </div>
             )}
 
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mt-4">
+            <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed mt-4">
               {currentProduct.description}
             </p>
 
             {/* Special MrBeast Surprise callout banner for Choco Box */}
             {price === 199 && (
-              <div className="mt-4 p-4 rounded-2xl bg-amber-400/[0.06] border border-amber-400/25 flex items-center gap-3">
-                <Sparkles className="w-8 h-8 text-amber-400 shrink-0" />
+              <div className="mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+                <Sparkles className="w-8 h-8 text-amber-600 shrink-0" />
                 <div>
-                  <h4 className="font-extrabold text-amber-300 text-xs uppercase">Special Surprise Feature!</h4>
-                  <p className="text-xs text-white font-bold">Chance to Get MrBeast Chocolate inside your box!</p>
-                  <p className="text-[10px] text-slate-400 italic">Dispatched as a random surprise reward item in select boxes.</p>
+                  <h4 className="font-bold text-amber-800 text-xs uppercase">Special Surprise Feature!</h4>
+                  <p className="text-xs text-[#111111] font-semibold">Chance to Get MrBeast Chocolate inside your box!</p>
+                  <p className="text-[10px] text-neutral-500 italic">Dispatched as a random surprise reward item in select boxes.</p>
                 </div>
               </div>
             )}
 
-            {/* Complete "What's Inside?" Section (variant products without box items skip it) */}
+            {/* Complete "What's Inside?" Section */}
             {!(hasVariants && contents.length === 0) && (
-            <div className="mt-6 p-5 rounded-2xl bg-slate-950/90 border-2 border-pink-500/30 space-y-3">
-              <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-                <h3 className="text-sm font-black text-white font-display uppercase flex items-center gap-2">
-                  <Gift className="w-4 h-4 text-pink-400" /> Complete Box Contents ("What's Inside?")
+            <div className="mt-6 p-5 rounded-2xl bg-[#F5F6F8] border border-neutral-200 space-y-3">
+              <div className="flex justify-between items-center pb-2 border-b border-neutral-200">
+                <h3 className="text-sm font-semibold text-[#111111] flex items-center gap-2">
+                  <Gift className="w-4 h-4 text-[#6D7AB2]" /> Complete Box Contents ("What's Inside?")
                 </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300">
+                <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white border border-neutral-200 text-neutral-700">
                   {contents.length} Items Included
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-200 max-h-60 overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-neutral-700 max-h-60 overflow-y-auto pr-1">
                 {contents.map((item, idx) => {
                   const isObj = typeof item === 'object' && item !== null;
                   const name = isObj ? item.name : item;
@@ -284,21 +284,21 @@ export const ProductDetails = () => {
                   const isMystery = isObj ? item.isMystery : false;
 
                   return (
-                    <div key={idx} className="flex items-center gap-2.5 bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                    <div key={idx} className="flex items-center gap-2.5 bg-white p-2 rounded-xl border border-neutral-200">
                       {img ? (
-                        <OptimizedImage src={img} alt={name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-purple-500/30" />
+                        <OptimizedImage src={img} alt={name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-neutral-200" />
                       ) : (
-                        <span className="w-6 h-6 rounded-full bg-pink-500/20 text-pink-400 font-bold text-[10px] flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-full bg-[#F5F6F8] text-[#111111] font-bold text-[10px] flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
                       )}
                       <div className="truncate">
-                        <span className="font-semibold text-white block text-xs truncate">{name}</span>
-                        {desc && <span className="text-[10px] text-slate-400 block truncate">{desc}</span>}
+                        <span className="font-semibold text-[#111111] block text-xs truncate">{name}</span>
+                        {desc && <span className="text-[10px] text-neutral-500 block truncate">{desc}</span>}
                       </div>
                       {isMystery && (
-                        <span className="ml-auto px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold shrink-0">
-                          🎁 Mystery
+                        <span className="ml-auto px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-semibold shrink-0">
+                          Mystery
                         </span>
                       )}
                     </div>
@@ -311,22 +311,22 @@ export const ProductDetails = () => {
           </div>
 
           {/* Quantity & Action Buttons (Add to Cart & Buy Now) */}
-          <div className="pt-6 border-t border-slate-800 space-y-4">
+          <div className="pt-6 border-t border-neutral-200 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <label className="text-xs font-bold text-slate-300">Quantity:</label>
-                <div className="flex items-center bg-slate-900 rounded-xl border border-slate-800">
+                <label className="text-xs font-semibold text-neutral-700">Quantity:</label>
+                <div className="flex items-center bg-[#F5F6F8] rounded-full border border-neutral-200">
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="px-3 py-1.5 text-slate-400 hover:text-white font-bold"
+                    className="px-3.5 py-1.5 text-neutral-600 hover:text-[#111111] font-bold"
                   >
                     -
                   </button>
-                  <span className="px-4 py-1.5 text-white font-bold text-sm">{quantity}</span>
+                  <span className="px-3 py-1.5 text-[#111111] font-bold text-sm">{quantity}</span>
                   <button
                     onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))}
                     disabled={quantity >= maxQuantity}
-                    className="px-3 py-1.5 text-slate-400 hover:text-white font-bold disabled:opacity-30"
+                    className="px-3.5 py-1.5 text-neutral-600 hover:text-[#111111] font-bold disabled:opacity-30"
                   >
                     +
                   </button>
@@ -335,7 +335,7 @@ export const ProductDetails = () => {
 
               <Link
                 to={`/customize/${currentProduct._id}${selectedVariant ? `?variant=${selectedVariant._id}` : ''}`}
-                className="text-xs font-bold text-purple-400 hover:text-pink-400 flex items-center gap-1"
+                className="text-xs font-semibold text-[#6D7AB2] hover:text-[#111111] flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Customize Details →
               </Link>
@@ -345,7 +345,7 @@ export const ProductDetails = () => {
               <button
                 onClick={handleAddToCart}
                 disabled={isSelectedSoldOut}
-                className="disabled:opacity-40 disabled:cursor-not-allowed py-4 px-6 rounded-2xl bg-slate-900 border border-purple-500/40 text-slate-200 hover:text-white hover:border-purple-500 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                className="btn btn-secondary h-12 px-6 text-xs font-semibold uppercase tracking-wider disabled:opacity-40"
               >
                 <ShoppingBag className="w-4 h-4" /> Add To Cart
               </button>
@@ -353,9 +353,9 @@ export const ProductDetails = () => {
               <button
                 onClick={handleBuyNow}
                 disabled={isSelectedSoldOut}
-                className="disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 py-4 px-6 rounded-2xl bg-[#7C5CFF] hover:bg-[#8D71FF] transition-colors text-white font-black text-xs uppercase tracking-wider shadow-xl shadow-black/30 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                className="btn btn-primary h-12 px-6 text-xs font-semibold uppercase tracking-wider disabled:opacity-40"
               >
-                <Zap className="w-4 h-4 fill-white" /> {isSelectedSoldOut ? 'Out of Stock' : `Buy Now (₹${price * quantity})`}
+                <Zap className="w-4 h-4" /> {isSelectedSoldOut ? 'Out of Stock' : `Buy Now (₹${price * quantity})`}
               </button>
             </div>
           </div>
