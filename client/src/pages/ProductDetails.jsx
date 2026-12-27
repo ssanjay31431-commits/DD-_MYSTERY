@@ -186,6 +186,7 @@ export const ProductDetails = () => {
             images={views}
             alt={selectedVariant ? `${currentProduct.name} – ${selectedVariant.name}` : currentProduct.name}
             resetKey={selectedVariant?._id || (colorPicked ? `${currentProduct._id}-${selectedColor}` : currentProduct._id)}
+            contain={isClothing}
           >
             {currentProduct.tag && (
               <span className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-white/95 border border-neutral-200 text-[#111111] font-semibold text-xs uppercase tracking-wider shadow-sm pointer-events-none">

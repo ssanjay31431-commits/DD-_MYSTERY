@@ -11,7 +11,7 @@ const prefersReducedMotion = () =>
  * the first photo, e.g. when the customer picks another colour.
  * `children` are overlays on the main image (badges, wishlist button).
  */
-export const ProductGallery = ({ images, alt, resetKey, children }) => {
+export const ProductGallery = ({ images, alt, resetKey, contain = false, children }) => {
   const trackRef = useRef(null);
   const frame = useRef(0);
   const [index, setIndex] = useState(0);
@@ -48,7 +48,7 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
 
   return (
     <div className="space-y-3">
-      <div className="relative rounded-3xl overflow-hidden bg-[#F5F6F8] aspect-square border border-neutral-200 shadow-[var(--shadow-md)]">
+      <div className={`relative rounded-3xl overflow-hidden ${contain ? 'bg-[#FFF7FA]' : 'bg-[#F5F6F8]'} aspect-square border border-neutral-200 shadow-[var(--shadow-md)]`}>
         <div
           ref={trackRef}
           onScroll={handleScroll}
@@ -73,7 +73,7 @@ export const ProductGallery = ({ images, alt, resetKey, children }) => {
                 sizes="(max-width: 768px) 100vw, 50vw"
                 loading={i === 0 ? 'eager' : 'lazy'}
                 fetchpriority={i === 0 ? 'high' : undefined}
-                className={`w-full h-full object-cover ${i === 0 ? 'img-fade-in' : ''}`}
+                className={`w-full h-full ${contain ? 'object-contain p-2' : 'object-cover'} ${i === 0 ? 'img-fade-in' : ''}`}
               />
             </div>
           ))}
