@@ -51,7 +51,7 @@ export const OrderSuccess = () => {
         <span className="text-xs font-black uppercase tracking-widest text-emerald-400 block">
           Order Payment & Database Confirmation Verified!
         </span>
-        <h1 className="text-3xl sm:text-4xl font-black text-white font-display">
+        <h1 className="text-3xl sm:text-4xl font-black text-[#111111] font-display">
           🎉 ORDER CONFIRMED!
         </h1>
 
@@ -96,6 +96,65 @@ export const OrderSuccess = () => {
 
       {activeOrder._id && (
         <LuckyRewardWheel orderId={activeOrder._id} />
+      )}
+
+      {Array.isArray(activeOrder.items) && activeOrder.items.length > 0 && (
+        <div className="bg-white p-6 rounded-3xl border border-[#F3BFD1] shadow-[var(--shadow-sm)] space-y-4">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#B03A6C] flex items-center gap-2 border-b border-[#F3BFD1] pb-3">
+            <Package className="w-4 h-4" /> Your Ordered Items &amp; Chosen Details
+          </h3>
+          <div className="space-y-3">
+            {activeOrder.items.map((item, idx) => {
+              const cust = item.customizationSnapshot || {};
+              const imgSrc = item.variant?.image || item.productSnapshot?.image || item.product?.image || '/favicon.svg';
+              const unitPrice = item.unitPrice || item.productSnapshot?.price || 0;
+              return (
+                <div key={idx} className="p-4 rounded-2xl bg-[#FFF7FA] border border-[#F3BFD1] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <img
+                      src={imgSrc}
+                      alt={item.productSnapshot?.name || 'Ordered item'}
+                      className="w-20 h-20 rounded-2xl object-contain bg-white border border-[#F3BFD1] p-1 shrink-0"
+                    />
+                    <div className="space-y-1 min-w-0">
+                      <h4 className="font-bold text-[#111111] text-sm sm:text-base">
+                        {item.productSnapshot?.name || item.product?.name || 'DDMarket Order'}
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5 text-xs">
+                        {cust.selectedColor && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#111111] text-white font-semibold">
+                            Colour: {cust.selectedColor}
+                          </span>
+                        )}
+                        {cust.selectedSize && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-pink-100 text-[#B03A6C] border border-[#F3BFD1] font-semibold">
+                            Size: {cust.selectedSize}
+                          </span>
+                        )}
+                        {item.variant?.name && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-800 font-semibold">
+                            Option: {item.variant.name}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-neutral-600">
+                        Qty: <strong>{item.quantity}</strong> · Price: <strong>₹{unitPrice}</strong> each
+                      </p>
+                      {cust.personalMessage && (
+                        <p className="text-[11px] text-neutral-500 italic">{cust.personalMessage}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-left sm:text-right shrink-0">
+                    <span className="text-lg font-black text-[#111111] font-display">
+                      ₹{unitPrice * (item.quantity || 1)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {activeOrder._id && (

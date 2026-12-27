@@ -328,7 +328,39 @@ export const AdminOrders = () => {
                         <span className="text-[10px] text-slate-400 font-mono block">{ord.deliveryAddressSnapshot?.email || ord.user?.email || 'N/A'}</span>
                       </td>
                       <td className="p-3 font-semibold text-slate-200">
-                        {prodName} {ord.items?.length > 1 ? `(+${ord.items.length - 1} more)` : ''}
+                        <div className="flex items-center gap-2.5">
+                          {(firstItem.variant?.image || firstItem.productSnapshot?.image) && (
+                            <img
+                              src={firstItem.variant?.image || firstItem.productSnapshot?.image}
+                              alt=""
+                              className="w-11 h-11 rounded-lg object-contain bg-white p-0.5 border border-slate-700 shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0 space-y-1">
+                            <span className="block truncate max-w-[220px]">
+                              {prodName} {ord.items?.length > 1 ? `(+${ord.items.length - 1} more)` : ''}
+                            </span>
+                            {(firstItem.customizationSnapshot?.selectedColor || firstItem.customizationSnapshot?.selectedSize || firstItem.variant?.name) && (
+                              <div className="flex flex-wrap gap-1 text-[10px]">
+                                {firstItem.customizationSnapshot?.selectedColor && (
+                                  <span className="px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-200 font-bold">
+                                    Colour: {firstItem.customizationSnapshot.selectedColor}
+                                  </span>
+                                )}
+                                {firstItem.customizationSnapshot?.selectedSize && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold">
+                                    Size: {firstItem.customizationSnapshot.selectedSize}
+                                  </span>
+                                )}
+                                {firstItem.variant?.name && (
+                                  <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200 font-bold">
+                                    {firstItem.variant.name}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       <td className="p-3 font-bold text-slate-300">{totalQty}</td>
                       <td className="p-3 font-black text-white font-display">₹{total}</td>

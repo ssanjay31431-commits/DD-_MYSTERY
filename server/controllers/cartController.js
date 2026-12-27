@@ -65,11 +65,23 @@ const addToCart = async (req, res) => {
       cart = new Cart({ user: req.user._id, items: [] });
     }
 
+    let colorImage = '';
+    if (!variant && Array.isArray(product.availableColors) && product.availableColors.length > 0) {
+      const requestedColor = String(customization?.selectedColor || customization?.favoriteColor || '').trim().toLowerCase();
+      const idx = requestedColor
+        ? product.availableColors.findIndex((c) => String(c.name || '').trim().toLowerCase() === requestedColor)
+        : -1;
+      if (idx >= 0 && (product.availableColors[idx]?.hasImage || product.availableColors[idx]?.image)) {
+        colorImage = `${req.protocol}://${req.get('host')}/api/products/${product._id}/image/color/${idx}`;
+      }
+    }
+
     cart.items.push({
       product: product._id,
       customization,
       quantity,
       unitPrice: variant && variant.price > 0 ? variant.price : product.price,
+      ...(colorImage ? { colorImage } : {}),
       ...(variant ? {
         variantId: variant._id,
         variantName: variant.name,

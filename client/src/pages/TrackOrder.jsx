@@ -120,14 +120,46 @@ export const TrackOrder = () => {
             </div>
 
             <div>
-              <h4 className="font-bold text-white text-sm flex items-center gap-2 mb-2">
-                <Calendar className="w-4 h-4 text-purple-400" /> Expected Delivery
+              <h4 className="font-semibold text-[#111111] text-sm flex items-center gap-2 mb-2">
+                <Calendar className="w-4 h-4 text-[#B03A6C]" /> Expected Delivery
               </h4>
-              <p className="text-sm font-bold text-emerald-400">
+              <p className="text-sm font-bold text-emerald-700">
                 {trackingData.expectedDeliveryDate ? new Date(trackingData.expectedDeliveryDate).toLocaleDateString('en-IN', { weekday: 'long', month: 'short', day: 'numeric' }) : '3-5 Business Days'}
               </p>
             </div>
           </div>
+
+          {Array.isArray(trackingData.items) && trackingData.items.length > 0 && (
+            <div className="pt-6 border-t border-neutral-200 space-y-3">
+              <h4 className="font-semibold text-[#111111] text-sm flex items-center gap-2">
+                <Package className="w-4 h-4 text-[#B03A6C]" /> Ordered Items
+              </h4>
+              <div className="space-y-3">
+                {trackingData.items.map((item, idx) => {
+                  const cust = item.customizationSnapshot || {};
+                  const imgSrc = item.variant?.image || item.productSnapshot?.image || '/favicon.svg';
+                  return (
+                    <div key={idx} className="p-3.5 rounded-2xl bg-[#FFF7FA] border border-[#F3BFD1] flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img src={imgSrc} alt="" className="w-16 h-16 rounded-xl object-contain bg-white border border-[#F3BFD1] p-1 shrink-0" />
+                        <div className="min-w-0 space-y-1">
+                          <p className="font-semibold text-[#111111] text-sm truncate">{item.productSnapshot?.name || 'DDMarket Order'}</p>
+                          <div className="flex flex-wrap gap-1.5 text-xs">
+                            {cust.selectedColor && <span className="px-2 py-0.5 rounded-full bg-[#111111] text-white font-semibold">Colour: {cust.selectedColor}</span>}
+                            {cust.selectedSize && <span className="px-2 py-0.5 rounded-full bg-pink-100 text-[#B03A6C] font-semibold">Size: {cust.selectedSize}</span>}
+                            <span className="text-neutral-600 font-medium">Qty: {item.quantity || 1}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className="font-bold text-[#111111] text-sm shrink-0">
+                        ₹{(item.unitPrice || item.productSnapshot?.price || 0) * (item.quantity || 1)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
         </div>
       ) : null}

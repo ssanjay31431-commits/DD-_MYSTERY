@@ -73,15 +73,19 @@ export const CartPage = () => {
             const variant = item.variant?._id
               ? item.variant
               : item.variantId ? { _id: item.variantId, name: item.variantName, image: item.variantImage } : null;
+            const colorObj = !variant && customization.selectedColor && Array.isArray(product.availableColors)
+              ? product.availableColors.find((c) => String(c.name || '').toLowerCase() === String(customization.selectedColor).toLowerCase())
+              : null;
+            const itemImg = variant?.image || item.colorImage || colorObj?.image || product.image || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=300&q=80';
 
             return (
               <div key={item._id} className="bg-white p-4 sm:p-6 rounded-2xl border border-neutral-200 shadow-[var(--shadow-sm)] flex flex-col sm:flex-row gap-4 sm:gap-6 items-start sm:items-center justify-between">
                 
                 <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                   <img
-                    src={variant?.image || product.image || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=300&q=80'}
+                    src={itemImg}
                     alt={variant ? `${product.name} – ${variant.name}` : product.name}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-neutral-200 shrink-0"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-contain bg-[#FFF7FA] border border-neutral-200 shrink-0"
                   />
                   <div className="min-w-0">
                     <h3 className="font-semibold text-[#111111] text-sm sm:text-base truncate">{product.name || 'Mystery Box'}</h3>

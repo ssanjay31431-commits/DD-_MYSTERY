@@ -103,24 +103,53 @@ export const MyOrders = () => {
           const status = order.orderStatus || 'PENDING_PAYMENT';
           const isPending = status === 'PENDING_PAYMENT' || status === 'SCREENSHOT_SUBMITTED' || status === 'PAYMENT_VERIFICATION';
 
+          const firstItem = order.items?.[0] || {};
+          const firstImg = firstItem.variant?.image || firstItem.productSnapshot?.image || firstItem.product?.image || '';
+
           return (
             <div key={order._id || ordNumber} className="glass-panel p-6 rounded-3xl border border-purple-500/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-mono text-sm font-bold text-amber-300 px-2.5 py-0.5 rounded bg-slate-900 border border-slate-800">
-                    #{ordNumber}
-                  </span>
-                  {renderStatusBadge(status)}
-                </div>
+              <div className="flex items-start gap-4 min-w-0">
+                {firstImg && (
+                  <img
+                    src={firstImg}
+                    alt={firstItem.productSnapshot?.name || 'Ordered product'}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-contain bg-white border border-[#F3BFD1] p-1 shrink-0"
+                  />
+                )}
+                <div className="space-y-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-sm font-bold text-amber-300 px-2.5 py-0.5 rounded bg-slate-900 border border-slate-800">
+                      #{ordNumber}
+                    </span>
+                    {renderStatusBadge(status)}
+                  </div>
 
-                <div className="text-xs text-slate-300 space-y-0.5">
-                  <p className="font-bold text-white">
-                    Items: {Array.isArray(order.items) ? order.items.map((i) => i.productSnapshot?.name || i.name).join(', ') : 'DD Mystery Box'}
-                  </p>
-                  <p className="text-slate-400">
-                    Placed on: {new Date(order.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
-                  </p>
+                  <div className="text-xs text-slate-300 space-y-1">
+                    {(order.items || []).map((item, idx) => {
+                      const cust = item.customizationSnapshot || {};
+                      return (
+                        <div key={idx} className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-white">
+                            {item.productSnapshot?.name || item.name || 'DDMarket Order'} × {item.quantity || 1}
+                          </span>
+                          {cust.selectedColor && (
+                            <span className="px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 text-[10px] font-bold">
+                              Colour: {cust.selectedColor}
+                            </span>
+                          )}
+                          {cust.selectedSize && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">
+                              Size: {cust.selectedSize}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                    <p className="text-slate-400">
+                      Placed on: {new Date(order.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    </p>
+                  </div>
                 </div>
               </div>
 

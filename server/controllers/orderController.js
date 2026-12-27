@@ -87,20 +87,41 @@ const createOrder = async (req, res) => {
     const expectedDelivery = new Date();
     expectedDelivery.setDate(expectedDelivery.getDate() + 4);
 
-    const orderItems = pricedItems.map(({ item, dbProduct, quantity, unitPrice, variant }) => ({
-      product: dbProduct._id,
-      ...(variant ? { variant: { variantId: variant._id, name: variant.name, sku: variant.sku || '' } } : {}),
-      productSnapshot: {
-        name: variant ? `${dbProduct.name} (${variant.name})` : (dbProduct.name || 'DD Mystery Box'),
-        image: dbProduct.image || '',
-        price: unitPrice,
-        description: dbProduct.description || '',
-        contents: dbProduct.contents || []
-      },
-      customizationSnapshot: item.customization && typeof item.customization === 'object' ? item.customization : {},
-      quantity,
-      unitPrice
-    }));
+    const orderItems = pricedItems.map(({ item, dbProduct, quantity, unitPrice, variant }) => {
+      const cust = item.customization && typeof item.customization === 'object' ? item.customization : {};
+      const selectedSize = isPlainString(String(cust.selectedSize || ''), 40) ? String(cust.selectedSize).trim() : '';
+      const selectedColor = isPlainString(String(cust.selectedColor || ''), 40) ? String(cust.selectedColor).trim() : '';
+      const selectedAttrs = [selectedSize && `Size ${selectedSize}`, selectedColor].filter(Boolean).join(' • ');
+      const variantImage = variant
+        ? `${req.protocol}://${req.get('host')}/api/products/${dbProduct._id}/image/variant/${variant._id}`
+        : '';
+      const colorIdx = !variant && (selectedColor || cust.favoriteColor) && Array.isArray(dbProduct.availableColors)
+        ? dbProduct.availableColors.findIndex((c) => String(c.name || '').trim().toLowerCase() === String(selectedColor || cust.favoriteColor).trim().toLowerCase())
+        : -1;
+      const colorImage = colorIdx >= 0 && (dbProduct.availableColors[colorIdx]?.hasImage || dbProduct.availableColors[colorIdx]?.image)
+        ? `${req.protocol}://${req.get('host')}/api/products/${dbProduct._id}/image/color/${colorIdx}`
+        : '';
+      const snapshotName = variant
+        ? `${dbProduct.name} (${variant.name})`
+        : selectedAttrs
+          ? `${dbProduct.name} (${selectedAttrs})`
+          : (dbProduct.name || 'DD Mystery Box');
+
+      return {
+        product: dbProduct._id,
+        ...(variant ? { variant: { variantId: variant._id, name: variant.name, sku: variant.sku || '', image: variantImage } } : {}),
+        productSnapshot: {
+          name: snapshotName,
+          image: variant ? variantImage : (colorImage || dbProduct.image || ''),
+          price: unitPrice,
+          description: dbProduct.description || '',
+          contents: dbProduct.contents || []
+        },
+        customizationSnapshot: cust,
+        quantity,
+        unitPrice
+      };
+    });
 
     const order = new Order({
       orderNumber: customOrderId,

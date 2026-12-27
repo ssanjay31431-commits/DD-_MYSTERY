@@ -595,20 +595,32 @@ export const Checkout = () => {
               {itemList.map((item) => {
                 const cust = item.customization || item.customizationSnapshot || {};
                 const sizeColor = [
-                  cust.selectedSize && `Size ${cust.selectedSize}`,
-                  cust.selectedColor
+                  cust.selectedColor && `Colour: ${cust.selectedColor}`,
+                  cust.selectedSize && `Size: ${cust.selectedSize}`
                 ].filter(Boolean).join(' · ');
+                const itemImg = item.variant?.image || item.variantImage || item.colorImage || item.product?.image || '';
                 return (
-                  <div key={item._id || item.product?._id} className="flex justify-between text-xs text-slate-300">
-                    <span className="truncate max-w-[200px]">
-                      {item.product?.name || item.name || 'Mystery Box'}
-                      {(item.variant?.name || item.variantName)
-                        ? ` – ${item.variant?.name || item.variantName}`
-                        : sizeColor
-                          ? ` (${sizeColor})`
-                          : ''} (x{item.quantity})
-                    </span>
-                    <span className="font-bold text-white">₹{(item.unitPrice || item.product?.price || item.price || 0) * item.quantity}</span>
+                  <div key={item._id || item.product?._id} className="flex items-center justify-between gap-2.5 text-xs text-slate-300">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {itemImg && (
+                        <img
+                          src={itemImg}
+                          alt={item.product?.name || ''}
+                          className="w-11 h-11 rounded-xl object-contain bg-slate-900 border border-slate-700 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <span className="block font-semibold text-white truncate">
+                          {item.product?.name || item.name || 'Mystery Box'}
+                          {(item.variant?.name || item.variantName) ? ` – ${item.variant?.name || item.variantName}` : ''}
+                        </span>
+                        {sizeColor && (
+                          <span className="block text-[11px] font-semibold text-pink-300 truncate">{sizeColor}</span>
+                        )}
+                        <span className="block text-[11px] text-slate-400">Qty: {item.quantity}</span>
+                      </div>
+                    </div>
+                    <span className="font-bold text-white shrink-0">₹{(item.unitPrice || item.product?.price || item.price || 0) * item.quantity}</span>
                   </div>
                 );
               })}

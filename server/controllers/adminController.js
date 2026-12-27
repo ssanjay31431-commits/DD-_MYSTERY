@@ -177,7 +177,7 @@ const getAllAdminOrders = async (req, res) => {
       const recentStart = new Date(Date.now() - 24 * 60 * 60 * 1000);
       const [orders, total, summaryData] = await Promise.all([
         Order.find(paginatedFilter)
-          .select('orderNumber orderId user items.quantity items.productSnapshot.name pricing.totalAmount totalAmount paymentInfo.status orderStatus createdAt deliveryAddressSnapshot.fullName deliveryAddressSnapshot.email')
+          .select('orderNumber orderId user items.quantity items.unitPrice items.productSnapshot.name items.productSnapshot.image items.productSnapshot.price items.customizationSnapshot.selectedSize items.customizationSnapshot.selectedColor items.customizationSnapshot.favoriteColor items.customizationSnapshot.theme items.customizationSnapshot.recipientName items.customizationSnapshot.personalMessage items.variant pricing.totalAmount totalAmount paymentInfo.status orderStatus createdAt deliveryAddressSnapshot.fullName deliveryAddressSnapshot.email deliveryAddressSnapshot.mobileNumber')
           .populate('user', 'name email phone')
           .sort({ createdAt: -1 })
           .skip(skip)

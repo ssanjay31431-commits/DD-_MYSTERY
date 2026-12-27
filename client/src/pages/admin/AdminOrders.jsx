@@ -141,10 +141,17 @@ export const AdminOrders = () => {
                         <span className="block font-bold text-white">{ord.deliveryAddressSnapshot?.fullName || ord.user?.name}</span>
                         <span className="text-[10px] text-slate-400">{ord.deliveryAddressSnapshot?.mobileNumber || ord.user?.phone}</span>
                       </td>
-                      <td className="p-4 font-bold text-pink-400">{custom.recipientName || 'N/A'}</td>
+                      <td className="p-4 font-bold text-pink-400">
+                        <div className="flex items-center gap-2">
+                          {(item.variant?.image || item.productSnapshot?.image) && (
+                            <img src={item.variant?.image || item.productSnapshot?.image} alt="" className="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shrink-0" />
+                          )}
+                          <span>{item.productSnapshot?.name || custom.recipientName || 'N/A'}</span>
+                        </div>
+                      </td>
                       <td className="p-4">
                         <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold text-[10px]">
-                          {custom.theme || 'Custom'}
+                          {[custom.selectedColor, custom.selectedSize && `Size ${custom.selectedSize}`].filter(Boolean).join(' · ') || custom.theme || 'Custom'}
                         </span>
                       </td>
                       <td className="p-4 font-bold text-white">₹{ord.totalAmount}</td>
@@ -180,17 +187,32 @@ export const AdminOrders = () => {
               {/* Customization Details Box */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-purple-500/30 space-y-2">
                 <h4 className="font-bold text-pink-400 uppercase text-xs">Customization Specifications</h4>
-                {selectedOrder.items?.map((item, idx) => (
-                  <div key={idx} className="space-y-1 text-slate-200 border-b border-slate-800 pb-2 mb-2">
-                    <p>Box: <strong className="text-white">{item.productSnapshot?.name}</strong> (Qty: {item.quantity})</p>
-                    <p>Recipient: <strong className="text-amber-300">{item.customizationSnapshot?.recipientName}</strong> (Turning {item.customizationSnapshot?.age})</p>
-                    <p>Birthday Date: {item.customizationSnapshot?.birthdayDate}</p>
-                    <p>Theme: <span className="text-purple-300 font-bold">{item.customizationSnapshot?.theme}</span> | Favorite Color: <span className="text-pink-300 font-bold">{item.customizationSnapshot?.favoriteColor}</span></p>
-                    <p>Personal Message: <em className="text-slate-300 font-serif">"{item.customizationSnapshot?.personalMessage}"</em></p>
-                    <p>Gift Preferences: {item.customizationSnapshot?.giftPreferences}</p>
-                    <p>Things to Avoid: {item.customizationSnapshot?.thingsToAvoid}</p>
-                  </div>
-                ))}
+                {selectedOrder.items?.map((item, idx) => {
+                  const cust = item.customizationSnapshot || {};
+                  const imgSrc = item.variant?.image || item.productSnapshot?.image || '';
+                  return (
+                    <div key={idx} className="flex items-start gap-3 text-slate-200 border-b border-slate-800 pb-3 mb-2">
+                      {imgSrc && (
+                        <img src={imgSrc} alt="" className="w-16 h-16 rounded-xl object-contain bg-white p-0.5 border border-purple-500/30 shrink-0" />
+                      )}
+                      <div className="space-y-1 min-w-0">
+                        <p>Product: <strong className="text-white">{item.productSnapshot?.name}</strong> (Qty: {item.quantity})</p>
+                        {(cust.selectedColor || cust.selectedSize) ? (
+                          <p>
+                            {cust.selectedColor && <>Colour: <span className="text-pink-300 font-bold">{cust.selectedColor}</span>{' · '}</>}
+                            {cust.selectedSize && <>Size: <span className="text-amber-300 font-bold">{cust.selectedSize}</span></>}
+                          </p>
+                        ) : (
+                          <>
+                            <p>Recipient: <strong className="text-amber-300">{cust.recipientName}</strong> {cust.age ? `(Turning ${cust.age})` : ''}</p>
+                            <p>Theme: <span className="text-purple-300 font-bold">{cust.theme}</span> | Favorite Color: <span className="text-pink-300 font-bold">{cust.favoriteColor}</span></p>
+                          </>
+                        )}
+                        {cust.personalMessage && <p>Message / Notes: <em className="text-slate-300 font-serif">"{cust.personalMessage}"</em></p>}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Status Update Form */}
