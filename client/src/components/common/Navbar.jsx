@@ -21,6 +21,7 @@ import { useWishlist } from '../../context/WishlistContext';
 const desktopLinks = [
   { to: '/', label: 'Home', end: true },
   { to: '/shop', label: 'Mystery Boxes' },
+  { to: '/clothing', label: 'DD Clothing' },
   { to: '/reviews', label: 'Reviews' },
   { to: '/faq', label: 'FAQ' },
   { to: '/contact', label: 'Contact' },
@@ -29,6 +30,7 @@ const desktopLinks = [
 const mobileLinks = [
   { to: '/', label: 'Home', end: true },
   { to: '/shop', label: 'All Mystery Boxes' },
+  { to: '/clothing', label: 'DD Clothing' },
   { to: '/reviews', label: 'Customer Reviews' },
   { to: '/faq', label: 'FAQ' },
   { to: '/contact', label: 'Contact Us' },

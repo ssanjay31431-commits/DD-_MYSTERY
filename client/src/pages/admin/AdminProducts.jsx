@@ -31,7 +31,7 @@ export const AdminProducts = () => {
     setLoading(true);
     setError('');
     try {
-      const { data } = await API.get('/products', { params: { includeInactive: true, page, limit: 12 } });
+      const { data } = await API.get('/products', { params: { includeInactive: true, excludeCategory: 'DD Clothing', page, limit: 12 } });
       setProducts(Array.isArray(data?.products) ? data.products : Array.isArray(data) ? data : []);
       setHasNext(data.hasNext);
     } catch (err) {

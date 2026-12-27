@@ -125,14 +125,15 @@ export const ProductDetails = () => {
   }
 
   const currentProduct = product;
+  const isClothing = currentProduct.categoryName === 'DD Clothing';
   const isWishlisted = isInWishlist(currentProduct._id);
   const contents = currentProduct.contents || [];
   const price = selectedVariant ? variantPrice(currentProduct, selectedVariant) : (currentProduct.price || 499);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <Link to="/shop" className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-500 hover:text-[#111111] mb-2">
-        <ArrowLeft className="w-4 h-4" /> Back to All Mystery Boxes
+      <Link to={isClothing ? '/clothing' : '/shop'} className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-500 hover:text-[#111111] mb-2">
+        <ArrowLeft className="w-4 h-4" /> {isClothing ? 'Back to DD Clothing' : 'Back to All Mystery Boxes'}
       </Link>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 bg-white p-4 sm:p-8 rounded-3xl border border-neutral-200 shadow-[var(--shadow-sm)]">
@@ -209,7 +210,7 @@ export const ProductDetails = () => {
               <div className="mt-4 space-y-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-xs font-medium text-neutral-600">
-                    Option: <span className="text-[#111111] font-semibold">{selectedVariant?.name}</span>
+                    {isClothing ? 'Size / Option:' : 'Option:'} <span className="text-[#111111] font-semibold">{selectedVariant?.name}</span>
                   </p>
                   <p
                     className={`text-xs font-semibold ${
@@ -264,7 +265,7 @@ export const ProductDetails = () => {
             )}
 
             {/* Complete "What's Inside?" Section */}
-            {!(hasVariants && contents.length === 0) && (
+            {!(hasVariants && contents.length === 0) && !(isClothing && contents.length === 0) && (
             <div className="mt-6 p-5 rounded-2xl bg-[#F5F6F8] border border-neutral-200 space-y-3">
               <div className="flex justify-between items-center pb-2 border-b border-neutral-200">
                 <h3 className="text-sm font-semibold text-[#111111] flex items-center gap-2">
@@ -333,12 +334,14 @@ export const ProductDetails = () => {
                 </div>
               </div>
 
-              <Link
-                to={`/customize/${currentProduct._id}${selectedVariant ? `?variant=${selectedVariant._id}` : ''}`}
-                className="text-xs font-semibold text-[#6D7AB2] hover:text-[#111111] flex items-center gap-1"
-              >
-                <Sparkles className="w-3.5 h-3.5" /> Customize Details →
-              </Link>
+              {!isClothing && (
+                <Link
+                  to={`/customize/${currentProduct._id}${selectedVariant ? `?variant=${selectedVariant._id}` : ''}`}
+                  className="text-xs font-semibold text-[#6D7AB2] hover:text-[#111111] flex items-center gap-1"
+                >
+                  <Sparkles className="w-3.5 h-3.5" /> Customize Details →
+                </Link>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

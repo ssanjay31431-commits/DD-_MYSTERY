@@ -89,7 +89,7 @@ export const Home = () => {
     setLoading(true);
     setProductsError('');
 
-    API.get('/products', { params: { limit: 6 }, signal: controller.signal })
+    API.get('/products', { params: { limit: 6, excludeCategory: 'DD Clothing' }, signal: controller.signal })
       .then(({ data }) => setProducts(Array.isArray(data) ? data.slice(0, 6) : data.products || []))
       .catch((err) => {
         if (controller.signal.aborted) return;

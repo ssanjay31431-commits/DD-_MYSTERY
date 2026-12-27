@@ -13,6 +13,7 @@ import { ScrollToTop } from './components/common/ScrollToTop';
 
 const Home = lazy(() => import('./pages/Home').then((module) => ({ default: module.Home })));
 const Shop = lazy(() => import('./pages/Shop').then((module) => ({ default: module.Shop })));
+const ClothingShop = lazy(() => import('./pages/ClothingShop').then((module) => ({ default: module.ClothingShop })));
 const ProductDetails = lazy(() => import('./pages/ProductDetails').then((module) => ({ default: module.ProductDetails })));
 const CustomizeBox = lazy(() => import('./pages/CustomizeBox').then((module) => ({ default: module.CustomizeBox })));
 const CartPage = lazy(() => import('./pages/CartPage').then((module) => ({ default: module.CartPage })));
@@ -40,6 +41,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders').then((module) => ({ default: module.AdminOrders })));
 const AdminPaymentVerification = lazy(() => import('./pages/admin/AdminPaymentVerification').then((module) => ({ default: module.AdminPaymentVerification })));
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts').then((module) => ({ default: module.AdminProducts })));
+const AdminClothing = lazy(() => import('./pages/admin/AdminClothing').then((module) => ({ default: module.AdminClothing })));
 const AdminThemes = lazy(() => import('./pages/admin/AdminThemes').then((module) => ({ default: module.AdminThemes })));
 const AdminInventory = lazy(() => import('./pages/admin/AdminInventory').then((module) => ({ default: module.AdminInventory })));
 const AdminCustomers = lazy(() => import('./pages/admin/AdminCustomers').then((module) => ({ default: module.AdminCustomers })));
@@ -83,6 +85,7 @@ export default function App() {
                 {/* Customer Routes */}
                 <Route path="/" element={<CustomerLayout><Home /></CustomerLayout>} />
                 <Route path="/shop" element={<CustomerLayout><Shop /></CustomerLayout>} />
+                <Route path="/clothing" element={<CustomerLayout><ClothingShop /></CustomerLayout>} />
                 <Route path="/product/:id" element={<CustomerLayout><ProductDetails /></CustomerLayout>} />
                 <Route path="/customize/:productId" element={<CustomerLayout><CustomizeBox /></CustomerLayout>} />
                 <Route path="/cart" element={<CustomerLayout><CartPage /></CustomerLayout>} />
@@ -115,6 +118,7 @@ export default function App() {
                 <Route path="/admin/orders" element={<ProtectedRoute adminOnly><AdminOrders /></ProtectedRoute>} />
                 <Route path="/admin/payments" element={<ProtectedRoute adminOnly><AdminPaymentVerification /></ProtectedRoute>} />
                 <Route path="/admin/products" element={<ProtectedRoute adminOnly><AdminProducts /></ProtectedRoute>} />
+                <Route path="/admin/clothing" element={<ProtectedRoute adminOnly><AdminClothing /></ProtectedRoute>} />
                 <Route path="/admin/themes" element={<ProtectedRoute adminOnly><AdminThemes /></ProtectedRoute>} />
                 <Route path="/admin/inventory" element={<ProtectedRoute adminOnly><AdminInventory /></ProtectedRoute>} />
                 <Route path="/admin/customers" element={<ProtectedRoute adminOnly><AdminCustomers /></ProtectedRoute>} />
