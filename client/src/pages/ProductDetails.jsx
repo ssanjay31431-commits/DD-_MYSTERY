@@ -21,6 +21,7 @@ export const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
+  const [colorPicked, setColorPicked] = useState(false);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -50,15 +51,21 @@ export const ProductDetails = () => {
   const isSelectedSoldOut = availableStock !== null && availableStock <= 0;
   const maxQuantity = availableStock !== null ? Math.min(MAX_QUANTITY, Math.max(1, availableStock)) : MAX_QUANTITY;
 
-  // Photos to swipe through. With a variant chosen, ONLY that variant's photos;
-  // with a colour photo chosen, show that colour's photo first alongside product photos.
+  // Photos to swipe through:
+  // On initial page load (`!colorPicked`), keep the Main Photo (`product.image`) first.
+  // Once the user picks a colour inside this page, immediately switch to that colour's photo!
   const views = useMemo(() => {
     if (!product) return [];
-    const photos = selectedVariant
-      ? [selectedVariant.image, ...(selectedVariant.gallery || [])]
-      : [selectedColorObj?.image, product.image, ...(Array.isArray(product.galleryImages) ? product.galleryImages : [])];
+    if (selectedVariant) {
+      return [...new Set([selectedVariant.image, ...(selectedVariant.gallery || [])].filter(Boolean))];
+    }
+    const extraGallery = Array.isArray(product.galleryImages) ? product.galleryImages : [];
+    const colorPhotos = availableColors.map((c) => c.image).filter(Boolean);
+    const photos = colorPicked && selectedColorObj?.image
+      ? [selectedColorObj.image, product.image, ...extraGallery, ...colorPhotos]
+      : [product.image, ...extraGallery, ...colorPhotos];
     return [...new Set(photos.filter(Boolean))];
-  }, [product, selectedVariant, selectedColorObj]);
+  }, [product, selectedVariant, selectedColorObj, colorPicked, availableColors]);
 
   // Keep the quantity within the chosen variant/cloth option's stock.
   useEffect(() => {
@@ -82,6 +89,7 @@ export const ProductDetails = () => {
     API.get(`/products/${id}`, { signal: controller.signal })
       .then(({ data }) => {
         setProduct(data);
+        setColorPicked(false);
         setSelectedSize(Array.isArray(data?.availableSizes) && data.availableSizes.length > 0 ? data.availableSizes[0] : '');
         setSelectedColor(Array.isArray(data?.availableColors) && data.availableColors.length > 0 ? (data.availableColors[0]?.name || '') : '');
       })
@@ -177,7 +185,7 @@ export const ProductDetails = () => {
           <ProductGallery
             images={views}
             alt={selectedVariant ? `${currentProduct.name} – ${selectedVariant.name}` : currentProduct.name}
-            resetKey={selectedVariant?._id || currentProduct._id}
+            resetKey={selectedVariant?._id || (colorPicked ? `${currentProduct._id}-${selectedColor}` : currentProduct._id)}
           >
             {currentProduct.tag && (
               <span className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-white/95 border border-neutral-200 text-[#111111] font-semibold text-xs uppercase tracking-wider shadow-sm pointer-events-none">
@@ -306,6 +314,7 @@ export const ProductDetails = () => {
                         aria-checked={active}
                         onClick={() => {
                           setSelectedColor(color.name);
+                          setColorPicked(true);
                           if (Array.isArray(color.sizeStocks) && color.sizeStocks.length > 0) {
                             const ok = color.sizeStocks.some((s) => String(s.size).toLowerCase() === String(selectedSize).toLowerCase() && Number(s.stock) > 0);
                             if (!ok) {
