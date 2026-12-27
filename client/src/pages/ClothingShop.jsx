@@ -5,7 +5,7 @@ import { ProductCard } from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/common/SkeletonLoader';
 import { EmptyState } from '../components/common/EmptyState';
 
-const CLOTH_FILTERS = ['All', 'T-Shirt', 'Hoodie', 'Shirt', 'Jacket', 'Co-ord'];
+const CLOTH_FILTERS = ['All', 'T-Shirt', 'Hoodie', 'Shirt', 'Pant', 'Jacket', 'Co-ord'];
 
 export const ClothingShop = () => {
   const [products, setProducts] = useState([]);
@@ -63,14 +63,14 @@ export const ClothingShop = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       {/* Header Banner */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="eyebrow inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#F5F6F8] border border-neutral-200">
-          <Shirt className="w-3.5 h-3.5 text-[#6D7AB2]" /> DD Clothing Collection
+        <span className="eyebrow inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFF7FA] border border-[#F3BFD1]">
+          <Shirt className="w-3.5 h-3.5 text-[#B03A6C]" /> DD Clothing Collection
         </span>
         <h1 className="text-3xl sm:text-4xl font-semibold text-[#111111] tracking-tight">
           DD Clothing Store
         </h1>
-        <p className="text-neutral-500 text-sm sm:text-base">
-          Fresh streetwear, everyday essentials, and custom-curated apparel from DDMarket. Pick your size and order with fast pan-India delivery.
+        <p className="text-neutral-600 text-sm sm:text-base">
+          Fresh streetwear, tees, hoodies, and pants from DDMarket. Select your size and colour right here and go straight to payment!
         </p>
       </div>
 
@@ -80,7 +80,7 @@ export const ClothingShop = () => {
           <Search className="w-4 h-4 text-neutral-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search tees, hoodies, shirts..."
+            placeholder="Search tees, hoodies, pants, shirts..."
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);

@@ -8,6 +8,8 @@ const customizationSchema = new mongoose.Schema(
     gender: { type: String, default: 'Unspecified' },
     favoriteColor: { type: String, required: true }, // Pink, Purple, Blue, Black, Red, Green, Yellow, Custom
     theme: { type: String, required: true }, // Marvel, WWE, Anime, BGMI, etc.
+    selectedSize: { type: String, default: '' },
+    selectedColor: { type: String, default: '' },
     personalMessage: { type: String, default: '' },
     giftPreferences: { type: String, default: '' },
     thingsToAvoid: { type: String, default: '' },

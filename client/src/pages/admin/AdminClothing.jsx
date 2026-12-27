@@ -6,7 +6,24 @@ import { OptimizedImage } from '../../components/common/OptimizedImage';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../context/ToastContext';
 
-const DEFAULT_CLOTH_SIZES = ['S', 'M', 'L', 'XL'];
+const CLOTH_TYPES = ['T-Shirt', 'Hoodie', 'Shirt', 'Pant', 'Jacket', 'Sweatshirt', 'Co-ord Set'];
+const TOP_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
+const PANT_SIZES = ['28', '30', '32', '34', '36', '38', '40', '42'];
+const DEFAULT_TOP_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+const DEFAULT_PANT_SIZES = ['28', '30', '32', '34', '36', '38'];
+const COLOR_PRESETS = [
+  { name: 'Black', hex: '#111111' },
+  { name: 'White', hex: '#FFFFFF' },
+  { name: 'Navy Blue', hex: '#1E3A8A' },
+  { name: 'Grey', hex: '#6B7280' },
+  { name: 'Blue Denim', hex: '#3B6FA0' },
+  { name: 'Olive Green', hex: '#556B2F' },
+  { name: 'Beige', hex: '#D6C7B2' },
+  { name: 'Brown', hex: '#6F4E37' },
+  { name: 'Maroon', hex: '#7F1D1D' },
+  { name: 'Red', hex: '#DC2626' },
+  { name: 'Baby Pink', hex: '#F472B6' }
+];
 
 export const AdminClothing = () => {
   const [products, setProducts] = useState([]);
@@ -26,9 +43,17 @@ export const AdminClothing = () => {
   const [description, setDescription] = useState('');
   const [image, setImage] = useState('');
   const [stock, setStock] = useState(100);
-  const [useSizes, setUseSizes] = useState(true);
+  const [useSizes, setUseSizes] = useState(false);
+  const [availableSizes, setAvailableSizes] = useState(DEFAULT_TOP_SIZES);
+  const [availableColors, setAvailableColors] = useState([
+    { name: 'Black', hex: '#111111' },
+    { name: 'White', hex: '#FFFFFF' },
+    { name: 'Navy Blue', hex: '#1E3A8A' }
+  ]);
+  const [customColorName, setCustomColorName] = useState('');
+  const [customColorHex, setCustomColorHex] = useState('#111111');
   const [sizes, setSizes] = useState(() =>
-    DEFAULT_CLOTH_SIZES.map((s, idx) => ({ name: s, stock: 25, isDefault: idx === 1 }))
+    ['S', 'M', 'L', 'XL'].map((s, idx) => ({ name: s, stock: 25, isDefault: idx === 1 }))
   );
 
   const fetchClothing = async () => {
@@ -62,6 +87,8 @@ export const AdminClothing = () => {
       setDescription(prod.description);
       setImage(prod.image);
       setStock(prod.stock || 100);
+      setAvailableSizes(Array.isArray(prod.availableSizes) ? prod.availableSizes : []);
+      setAvailableColors(Array.isArray(prod.availableColors) ? prod.availableColors : []);
       if (prod.productType === 'VARIANT' && Array.isArray(prod.variants) && prod.variants.length > 0) {
         setUseSizes(true);
         setSizes(
@@ -86,8 +113,14 @@ export const AdminClothing = () => {
       setDescription('');
       setImage('');
       setStock(100);
-      setUseSizes(true);
-      setSizes(DEFAULT_CLOTH_SIZES.map((s, idx) => ({ name: s, stock: 25, isDefault: idx === 1 })));
+      setUseSizes(false);
+      setAvailableSizes(DEFAULT_TOP_SIZES);
+      setAvailableColors([
+        { name: 'Black', hex: '#111111' },
+        { name: 'White', hex: '#FFFFFF' },
+        { name: 'Navy Blue', hex: '#1E3A8A' }
+      ]);
+      setSizes(['S', 'M', 'L', 'XL'].map((s, idx) => ({ name: s, stock: 25, isDefault: idx === 1 })));
     }
     setShowModal(true);
   };
@@ -133,7 +166,7 @@ export const AdminClothing = () => {
                 image: s.image || ''
               }))
           }
-        : { stock: Math.max(0, Number(stock) || 0), contents: [] })
+        : { stock: Math.max(0, Number(stock) || 0), contents: [], availableSizes, availableColors })
     };
 
     try {
@@ -231,13 +264,40 @@ export const AdminClothing = () => {
 
         <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editingProduct ? `Edit Cloth: ${editingProduct.name}` : 'Add New Cloth Product'} maxWidth="max-w-2xl">
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+            <div className="space-y-1.5">
+              <label className="block font-bold text-[#111111]">Cloth Type *</label>
+              <div className="flex flex-wrap gap-1.5">
+                {CLOTH_TYPES.map((clothType) => (
+                  <button
+                    key={clothType}
+                    type="button"
+                    onClick={() => {
+                      setTag(clothType);
+                      if (clothType === 'Pant' && !editingProduct) {
+                        setAvailableSizes(DEFAULT_PANT_SIZES);
+                      } else if (clothType !== 'Pant' && !editingProduct && availableSizes.every((s) => PANT_SIZES.includes(s))) {
+                        setAvailableSizes(DEFAULT_TOP_SIZES);
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-lg font-bold border ${
+                      tag === clothType
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-neutral-50 text-neutral-700 border-neutral-300'
+                    }`}
+                  >
+                    {clothType}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block mb-1 font-bold text-[#111111]">Cloth Name *</label>
                 <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-[#111111]" />
               </div>
               <div>
-                <label className="block mb-1 font-bold text-[#111111]">Cloth Type (T-Shirt / Hoodie)</label>
+                <label className="block mb-1 font-bold text-[#111111]">Custom Type / Tag</label>
                 <input type="text" value={tag} onChange={(e) => setTag(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-[#111111]" />
               </div>
               <div>
@@ -261,11 +321,13 @@ export const AdminClothing = () => {
               <input type="url" value={image.startsWith('data:') ? '' : image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-[#111111]" />
             </div>
 
-            <div className="space-y-2">
-              <label className="inline-flex items-center gap-2 font-bold text-[#111111]">
-                <input type="checkbox" checked={useSizes} onChange={(e) => setUseSizes(e.target.checked)} />
-                Multiple Sizes (S, M, L, XL)
-              </label>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-2 font-bold text-[#111111]">
+                  <input type="checkbox" checked={useSizes} onChange={(e) => setUseSizes(e.target.checked)} />
+                  Advanced Per-Size Stock Mode (optional)
+                </label>
+              </div>
               {useSizes ? (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {sizes.map((s, idx) => (
@@ -276,7 +338,70 @@ export const AdminClothing = () => {
                   ))}
                 </div>
               ) : (
-                <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Stock" className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-[#111111]" />
+                <div className="space-y-3 p-3 rounded-xl border border-neutral-200 bg-neutral-50">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-bold text-[#111111]">Quick Sizes ({availableSizes.length})</span>
+                    <div className="flex flex-wrap gap-1">
+                      <button type="button" onClick={() => setAvailableSizes(['XS', 'S', 'M', 'L', 'XL', 'XXL'])} className="px-2 py-0.5 rounded bg-pink-100 text-pink-800 font-bold">Full Top (XS-XXL)</button>
+                      <button type="button" onClick={() => setAvailableSizes(['28', '30', '32', '34', '36', '38', '40'])} className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Full Pant (28-40)</button>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[...TOP_SIZES, ...PANT_SIZES].map((sz) => {
+                      const active = availableSizes.includes(sz);
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setAvailableSizes((prev) => prev.includes(sz) ? prev.filter((x) => x !== sz) : [...prev, sz])}
+                          className={`px-2 py-1 rounded-lg font-bold border ${active ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-neutral-700 border-neutral-300'}`}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                    <span className="font-bold text-[#111111]">Quick Colours ({availableColors.length})</span>
+                    <button type="button" onClick={() => setAvailableColors(COLOR_PRESETS)} className="px-2 py-0.5 rounded bg-neutral-200 text-[#111111] font-bold">Select All</button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {COLOR_PRESETS.map((c) => {
+                      const active = availableColors.some((x) => x.name.toLowerCase() === c.name.toLowerCase());
+                      return (
+                        <button
+                          key={c.name}
+                          type="button"
+                          onClick={() => setAvailableColors((prev) => active ? prev.filter((x) => x.name.toLowerCase() !== c.name.toLowerCase()) : [...prev, c])}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg font-bold border ${active ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-neutral-700 border-neutral-300'}`}
+                        >
+                          <span className="w-2.5 h-2.5 rounded-full border border-neutral-400" style={{ backgroundColor: c.hex }} />
+                          {c.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <input type="color" value={customColorHex} onChange={(e) => setCustomColorHex(e.target.value)} className="w-8 h-8 rounded border border-neutral-300" />
+                    <input type="text" value={customColorName} onChange={(e) => setCustomColorName(e.target.value)} placeholder="Custom colour name" className="flex-1 px-2.5 py-1.5 rounded-lg border border-neutral-300 text-[#111111]" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!customColorName.trim()) return;
+                        setAvailableColors((prev) => [...prev, { name: customColorName.trim(), hex: customColorHex }]);
+                        setCustomColorName('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#111111] text-white font-bold"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                  <div>
+                    <label className="block mb-1 font-bold text-[#111111]">Stock</label>
+                    <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Stock" className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-[#111111]" />
+                  </div>
+                </div>
               )}
             </div>
 

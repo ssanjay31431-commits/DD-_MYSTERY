@@ -17,16 +17,55 @@ const PRODUCT_RESPONSE_FIELDS = [
   // Variant data without the (large) image strings; images are served by URL.
   'productType', 'variants._id', 'variants.name', 'variants.price', 'variants.stock',
   'variants.sku', 'variants.isDefault', 'variants.sortOrder', 'variants.active',
+  'availableSizes', 'availableColors',
   'galleryCount', 'variants.galleryCount'
 ].join(' ');
 
 const MAX_VARIANTS = 30;
+const MAX_CLOTH_OPTIONS = 24;
 const MAX_GALLERY_IMAGES = 8;
 // MongoDB documents are capped at 16 MB; keep all inline images of one product well below it.
 const MAX_TOTAL_IMAGE_BYTES = 14 * 1024 * 1024;
 const MAX_VARIANT_STOCK = 1000000;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const normalizeAvailableSizes = (input) => {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set();
+  const sizes = [];
+  for (const raw of input) {
+    if (typeof raw !== 'string') continue;
+    const cleaned = raw.trim().slice(0, 32);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sizes.push(cleaned);
+    if (sizes.length >= MAX_CLOTH_OPTIONS) break;
+  }
+  return sizes;
+};
+
+const normalizeAvailableColors = (input) => {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set();
+  const colors = [];
+  for (const raw of input) {
+    const rawName = typeof raw === 'string' ? raw : raw?.name;
+    if (typeof rawName !== 'string') continue;
+    const name = rawName.trim().slice(0, 40);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const hexRaw = typeof raw === 'object' && typeof raw?.hex === 'string' ? raw.hex.trim() : '';
+    const hex = /^#[0-9a-fA-F]{3,8}$/.test(hexRaw) ? hexRaw : '#111111';
+    colors.push({ name, hex });
+    if (colors.length >= MAX_CLOTH_OPTIONS) break;
+  }
+  return colors;
+};
 
 const getImageUrl = (req, productId, itemId, kind = 'content') => {
   const itemPath = itemId ? `/${kind}/${itemId}` : '';
@@ -66,9 +105,13 @@ const serializeProduct = (product, req) => {
         image: getImageUrl(req, result._id, variant._id, 'variant'),
         gallery: galleryUrls(variant.galleryCount, `${base}/variant/${variant._id}`)
       }));
+    result.availableSizes = Array.isArray(result.availableSizes) ? result.availableSizes : [];
+    result.availableColors = Array.isArray(result.availableColors) ? result.availableColors : [];
     // The listing's stock is the total across variants.
     result.stock = result.variants.reduce((sum, variant) => sum + variant.stock, 0);
   } else {
+    result.availableSizes = Array.isArray(result.availableSizes) ? result.availableSizes : [];
+    result.availableColors = Array.isArray(result.availableColors) ? result.availableColors : [];
     result.variants = [];
   }
   return result;
@@ -503,6 +546,7 @@ const getProducts = async (req, res, next) => {
       const searchRegex = new RegExp(escapeRegex(search.trim().slice(0, 100)), 'i');
       filter.$or = [
         { name: searchRegex },
+        { tag: searchRegex },
         { description: searchRegex },
         { tagline: searchRegex }
       ];
@@ -642,7 +686,9 @@ const createProduct = async (req, res) => {
       weight: weight || '500g',
       deliveryCharge: Number(deliveryCharge),
       productType,
-      variants
+      variants,
+      availableSizes: normalizeAvailableSizes(req.body.availableSizes),
+      availableColors: normalizeAvailableColors(req.body.availableColors)
     });
 
     const createdProduct = await product.save();
@@ -679,6 +725,9 @@ const updateProduct = async (req, res) => {
         product.stock = built.variants.reduce((sum, variant) => sum + variant.stock, 0);
       } else if (req.body.productType === 'VARIANT' && product.productType !== 'VARIANT') {
         return res.status(400).json({ message: 'Add at least one variant (for example: Black, Silver, Gold).' });
+      } else if (req.body.productType === 'SINGLE') {
+        product.productType = 'SINGLE';
+        product.variants = [];
       }
       if (req.body.price !== undefined && (!Number.isFinite(Number(req.body.price)) || Number(req.body.price) <= 0)) {
         return res.status(400).json({ message: 'Product price must be a positive number' });
@@ -723,6 +772,12 @@ const updateProduct = async (req, res) => {
       product.isFeatured = req.body.isFeatured ?? product.isFeatured;
       if (product.productType !== 'VARIANT') {
         product.stock = req.body.stock ?? product.stock;
+      }
+      if (req.body.availableSizes !== undefined) {
+        product.availableSizes = normalizeAvailableSizes(req.body.availableSizes);
+      }
+      if (req.body.availableColors !== undefined) {
+        product.availableColors = normalizeAvailableColors(req.body.availableColors);
       }
       product.sku = req.body.sku || product.sku;
       product.weight = req.body.weight || product.weight;
@@ -776,6 +831,8 @@ const duplicateProduct = async (req, res) => {
       weight: sourceProduct.weight,
       deliveryCharge: sourceProduct.deliveryCharge,
       productType: sourceProduct.productType || 'SINGLE',
+      availableSizes: Array.isArray(sourceProduct.availableSizes) ? sourceProduct.availableSizes : [],
+      availableColors: Array.isArray(sourceProduct.availableColors) ? sourceProduct.availableColors : [],
       // New ids for the copy's variants so the two products never share stock.
       variants: (sourceProduct.variants || []).map((variant) => {
         const { _id, ...rest } = variant.toObject();

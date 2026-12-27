@@ -296,18 +296,28 @@ const createCashfreeOrder = async (req, res, next) => {
       const variantImage = variant
         ? `${req.protocol}://${req.get('host')}/api/products/${dbProduct._id}/image/variant/${variant._id}`
         : '';
-      const customization = item.customization || item.customizationSnapshot || {};
+      const rawCustomization = item.customization || item.customizationSnapshot || {};
+      const customization = rawCustomization && typeof rawCustomization === 'object' && !Array.isArray(rawCustomization) ? rawCustomization : {};
+      const selectedSize = isPlainString(String(customization.selectedSize || ''), 40) ? String(customization.selectedSize).trim() : '';
+      const selectedColor = isPlainString(String(customization.selectedColor || ''), 40) ? String(customization.selectedColor).trim() : '';
+      const selectedAttrs = [selectedSize && `Size ${selectedSize}`, selectedColor].filter(Boolean).join(' • ');
+      const snapshotName = variant
+        ? `${dbProduct.name} (${variant.name})`
+        : selectedAttrs
+          ? `${dbProduct.name} (${selectedAttrs})`
+          : (dbProduct.name || 'DD Mystery Box');
+
       orderItems.push({
         product: dbProduct._id,
         productSnapshot: {
-          // The variant is part of the name/image so every order view shows the exact option.
-          name: variant ? `${dbProduct.name} (${variant.name})` : (dbProduct.name || 'DD Mystery Box'),
+          // The variant or selected size/colour is part of the name so every order view shows the exact choice.
+          name: snapshotName,
           image: variant ? variantImage : (dbProduct.image || ''),
           price: unitPrice,
           description: dbProduct.description || '',
           contents: dbProduct.contents || []
         },
-        customizationSnapshot: customization && typeof customization === 'object' && !Array.isArray(customization) ? customization : {},
+        customizationSnapshot: customization,
         quantity,
         unitPrice,
         ...(variant ? { variant: { variantId: variant._id, name: variant.name, sku: variant.sku || '', image: variantImage } } : {})

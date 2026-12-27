@@ -14,6 +14,8 @@ export const sanitizeProduct = (product) => {
     name: product.name || 'DD Mystery Box',
     price: product.price || 499,
     image: mainImage,
+    categoryName: product.categoryName || '',
+    tag: product.tag || '',
     description: typeof product.description === 'string' ? product.description.slice(0, 300) : '',
     contents: Array.isArray(product.contents) ? product.contents.slice(0, 10) : [],
     productType: product.productType === 'VARIANT' ? 'VARIANT' : 'SINGLE'

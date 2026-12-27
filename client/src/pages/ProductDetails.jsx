@@ -19,6 +19,8 @@ export const ProductDetails = () => {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState('');
+  const [selectedColor, setSelectedColor] = useState('');
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -64,7 +66,11 @@ export const ProductDetails = () => {
     setProduct(null);
 
     API.get(`/products/${id}`, { signal: controller.signal })
-      .then(({ data }) => setProduct(data))
+      .then(({ data }) => {
+        setProduct(data);
+        setSelectedSize(Array.isArray(data?.availableSizes) && data.availableSizes.length > 0 ? data.availableSizes[0] : '');
+        setSelectedColor(Array.isArray(data?.availableColors) && data.availableColors.length > 0 ? (data.availableColors[0]?.name || '') : '');
+      })
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('Product details request failed:', err);
@@ -79,24 +85,34 @@ export const ProductDetails = () => {
 
   const handleAddToCart = async () => {
     const targetProduct = product;
+    const isCloth = targetProduct?.categoryName === 'DD Clothing';
     const customizationDefault = {
-      recipientName: 'Birthday Star',
-      birthdayDate: '2026-08-25',
-      favoriteColor: targetProduct?.price === 499 ? 'Purple' : 'Pink',
-      theme: targetProduct?.price === 499 ? 'Nostalgia' : 'Choco Party',
-      personalMessage: `Happy Birthday! Enjoy your ${targetProduct?.name} surprise!`
+      recipientName: isCloth ? 'DD Clothing Order' : 'Birthday Star',
+      birthdayDate: new Date().toISOString().split('T')[0],
+      favoriteColor: selectedColor || (targetProduct?.price === 499 ? 'Purple' : 'Pink'),
+      theme: isCloth ? (selectedSize ? `Size ${selectedSize}` : (targetProduct?.tag || 'DD Clothing')) : (targetProduct?.price === 499 ? 'Nostalgia' : 'Choco Party'),
+      selectedSize: selectedSize || '',
+      selectedColor: selectedColor || '',
+      personalMessage: isCloth
+        ? ([selectedSize && `Size: ${selectedSize}`, selectedColor && `Colour: ${selectedColor}`].filter(Boolean).join(' • ') || `Order for ${targetProduct?.name}`)
+        : `Happy Birthday! Enjoy your ${targetProduct?.name} surprise!`
     };
     await addToCart(targetProduct, customizationDefault, quantity, selectedVariant);
   };
 
   const handleBuyNow = async () => {
     const targetProduct = product;
+    const isCloth = targetProduct?.categoryName === 'DD Clothing';
     const customizationDefault = {
-      recipientName: 'Birthday Star',
+      recipientName: isCloth ? 'DD Clothing Order' : 'Birthday Star',
       birthdayDate: new Date().toISOString().split('T')[0],
-      favoriteColor: targetProduct?.price === 499 ? 'Purple' : 'Pink',
-      theme: targetProduct?.price === 499 ? 'Nostalgia' : 'Choco Party',
-      personalMessage: `Happy Birthday! Enjoy your ${targetProduct?.name} surprise!`
+      favoriteColor: selectedColor || (targetProduct?.price === 499 ? 'Purple' : 'Pink'),
+      theme: isCloth ? (selectedSize ? `Size ${selectedSize}` : (targetProduct?.tag || 'DD Clothing')) : (targetProduct?.price === 499 ? 'Nostalgia' : 'Choco Party'),
+      selectedSize: selectedSize || '',
+      selectedColor: selectedColor || '',
+      personalMessage: isCloth
+        ? ([selectedSize && `Size: ${selectedSize}`, selectedColor && `Colour: ${selectedColor}`].filter(Boolean).join(' • ') || `Order for ${targetProduct?.name}`)
+        : `Happy Birthday! Enjoy your ${targetProduct?.name} surprise!`
     };
     const buyNowItem = {
       _id: `buynow_${Date.now()}`,
@@ -241,6 +257,68 @@ export const ProductDetails = () => {
                         <OptimizedImage src={variant.image} alt="" sizes="32px" className="w-7 h-7 rounded-lg object-cover" />
                         <span className={soldOut ? 'line-through decoration-neutral-400' : ''}>{variant.name}</span>
                         {soldOut && <span className="text-[9px] font-bold uppercase text-rose-500">Sold out</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {!hasVariants && Array.isArray(currentProduct.availableSizes) && currentProduct.availableSizes.length > 0 && (
+              <div className="mt-4 space-y-2.5">
+                <p className="text-xs font-medium text-neutral-600">
+                  Select Size: <span className="text-[#111111] font-semibold">{selectedSize}</span>
+                </p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choose a size">
+                  {currentProduct.availableSizes.map((sz) => {
+                    const active = selectedSize === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setSelectedSize(sz)}
+                        className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[#111111] bg-[#111111] text-white'
+                            : 'border-[#F3BFD1] bg-[#FFF7FA] text-neutral-700 hover:border-[#111111]'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {Array.isArray(currentProduct.availableColors) && currentProduct.availableColors.length > 0 && (
+              <div className="mt-4 space-y-2.5">
+                <p className="text-xs font-medium text-neutral-600">
+                  Select Colour: <span className="text-[#111111] font-semibold">{selectedColor}</span>
+                </p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choose a colour">
+                  {currentProduct.availableColors.map((color) => {
+                    const active = selectedColor === color.name;
+                    return (
+                      <button
+                        key={color.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setSelectedColor(color.name)}
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-[#111111] bg-[#111111] text-white'
+                            : 'border-[#F3BFD1] bg-[#FFF7FA] text-neutral-700 hover:border-[#111111]'
+                        }`}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-neutral-300 shrink-0"
+                          style={{ backgroundColor: color.hex || '#111111' }}
+                        />
+                        {color.name}
                       </button>
                     );
                   })}
