@@ -57,7 +57,7 @@ function CustomerLayout({ children }) {
   useScrollReveal();
 
   return (
-    <div className="customer-light flex flex-col min-h-screen bg-white text-[#111111] overflow-x-clip">
+    <div className="customer-light flex flex-col min-h-screen bg-[#FFE6EE] text-[#111111] overflow-x-clip">
       <Navbar />
       <main className="flex-grow pb-24 md:pb-0">{children}</main>
       <Footer />

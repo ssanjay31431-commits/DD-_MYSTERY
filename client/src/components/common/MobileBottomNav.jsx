@@ -78,7 +78,7 @@ export const MobileBottomNav = () => {
   return (
     <div className="md:hidden fixed bottom-0 inset-x-0 z-50 px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
       <nav
-        className="pointer-events-auto relative max-w-md mx-auto rounded-full p-1.5 bg-white/92 backdrop-blur-xl border border-neutral-200/90 shadow-[0_14px_38px_-10px_rgba(17,24,39,0.22),inset_0_1px_0_rgba(255,255,255,0.95)]"
+        className="pointer-events-auto relative max-w-md mx-auto rounded-full p-1.5 bg-[#FFF5F8]/95 backdrop-blur-xl border border-[#F3BFD1] shadow-[0_14px_38px_-10px_rgba(176,58,108,0.24),inset_0_1px_0_rgba(255,255,255,0.95)]"
         aria-label="Primary"
       >
         <div className="relative grid grid-cols-6 items-center h-14">

@@ -10,21 +10,21 @@
    ========================================================================== */
 
 :root {
-  --bg: #FFFFFF;
-  --bg-soft: #F5F6F8;
-  --surface: #FFFFFF;
-  --surface-2: #F3F4F6;
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
+  --bg: #FFE6EE;
+  --bg-soft: #FAD6E4;
+  --surface: #FFF6F9;
+  --surface-2: #FFEBF2;
+  --border: #F3BFD1;
+  --border-strong: #E69CB6;
 
   --text: #111111;
-  --text-2: #4B5563;
-  --text-3: #6B7280;
+  --text-2: #4A3540;
+  --text-3: #7A5466;
 
   --accent: #111111;
   --accent-hover: #262626;
-  --accent-soft: #F3F4F6;
-  --periwinkle: #6D7AB2;
+  --accent-soft: #FFEBF2;
+  --periwinkle: #B03A6C;
   --trust: #00B67A;
   --sale: #E11D48;
 
@@ -183,15 +183,15 @@
 
 .btn-secondary,
 .btn-glass {
-  background: #FFFFFF;
+  background: #FFF7FA;
   color: #111111;
-  border: 1px solid #D1D5DB;
+  border: 1px solid #E89EB8;
 }
 
 .btn-secondary:hover,
 .btn-glass:hover {
-  background: #F9FAFB;
-  border-color: #9CA3AF;
+  background: #FFEBF2;
+  border-color: #D9769A;
 }
 
 .btn-ghost {
@@ -304,7 +304,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #6D7AB2;
+  color: #B03A6C;
 }
 
 .ice-text,
@@ -319,17 +319,17 @@
    ========================================================================== */
 
 .site-header {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 230, 238, 0.9);
   -webkit-backdrop-filter: saturate(150%) blur(12px);
   backdrop-filter: saturate(150%) blur(12px);
-  border-bottom: 1px solid #F3F4F6;
+  border-bottom: 1px solid #F3BFD1;
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 .site-header.is-scrolled {
-  border-bottom-color: #E5E7EB;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 4px 20px -10px rgba(17, 24, 39, 0.08);
+  border-bottom-color: #E89EB8;
+  background: rgba(255, 230, 238, 0.97);
+  box-shadow: 0 4px 20px -10px rgba(176, 58, 108, 0.14);
 }
 
 .nav-link {
@@ -478,8 +478,8 @@
   height: 36px;
   padding: 0 0.95rem;
   border-radius: 999px;
-  border: 1px solid #E5E7EB;
-  background: #FFFFFF;
+  border: 1px solid #F3BFD1;
+  background: #FFF7FA;
   color: #374151;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -531,7 +531,7 @@
    ========================================================================== */
 
 .skeleton {
-  background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+  background: linear-gradient(90deg, #FFEBF2 25%, #FAD6E4 50%, #FFEBF2 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
@@ -591,13 +591,13 @@
 .customer-light .bg-slate-950\/80,
 .customer-light .bg-purple-950\/40,
 .customer-light .bg-\[\#18132a\] {
-  background-color: #F5F6F8 !important;
+  background-color: #FFEBF2 !important;
   color: #111111;
 }
 
 .customer-light .border-slate-800,
 .customer-light .border-slate-700 {
-  border-color: #E5E7EB !important;
+  border-color: #F3BFD1 !important;
 }
 
 .customer-light .text-slate-200,
@@ -688,12 +688,12 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F5F6F8;
+  background: #FFE6EE;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D1D5DB;
+  background: #E89EB8;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9CA3AF;
+  background: #D9769A;
 }
