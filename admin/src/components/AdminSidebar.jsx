@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ShoppingBag, Users, Package, Palette, Warehouse, Tag, Star, Award, Settings, Shield, LogOut, CreditCard, Menu, X } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Users, Package, Shirt, Palette, Warehouse, Tag, Star, Award, Settings, Shield, LogOut, CreditCard, Menu, X } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
 
 export const AdminSidebar = () => {
@@ -24,6 +24,7 @@ export const AdminSidebar = () => {
     { name: 'Orders', path: '/admin/orders', icon: ShoppingBag },
     { name: 'Payment Verification', path: '/admin/payments', icon: CreditCard },
     { name: 'Products & Boxes', path: '/admin/products', icon: Package },
+    { name: 'DD Clothing', path: '/admin/clothing', icon: Shirt },
     { name: 'Customers', path: '/admin/customers', icon: Users },
     { name: 'Inventory Stock', path: '/admin/inventory', icon: Warehouse },
     { name: 'Coupons', path: '/admin/coupons', icon: Tag },
@@ -41,7 +42,7 @@ export const AdminSidebar = () => {
           </div>
           <div>
             <h3 className="font-display font-black text-white text-sm tracking-wider">ADMIN CONTROL</h3>
-            <span className="text-[10px] text-pink-400 font-extrabold uppercase tracking-widest">DD MYSTERY BOX</span>
+            <span className="text-[10px] text-pink-400 font-extrabold uppercase tracking-widest">DDMARKET</span>
           </div>
         </div>
         <button
@@ -54,7 +55,9 @@ export const AdminSidebar = () => {
 
       <nav className="space-y-1 flex-1 overflow-y-auto">
         {menu.map((item) => {
-          const isActive = location.pathname === item.path;
+          const isActive = item.path === '/admin'
+            ? location.pathname === '/admin'
+            : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
           const Icon = item.icon;
 
           return (

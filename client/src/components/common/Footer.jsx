@@ -40,11 +40,11 @@ const columns = [
 
 export const Footer = () => {
   return (
-    <footer className="mt-16 lg:mt-24 border-t border-neutral-200 bg-[#F5F6F8] text-neutral-600 pb-24 md:pb-0">
+    <footer className="mt-16 lg:mt-24 border-t border-[#F3BFD1] bg-[#FAD6E4] text-neutral-700 pb-24 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Brand value propositions */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10 py-10 border-b border-neutral-200">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10 py-10 border-b border-[#F3BFD1]">
           {values.map(({ icon: Icon, title, body }) => (
             <div key={title} className="flex items-start gap-4">
               <span className="w-10 h-10 rounded-xl bg-white border border-neutral-200 flex items-center justify-center text-[#111111] shrink-0 shadow-sm">
@@ -117,7 +117,7 @@ export const Footer = () => {
         </div>
 
         {/* Bottom bar */}
-        <div className="py-6 border-t border-neutral-200 flex flex-col md:flex-row items-center justify-between text-xs text-neutral-500 gap-3">
+        <div className="py-6 border-t border-[#F3BFD1] flex flex-col md:flex-row items-center justify-between text-xs text-neutral-600 gap-3">
           <p>© {new Date().getFullYear()} DDMarket. All Rights Reserved.</p>
           <div className="flex items-center gap-1">
             <span>Crafted with</span>

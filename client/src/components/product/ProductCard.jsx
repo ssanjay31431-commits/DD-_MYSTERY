@@ -27,12 +27,15 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 
   const hasVariants = isVariantProduct(product);
+  const isClothing = product.categoryName === 'DD Clothing';
   const range = priceRange(product);
   const soldOut = isSoldOut(product);
   const contentsCount = product.contents?.length || (product.price === 499 ? 16 : 5);
   const contentsLabel = hasVariants
-    ? `${product.variants.length} options available`
-    : product.price === 499 ? `${contentsCount}+ Nostalgia Items` : `${contentsCount} Surprise Gifts`;
+    ? `${product.variants.length} ${isClothing ? 'sizes / options' : 'options available'}`
+    : isClothing
+      ? (product.tag || 'DD Clothing')
+      : product.price === 499 ? `${contentsCount}+ Nostalgia Items` : `${contentsCount} Surprise Gifts`;
   const discount = product.originalPrice > product.price
     ? Math.round((1 - product.price / product.originalPrice) * 100)
     : 0;
@@ -164,7 +167,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
               to={`/product/${product._id}`}
               className={`btn col-span-2 h-11 ${soldOut ? 'btn-secondary' : 'btn-primary'}`}
             >
-              {soldOut ? 'View product (sold out)' : `Choose Option (${product.variants.length})`}
+              {soldOut ? 'View product (sold out)' : `Choose ${isClothing ? 'Size / Option' : 'Option'} (${product.variants.length})`}
             </Link>
           </div>
         ) : (
@@ -174,7 +177,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
             </button>
             <button
               onClick={handleAddToCart}
-              className="btn btn-secondary h-10 text-[13px]"
+              className={`btn btn-secondary h-10 text-[13px] ${isClothing ? 'col-span-2' : ''}`}
               aria-live="polite"
               disabled={cartState === 'adding'}
             >
@@ -186,9 +189,11 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
                 <><ShoppingBag className="w-4 h-4" strokeWidth={1.75} /> Add to cart</>
               )}
             </button>
-            <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
-              <Sparkles className="w-4 h-4 text-[#6D7AB2]" strokeWidth={1.75} /> Customize
-            </Link>
+            {!isClothing && (
+              <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
+                <Sparkles className="w-4 h-4 text-[#6D7AB2]" strokeWidth={1.75} /> Customize
+              </Link>
+            )}
           </div>
         )}
       </div>

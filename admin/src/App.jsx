@@ -7,6 +7,8 @@ import { ScrollToTop } from './components/ScrollToTop';
 const AdminLogin = lazy(() => import('./pages/AdminLogin').then((module) => ({ default: module.AdminLogin })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
 const AdminProducts = lazy(() => import('./pages/AdminProducts').then((module) => ({ default: module.AdminProducts })));
+const AdminClothing = lazy(() => import('./pages/AdminClothing').then((module) => ({ default: module.AdminClothing })));
+const ClothingForm = lazy(() => import('./pages/ClothingForm').then((module) => ({ default: module.ClothingForm })));
 const AddProductChooser = lazy(() => import('./pages/AddProductChooser').then((module) => ({ default: module.AddProductChooser })));
 const EditProductRouter = lazy(() => import('./pages/AddProductChooser').then((module) => ({ default: module.EditProductRouter })));
 const AdminOrders = lazy(() => import('./pages/AdminOrders').then((module) => ({ default: module.AdminOrders })));
@@ -69,6 +71,33 @@ export default function App() {
               element={
                 <AdminProtectedRoute>
                   <EditProductRouter />
+                </AdminProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/clothing"
+              element={
+                <AdminProtectedRoute>
+                  <AdminClothing />
+                </AdminProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/clothing/new"
+              element={
+                <AdminProtectedRoute>
+                  <ClothingForm />
+                </AdminProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/clothing/edit/:id"
+              element={
+                <AdminProtectedRoute>
+                  <ClothingForm />
                 </AdminProtectedRoute>
               }
             />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ShoppingBag, Users, Package, Palette, Warehouse, Tag, Star, Award, Settings, Shield, ArrowLeft, CreditCard, Menu, X } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Users, Package, Shirt, Palette, Warehouse, Tag, Star, Award, Settings, Shield, ArrowLeft, CreditCard, Menu, X } from 'lucide-react';
 
 export const AdminSidebar = () => {
   const location = useLocation();
@@ -23,6 +23,7 @@ export const AdminSidebar = () => {
     { name: 'Payment Verification', path: '/admin/payments', icon: CreditCard },
     { name: 'Customers', path: '/admin/customers', icon: Users },
     { name: 'Boxes (Products)', path: '/admin/products', icon: Package },
+    { name: 'DD Clothing', path: '/admin/clothing', icon: Shirt },
     { name: 'Themes', path: '/admin/themes', icon: Palette },
     { name: 'Inventory', path: '/admin/inventory', icon: Warehouse },
     { name: 'Coupons', path: '/admin/coupons', icon: Tag },
@@ -38,7 +39,7 @@ export const AdminSidebar = () => {
           <Shield className="w-6 h-6 text-amber-400" />
           <div>
             <h3 className="font-display font-black text-white text-sm">ADMIN DASHBOARD</h3>
-            <span className="text-[10px] text-pink-400 font-bold">DD MYSTERY BOX</span>
+            <span className="text-[10px] text-pink-400 font-bold">DDMARKET</span>
           </div>
         </div>
         <button

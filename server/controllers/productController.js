@@ -474,7 +474,7 @@ const getProductImage = async (req, res, next) => {
 // @route GET /api/products
 const getProducts = async (req, res, next) => {
   try {
-    const { status, category, search, includeInactive } = req.query;
+    const { status, category, excludeCategory, search, includeInactive } = req.query;
     const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
     const page = req.query.page === undefined ? 1 : Number(req.query.page);
     const requestedLimit = req.query.limit === undefined ? 12 : Number(req.query.limit);
@@ -493,8 +493,10 @@ const getProducts = async (req, res, next) => {
       filter.status = status;
     }
 
-    if (category) {
-      filter.categoryName = category;
+    if (typeof category === 'string' && category.trim()) {
+      filter.categoryName = category.trim();
+    } else if (typeof excludeCategory === 'string' && excludeCategory.trim()) {
+      filter.categoryName = { $ne: excludeCategory.trim() };
     }
 
     if (typeof search === 'string' && search.trim()) {

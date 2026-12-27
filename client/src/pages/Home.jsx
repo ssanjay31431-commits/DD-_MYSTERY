@@ -89,7 +89,7 @@ export const Home = () => {
     setLoading(true);
     setProductsError('');
 
-    API.get('/products', { params: { limit: 6 }, signal: controller.signal })
+    API.get('/products', { params: { limit: 6, excludeCategory: 'DD Clothing' }, signal: controller.signal })
       .then(({ data }) => setProducts(Array.isArray(data) ? data.slice(0, 6) : data.products || []))
       .catch((err) => {
         if (controller.signal.aborted) return;
@@ -133,28 +133,28 @@ export const Home = () => {
     products[0];
 
   return (
-    <div className="bg-white text-[#111111]">
+    <div className="bg-[#FFE6EE] text-[#111111]">
 
       {/* ====================================================================
-          1. HERO SECTION (Clean White Editorial + 3 Gradient Product Cards)
+          1. HERO SECTION (Baby Pink Editorial + 3 Gradient Product Cards)
       ==================================================================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 sm:pt-10 lg:pt-12">
         {/* Trust rating bar */}
         <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] font-medium text-neutral-700">
           <TrustStars />
           <span className="font-semibold text-[#111111]">4.9</span>
-          <span className="text-neutral-300">|</span>
-          <span className="text-neutral-600">10,000+ happy surprises</span>
+          <span className="text-[#E69CB6]">|</span>
+          <span className="text-neutral-700">10,000+ happy surprises</span>
         </div>
 
         {/* Hero Headline + Right-Aligned CTA */}
         <div className="mt-4 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-3xl">
             <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.5rem] font-medium leading-[1.06] tracking-[-0.035em] text-[#111111]">
-              <span className="block text-[#6D7AB2]">Your partner in surprise</span>
+              <span className="block text-[#B03A6C]">Your partner in surprise</span>
               <span className="block">and mystery box gifting</span>
             </h1>
-            <p className="mt-4 text-sm sm:text-base text-neutral-500 max-w-xl">
+            <p className="mt-4 text-sm sm:text-base text-neutral-600 max-w-xl">
               Look, feel, and celebrate every moment with curated mystery boxes tailored to their favorite theme.
             </p>
           </div>
@@ -252,7 +252,7 @@ export const Home = () => {
       {/* ====================================================================
           2. TRUST BAR STRIP
       ==================================================================== */}
-      <section className="border-y border-neutral-200/90 bg-white">
+      <section className="border-y border-[#F3BFD1] bg-[#FAD6E4]/65">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3 text-xs sm:text-[13px] font-medium text-neutral-600">
             {TRUST_STRIP.map(({ icon: Icon, label }) => (
@@ -355,7 +355,7 @@ export const Home = () => {
       {/* ====================================================================
           4. BENTO GRID SECTION ("Completely online on your schedule")
       ==================================================================== */}
-      <section className="bg-[#F5F6F8] border-y border-neutral-200/80 py-14 sm:py-20">
+      <section className="bg-[#FAD6E4]/70 border-y border-[#F3BFD1] py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div data-reveal className="text-center max-w-2xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#111111]">
@@ -553,7 +553,7 @@ export const Home = () => {
       {/* ====================================================================
           6. INTERACTIVE BOX TIER FINDER (Echoes Bottom-Right Reference Card)
       ==================================================================== */}
-      <section className="bg-[#F5F6F8] border-y border-neutral-200/80 py-14 sm:py-20">
+      <section className="bg-[#FAD6E4]/70 border-y border-[#F3BFD1] py-14 sm:py-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div data-reveal className="text-center max-w-xl mx-auto mb-8">
             <h2 className="text-3xl sm:text-4xl font-medium tracking-tight text-[#111111]">

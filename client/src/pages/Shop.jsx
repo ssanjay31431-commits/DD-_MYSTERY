@@ -19,7 +19,7 @@ export const Shop = () => {
       setLoading(true);
       setError('');
       API.get('/products', {
-        params: { page, limit: 12, search: searchTerm },
+        params: { page, limit: 12, search: searchTerm, excludeCategory: 'DD Clothing' },
         signal: controller.signal
       })
         .then(({ data }) => {
