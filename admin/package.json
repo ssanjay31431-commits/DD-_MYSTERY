@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "@react-oauth/google": "^0.12.1",
-    "axios": "^1.7.9",
+    "axios": "^1.23.0",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.2"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",

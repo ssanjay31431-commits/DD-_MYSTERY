@@ -25,10 +25,8 @@ jobs:
       - run: npm ci
       - name: Security regression tests (in-memory MongoDB, no real services)
         run: npm test
-      # sharp and nodemailer currently need major upgrades (Node 20+) to clear their "high"
-      # advisories. Raise this to --audit-level=high once those are upgraded.
-      - name: Fail on critical advisories in production dependencies
-        run: npm audit --omit=dev --audit-level=critical
+      - name: Fail on high or critical advisories in production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
   frontends:
     name: Frontend build and audit
