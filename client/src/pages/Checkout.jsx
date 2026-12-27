@@ -592,15 +592,26 @@ export const Checkout = () => {
             </h3>
 
             <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
-              {itemList.map((item) => (
-                <div key={item._id || item.product?._id} className="flex justify-between text-xs text-slate-300">
-                  <span className="truncate max-w-[180px]">
-                    {item.product?.name || item.name || 'Mystery Box'}
-                    {(item.variant?.name || item.variantName) ? ` – ${item.variant?.name || item.variantName}` : ''} (x{item.quantity})
-                  </span>
-                  <span className="font-bold text-white">₹{(item.unitPrice || item.product?.price || item.price || 0) * item.quantity}</span>
-                </div>
-              ))}
+              {itemList.map((item) => {
+                const cust = item.customization || item.customizationSnapshot || {};
+                const sizeColor = [
+                  cust.selectedSize && `Size ${cust.selectedSize}`,
+                  cust.selectedColor
+                ].filter(Boolean).join(' · ');
+                return (
+                  <div key={item._id || item.product?._id} className="flex justify-between text-xs text-slate-300">
+                    <span className="truncate max-w-[200px]">
+                      {item.product?.name || item.name || 'Mystery Box'}
+                      {(item.variant?.name || item.variantName)
+                        ? ` – ${item.variant?.name || item.variantName}`
+                        : sizeColor
+                          ? ` (${sizeColor})`
+                          : ''} (x{item.quantity})
+                    </span>
+                    <span className="font-bold text-white">₹{(item.unitPrice || item.product?.price || item.price || 0) * item.quantity}</span>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="space-y-2 text-xs border-t border-slate-800 pt-4">

@@ -16,6 +16,8 @@ const orderItemSchema = new mongoose.Schema({
     gender: String,
     favoriteColor: String,
     theme: String,
+    selectedSize: String,
+    selectedColor: String,
     personalMessage: String,
     giftPreferences: String,
     thingsToAvoid: String,

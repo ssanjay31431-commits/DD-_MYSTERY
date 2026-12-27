@@ -151,9 +151,27 @@ export const AdminClothing = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-3 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between text-[11px] text-amber-300 font-bold">
-                      <span>Single Size / Item</span>
-                      <span>Stock: {prod.stock}</span>
+                    <div className="mt-3 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 text-[11px] text-amber-300 font-bold">
+                      <div className="flex justify-between">
+                        <span>
+                          {prod.availableSizes?.length ? `${prod.availableSizes.length} Sizes` : 'Single Size'}
+                          {prod.availableColors?.length ? ` · ${prod.availableColors.length} Colours` : ''}
+                        </span>
+                        <span>Stock: {prod.stock}</span>
+                      </div>
+                      {(prod.availableSizes?.length > 0 || prod.availableColors?.length > 0) && (
+                        <div className="flex flex-wrap gap-1">
+                          {(prod.availableSizes || []).map((sz) => (
+                            <span key={sz} className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200">{sz}</span>
+                          ))}
+                          {(prod.availableColors || []).map((col) => (
+                            <span key={col.name} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-pink-200">
+                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.hex || '#111111' }} />
+                              {col.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

@@ -5,15 +5,18 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { OptimizedImage } from '../common/OptimizedImage';
 import { safeSetSessionItem, sanitizeProduct } from '../../utils/storage';
-import { isVariantProduct, priceRange, isSoldOut } from '../../utils/variants';
+import { isVariantProduct, priceRange, isSoldOut, getDefaultVariant, variantPrice, toCartVariant } from '../../utils/variants';
 
-// Same defaults Buy Now has always used; the customer can edit them in the cart or customizer.
-const defaultCustomization = (product) => ({
-  recipientName: 'Birthday Star',
+const buildCustomization = (product, { isClothing, selectedSize, selectedColor }) => ({
+  recipientName: isClothing ? 'DD Clothing Order' : 'Birthday Star',
   birthdayDate: new Date().toISOString().split('T')[0],
-  favoriteColor: product.price === 499 ? 'Purple' : 'Pink',
-  theme: product.price === 499 ? 'Nostalgia' : 'Choco Party',
-  personalMessage: `Happy Birthday! Enjoy your ${product.name} surprise!`
+  favoriteColor: selectedColor || (product.price === 499 ? 'Purple' : 'Pink'),
+  theme: isClothing ? (selectedSize ? `Size ${selectedSize}` : (product.tag || 'DD Clothing')) : (product.price === 499 ? 'Nostalgia' : 'Choco Party'),
+  selectedSize: selectedSize || '',
+  selectedColor: selectedColor || '',
+  personalMessage: isClothing
+    ? ([selectedSize && `Size: ${selectedSize}`, selectedColor && `Colour: ${selectedColor}`].filter(Boolean).join(' • ') || `Order for ${product.name}`)
+    : `Happy Birthday! Enjoy your ${product.name} surprise!`
 });
 
 export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
@@ -24,20 +27,48 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   const resetTimer = useRef(null);
   const isWishlisted = isInWishlist(product._id);
 
-  useEffect(() => () => clearTimeout(resetTimer.current), []);
-
   const hasVariants = isVariantProduct(product);
   const isClothing = product.categoryName === 'DD Clothing';
+  const availableSizes = Array.isArray(product.availableSizes) ? product.availableSizes : [];
+  const availableColors = Array.isArray(product.availableColors) ? product.availableColors : [];
+
+  const [selectedSize, setSelectedSize] = useState(() => availableSizes[0] || '');
+  const [selectedColor, setSelectedColor] = useState(() => availableColors[0]?.name || '');
+  const [selectedVariantId, setSelectedVariantId] = useState(() => getDefaultVariant(product)?._id || '');
+
+  useEffect(() => {
+    setSelectedSize((prev) => (availableSizes.includes(prev) ? prev : (availableSizes[0] || '')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product._id]);
+
+  useEffect(() => {
+    setSelectedColor((prev) => (availableColors.some((c) => c.name === prev) ? prev : (availableColors[0]?.name || '')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product._id]);
+
+  useEffect(() => {
+    setSelectedVariantId(getDefaultVariant(product)?._id || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product._id]);
+
+  useEffect(() => () => clearTimeout(resetTimer.current), []);
+
+  const selectedVariant = hasVariants
+    ? (product.variants.find((v) => String(v._id) === String(selectedVariantId)) || getDefaultVariant(product))
+    : null;
+  const displayPrice = selectedVariant ? variantPrice(product, selectedVariant) : product.price;
+  const displayImage = selectedVariant?.image || product.image;
   const range = priceRange(product);
   const soldOut = isSoldOut(product);
+  const selectedVariantSoldOut = Boolean(selectedVariant) && !(selectedVariant.stock > 0);
   const contentsCount = product.contents?.length || (product.price === 499 ? 16 : 5);
   const contentsLabel = hasVariants
-    ? `${product.variants.length} ${isClothing ? 'sizes / options' : 'options available'}`
+    ? `${product.variants.length} ${isClothing ? 'options' : 'options available'}`
     : isClothing
       ? (product.tag || 'DD Clothing')
       : product.price === 499 ? `${contentsCount}+ Nostalgia Items` : `${contentsCount} Surprise Gifts`;
-  const discount = product.originalPrice > product.price
-    ? Math.round((1 - product.price / product.originalPrice) * 100)
+  const discount = product.originalPrice > displayPrice
+    ? Math.round((1 - displayPrice / product.originalPrice) * 100)
     : 0;
   const contentNames = (product.contents || [])
     .map((item) => (typeof item === 'object' ? item?.name : item))
@@ -46,22 +77,29 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
 
   const handleBuyNow = (e) => {
     e.preventDefault();
+    if (selectedVariantSoldOut || soldOut) return;
     const buyNowItem = {
       _id: `buynow_${Date.now()}`,
       product: sanitizeProduct(product),
-      customization: defaultCustomization(product),
+      customization: buildCustomization(product, { isClothing, selectedSize, selectedColor }),
       quantity: 1,
-      unitPrice: product.price || 499
+      unitPrice: displayPrice || 499,
+      ...(selectedVariant ? { variant: toCartVariant(selectedVariant) } : {})
     };
     safeSetSessionItem('dd_buynow_item', buyNowItem);
     navigate('/checkout', { state: { isBuyNow: true } });
   };
 
   const handleAddToCart = async () => {
-    if (cartState === 'adding') return;
+    if (cartState === 'adding' || selectedVariantSoldOut || soldOut) return;
     setCartState('adding');
     try {
-      const result = await addToCart(product, defaultCustomization(product), 1);
+      const result = await addToCart(
+        product,
+        buildCustomization(product, { isClothing, selectedSize, selectedColor }),
+        1,
+        selectedVariant
+      );
       if (result && result.success === false) {
         setCartState('idle');
         return;
@@ -76,16 +114,16 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   };
 
   return (
-    <article className="group bg-white border border-neutral-200 hover:border-neutral-300 rounded-2xl overflow-hidden flex flex-col w-full shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-lg)] transition-all duration-300">
+    <article className="group bg-white border border-[#F3BFD1] hover:border-[#E69CB6] rounded-2xl overflow-hidden flex flex-col w-full shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-lg)] transition-all duration-300">
       {/* Image */}
       <div className="relative">
         <Link
-          to={`/product/${product._id}`}
+          to={`/product/${product._id}${selectedVariant ? `?variant=${selectedVariant._id}` : ''}`}
           className="product-media block aspect-square"
           aria-label={`View ${product.name}`}
         >
           <OptimizedImage
-            src={product.image}
+            src={displayImage}
             alt={product.name}
             loading={imageLoading}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
@@ -126,7 +164,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
         </div>
 
         <h3 className="mt-2 text-[17px] font-semibold leading-snug text-[#111111]">
-          <Link to={`/product/${product._id}`} className="hover:text-[#6D7AB2] transition-colors">
+          <Link to={`/product/${product._id}${selectedVariant ? `?variant=${selectedVariant._id}` : ''}`} className="hover:text-[#B03A6C] transition-colors">
             {product.name}
           </Link>
         </h3>
@@ -134,6 +172,97 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
           <p className="mt-0.5 text-sm text-neutral-500 line-clamp-1">"{product.tagline}"</p>
         )}
         <p className="mt-2 text-sm text-neutral-600 line-clamp-2 leading-relaxed">{product.description}</p>
+
+        {/* Inline Variant Picker directly on Card */}
+        {hasVariants && (
+          <div className="mt-3 space-y-1.5">
+            <p className="text-[11px] font-semibold text-neutral-700">
+              {isClothing ? 'Size / Option:' : 'Option:'} <span className="text-[#111111]">{selectedVariant?.name}</span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {product.variants.map((variant) => {
+                const active = String(variant._id) === String(selectedVariant?._id);
+                const out = !(variant.stock > 0);
+                return (
+                  <button
+                    key={variant._id}
+                    type="button"
+                    disabled={out}
+                    onClick={() => setSelectedVariantId(variant._id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-[#FFF7FA] text-neutral-700 border-[#F3BFD1] hover:border-[#111111]'
+                    } ${out ? 'opacity-40 line-through cursor-not-allowed' : ''}`}
+                  >
+                    {variant.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Quick Size Selector directly on Card */}
+        {!hasVariants && availableSizes.length > 0 && (
+          <div className="mt-3 space-y-1.5">
+            <p className="text-[11px] font-semibold text-neutral-700">
+              Size: <span className="text-[#111111]">{selectedSize}</span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {availableSizes.map((sz) => {
+                const active = selectedSize === sz;
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setSelectedSize(sz)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-[#FFF7FA] text-neutral-700 border-[#F3BFD1] hover:border-[#111111]'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Quick Colour Selector directly on Card */}
+        {availableColors.length > 0 && (
+          <div className="mt-2.5 space-y-1.5">
+            <p className="text-[11px] font-semibold text-neutral-700">
+              Colour: <span className="text-[#111111]">{selectedColor}</span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {availableColors.map((color) => {
+                const active = selectedColor === color.name;
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    onClick={() => setSelectedColor(color.name)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-[#FFF7FA] text-neutral-700 border-[#F3BFD1] hover:border-[#111111]'
+                    }`}
+                    title={color.name}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full border border-neutral-300 shrink-0"
+                      style={{ backgroundColor: color.hex || '#111111' }}
+                    />
+                    {color.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {contentNames.length > 0 && (
           <p className="mt-3 text-xs text-neutral-500 line-clamp-1">
@@ -147,8 +276,8 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
         <div className="mt-auto pt-4">
           <div className="flex items-baseline gap-2">
             <span className="text-xl font-bold text-[#111111] tracking-[-0.02em]">
-              {hasVariants && range.min !== range.max && <span className="text-sm font-medium text-neutral-500">From </span>}
-              ₹{hasVariants ? range.min : product.price}
+              {hasVariants && !selectedVariant && range.min !== range.max && <span className="text-sm font-medium text-neutral-500">From </span>}
+              ₹{displayPrice}
             </span>
             {discount > 0 && (
               <>
@@ -157,45 +286,38 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
               </>
             )}
           </div>
-          <p className="mt-1 text-[11px] text-neutral-400">Full Online Payment · Secure checkout</p>
+          <p className="mt-1 text-[11px] text-neutral-400">Full Online Payment · Direct to Checkout</p>
         </div>
 
         {/* Actions */}
-        {hasVariants ? (
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <Link
-              to={`/product/${product._id}`}
-              className={`btn col-span-2 h-11 ${soldOut ? 'btn-secondary' : 'btn-primary'}`}
-            >
-              {soldOut ? 'View product (sold out)' : `Choose ${isClothing ? 'Size / Option' : 'Option'} (${product.variants.length})`}
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button onClick={handleBuyNow} className="btn btn-primary col-span-2 h-11">
-              Buy Now (₹{product.price})
-            </button>
-            <button
-              onClick={handleAddToCart}
-              className={`btn btn-secondary h-10 text-[13px] ${isClothing ? 'col-span-2' : ''}`}
-              aria-live="polite"
-              disabled={cartState === 'adding'}
-            >
-              {cartState === 'adding' ? (
-                <><Loader2 className="w-4 h-4 animate-spin" /> Adding</>
-              ) : cartState === 'added' ? (
-                <><Check className="w-4 h-4 text-emerald-600" /> Added</>
-              ) : (
-                <><ShoppingBag className="w-4 h-4" strokeWidth={1.75} /> Add to cart</>
-              )}
-            </button>
-            {!isClothing && (
-              <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
-                <Sparkles className="w-4 h-4 text-[#6D7AB2]" strokeWidth={1.75} /> Customize
-              </Link>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            onClick={handleBuyNow}
+            disabled={soldOut || selectedVariantSoldOut}
+            className="btn btn-primary col-span-2 h-11 disabled:opacity-40"
+          >
+            {soldOut || selectedVariantSoldOut ? 'Sold Out' : `Buy Now (₹${displayPrice}) →`}
+          </button>
+          <button
+            onClick={handleAddToCart}
+            className={`btn btn-secondary h-10 text-[13px] ${isClothing || hasVariants ? 'col-span-2' : ''}`}
+            aria-live="polite"
+            disabled={cartState === 'adding' || soldOut || selectedVariantSoldOut}
+          >
+            {cartState === 'adding' ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Adding</>
+            ) : cartState === 'added' ? (
+              <><Check className="w-4 h-4 text-emerald-600" /> Added</>
+            ) : (
+              <><ShoppingBag className="w-4 h-4" strokeWidth={1.75} /> Add to cart</>
             )}
-          </div>
-        )}
+          </button>
+          {!isClothing && !hasVariants && (
+            <Link to={`/customize/${product._id}`} className="btn btn-secondary h-10 text-[13px]">
+              <Sparkles className="w-4 h-4 text-[#B03A6C]" strokeWidth={1.75} /> Customize
+            </Link>
+          )}
+        </div>
       </div>
     </article>
   );

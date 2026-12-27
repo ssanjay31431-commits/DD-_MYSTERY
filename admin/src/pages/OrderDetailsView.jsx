@@ -260,7 +260,16 @@ export const OrderDetailsView = () => {
                   <img src={item.productSnapshot?.image || item.product?.image || '/favicon.svg'} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" />
                   <div className="min-w-0">
                     <h4 className="font-bold text-white">{item.productSnapshot?.name || item.product?.name || 'DD Mystery Box'}</h4>
-                    <p className="text-pink-300 break-words">For: {item.customizationSnapshot?.recipientName || 'Recipient'} | Qty: {item.quantity}</p>
+                    {(item.customizationSnapshot?.selectedSize || item.customizationSnapshot?.selectedColor) ? (
+                      <p className="text-pink-300 break-words">
+                        {[
+                          item.customizationSnapshot?.selectedSize && `Size: ${item.customizationSnapshot.selectedSize}`,
+                          item.customizationSnapshot?.selectedColor && `Colour: ${item.customizationSnapshot.selectedColor}`
+                        ].filter(Boolean).join(' • ')} | Qty: {item.quantity}
+                      </p>
+                    ) : (
+                      <p className="text-pink-300 break-words">For: {item.customizationSnapshot?.recipientName || 'Recipient'} | Qty: {item.quantity}</p>
+                    )}
                   </div>
                 </div>
                 <span className="font-black text-white font-display text-sm self-end sm:self-center">₹{(item.unitPrice || item.price || 499) * item.quantity}</span>

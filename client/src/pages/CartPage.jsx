@@ -88,9 +88,18 @@ export const CartPage = () => {
                     {variant?.name && (
                       <p className="text-xs font-semibold text-neutral-700">Option: {variant.name}</p>
                     )}
-                    <p className="text-xs text-[#6D7AB2] font-semibold truncate">
-                      For: {customization.recipientName || 'Recipient'} • Theme: {customization.theme || 'Nostalgia'}
-                    </p>
+                    {(customization.selectedSize || customization.selectedColor) ? (
+                      <p className="text-xs text-[#B03A6C] font-semibold truncate">
+                        {[
+                          customization.selectedSize && `Size: ${customization.selectedSize}`,
+                          customization.selectedColor && `Colour: ${customization.selectedColor}`
+                        ].filter(Boolean).join(' • ')}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[#6D7AB2] font-semibold truncate">
+                        For: {customization.recipientName || 'Recipient'} • Theme: {customization.theme || 'Nostalgia'}
+                      </p>
+                    )}
 
                     {/* What's Inside brief summary */}
                     {product.contents && product.contents.length > 0 && (

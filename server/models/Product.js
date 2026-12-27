@@ -26,12 +26,22 @@ const variantSchema = new mongoose.Schema({
   active: { type: Boolean, default: true }
 });
 
+const colorOptionSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 40 },
+    hex: { type: String, default: '#111111', trim: true, maxlength: 20 }
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     // SINGLE: the classic product (existing documents have no value and count as SINGLE).
     // VARIANT: one listing with several variants, each with its own stock.
     productType: { type: String, enum: ['SINGLE', 'VARIANT'], default: 'SINGLE' },
     variants: { type: [variantSchema], default: [] },
+    availableSizes: { type: [String], default: [] },
+    availableColors: { type: [colorOptionSchema], default: [] },
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },
     price: { type: Number, required: true, min: 0 },

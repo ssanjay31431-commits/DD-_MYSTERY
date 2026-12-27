@@ -125,12 +125,23 @@ export const OrderDetails = () => {
                   <img src={item.productSnapshot?.image || item.product?.image || '/favicon.svg'} alt="" className="w-16 h-16 rounded-xl object-cover" />
                   <div>
                     <h4 className="font-bold text-white text-sm">{item.productSnapshot?.name || item.product?.name || 'Birthday Box'}</h4>
-                    <p className="text-xs text-pink-300 font-semibold">
-                      For: {item.customizationSnapshot?.recipientName || 'Recipient'} • Theme: {item.customizationSnapshot?.theme || 'Theme'}
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      Color: {item.customizationSnapshot?.favoriteColor || 'Purple'} | Qty: {item.quantity}
-                    </p>
+                    {(item.customizationSnapshot?.selectedSize || item.customizationSnapshot?.selectedColor) ? (
+                      <p className="text-xs text-pink-300 font-semibold">
+                        {[
+                          item.customizationSnapshot?.selectedSize && `Size: ${item.customizationSnapshot.selectedSize}`,
+                          item.customizationSnapshot?.selectedColor && `Colour: ${item.customizationSnapshot.selectedColor}`
+                        ].filter(Boolean).join(' • ')} | Qty: {item.quantity}
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-xs text-pink-300 font-semibold">
+                          For: {item.customizationSnapshot?.recipientName || 'Recipient'} • Theme: {item.customizationSnapshot?.theme || 'Theme'}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Color: {item.customizationSnapshot?.favoriteColor || 'Purple'} | Qty: {item.quantity}
+                        </p>
+                      </>
+                    )}
                     {item.customizationSnapshot?.personalMessage && (
                       <p className="text-[11px] text-slate-300 italic mt-1">"{item.customizationSnapshot.personalMessage}"</p>
                     )}
