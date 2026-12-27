@@ -56,11 +56,40 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   const selectedVariant = hasVariants
     ? (product.variants.find((v) => String(v._id) === String(selectedVariantId)) || getDefaultVariant(product))
     : null;
+  const selectedColorObj = availableColors.find((c) => c.name === selectedColor) || availableColors[0] || null;
+  const getColorSizeStock = (colorObj, sz) => {
+    if (!colorObj) return null;
+    if (Array.isArray(colorObj.sizeStocks) && colorObj.sizeStocks.length > 0 && sz) {
+      const entry = colorObj.sizeStocks.find((s) => String(s.size).toLowerCase() === String(sz).toLowerCase());
+      return entry ? Math.max(0, Number(entry.stock) || 0) : 0;
+    }
+    if (colorObj.stock !== null && colorObj.stock !== undefined) {
+      return Math.max(0, Number(colorObj.stock) || 0);
+    }
+    return null;
+  };
+  const selectedClothStock = !hasVariants ? getColorSizeStock(selectedColorObj, selectedSize) : null;
+  const isClothOptionOut = selectedClothStock !== null && selectedClothStock <= 0;
+
+  const handleSelectColorCard = (colorObj) => {
+    setSelectedColor(colorObj.name);
+    if (Array.isArray(colorObj.sizeStocks) && colorObj.sizeStocks.length > 0) {
+      const currentOk = colorObj.sizeStocks.some(
+        (s) => String(s.size).toLowerCase() === String(selectedSize).toLowerCase() && Number(s.stock) > 0
+      );
+      if (!currentOk) {
+        const firstInStock = colorObj.sizeStocks.find((s) => Number(s.stock) > 0);
+        if (firstInStock) setSelectedSize(firstInStock.size);
+      }
+    }
+  };
+
   const displayPrice = selectedVariant ? variantPrice(product, selectedVariant) : product.price;
-  const displayImage = selectedVariant?.image || product.image;
+  const displayImage = selectedVariant?.image || selectedColorObj?.image || product.image;
   const range = priceRange(product);
-  const soldOut = isSoldOut(product);
+  const soldOut = isSoldOut(product) || (product.status === 'OUT_OF_STOCK');
   const selectedVariantSoldOut = Boolean(selectedVariant) && !(selectedVariant.stock > 0);
+  const optionUnavailable = soldOut || selectedVariantSoldOut || isClothOptionOut;
   const contentsCount = product.contents?.length || (product.price === 499 ? 16 : 5);
   const contentsLabel = hasVariants
     ? `${product.variants.length} ${isClothing ? 'options' : 'options available'}`
@@ -77,10 +106,12 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
 
   const handleBuyNow = (e) => {
     e.preventDefault();
-    if (selectedVariantSoldOut || soldOut) return;
+    if (optionUnavailable) return;
+    const buyNowProduct = sanitizeProduct(product);
+    if (displayImage) buyNowProduct.image = displayImage;
     const buyNowItem = {
       _id: `buynow_${Date.now()}`,
-      product: sanitizeProduct(product),
+      product: buyNowProduct,
       customization: buildCustomization(product, { isClothing, selectedSize, selectedColor }),
       quantity: 1,
       unitPrice: displayPrice || 499,
@@ -91,7 +122,7 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   };
 
   const handleAddToCart = async () => {
-    if (cartState === 'adding' || selectedVariantSoldOut || soldOut) return;
+    if (cartState === 'adding' || optionUnavailable) return;
     setCartState('adding');
     try {
       const result = await addToCart(
@@ -203,53 +234,33 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
           </div>
         )}
 
-        {/* Inline Quick Size Selector directly on Card */}
-        {!hasVariants && availableSizes.length > 0 && (
-          <div className="mt-3 space-y-1.5">
-            <p className="text-[11px] font-semibold text-neutral-700">
-              Size: <span className="text-[#111111]">{selectedSize}</span>
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {availableSizes.map((sz) => {
-                const active = selectedSize === sz;
-                return (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setSelectedSize(sz)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                      active
-                        ? 'bg-[#111111] text-white border-[#111111]'
-                        : 'bg-[#FFF7FA] text-neutral-700 border-[#F3BFD1] hover:border-[#111111]'
-                    }`}
-                  >
-                    {sz}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Inline Quick Colour Selector directly on Card */}
         {availableColors.length > 0 && (
-          <div className="mt-2.5 space-y-1.5">
-            <p className="text-[11px] font-semibold text-neutral-700">
-              Colour: <span className="text-[#111111]">{selectedColor}</span>
-            </p>
+          <div className="mt-3 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold text-neutral-700">
+                Colour: <span className="text-[#111111]">{selectedColor}</span>
+              </p>
+              {selectedColorObj && selectedColorObj.stock !== null && selectedColorObj.stock !== undefined && (
+                <span className={`text-[10px] font-bold ${selectedColorObj.stock > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {selectedColorObj.stock > 0 ? `${selectedColorObj.stock} in stock` : 'Sold out'}
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {availableColors.map((color) => {
                 const active = selectedColor === color.name;
+                const colOut = color.stock !== null && color.stock !== undefined && color.stock <= 0;
                 return (
                   <button
                     key={color.name}
                     type="button"
-                    onClick={() => setSelectedColor(color.name)}
+                    onClick={() => handleSelectColorCard(color)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
                       active
                         ? 'bg-[#111111] text-white border-[#111111]'
                         : 'bg-[#FFF7FA] text-neutral-700 border-[#F3BFD1] hover:border-[#111111]'
-                    }`}
+                    } ${colOut ? 'opacity-50' : ''}`}
                     title={color.name}
                   >
                     <span
@@ -257,6 +268,44 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
                       style={{ backgroundColor: color.hex || '#111111' }}
                     />
                     {color.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Quick Size Selector directly on Card */}
+        {!hasVariants && availableSizes.length > 0 && (
+          <div className="mt-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold text-neutral-700">
+                Size: <span className="text-[#111111]">{selectedSize}</span>
+              </p>
+              {selectedClothStock !== null && (
+                <span className={`text-[10px] font-bold ${selectedClothStock <= 0 ? 'text-rose-600' : selectedClothStock <= 5 ? 'text-amber-600' : 'text-emerald-700'}`}>
+                  {selectedClothStock <= 0 ? 'Out of stock' : selectedClothStock <= 5 ? `Only ${selectedClothStock} left` : `${selectedClothStock} left`}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {availableSizes.map((sz) => {
+                const active = selectedSize === sz;
+                const szStock = getColorSizeStock(selectedColorObj, sz);
+                const out = szStock !== null && szStock <= 0;
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    disabled={out}
+                    onClick={() => setSelectedSize(sz)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[#111111] text-white border-[#111111]'
+                        : 'bg-[#FFF7FA] text-neutral-700 border-[#F3BFD1] hover:border-[#111111]'
+                    } ${out ? 'opacity-40 line-through cursor-not-allowed' : ''}`}
+                  >
+                    {sz}
                   </button>
                 );
               })}
@@ -293,16 +342,16 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             onClick={handleBuyNow}
-            disabled={soldOut || selectedVariantSoldOut}
+            disabled={optionUnavailable}
             className="btn btn-primary col-span-2 h-11 disabled:opacity-40"
           >
-            {soldOut || selectedVariantSoldOut ? 'Sold Out' : `Buy Now (₹${displayPrice}) →`}
+            {optionUnavailable ? 'Out of Stock' : `Buy Now (₹${displayPrice}) →`}
           </button>
           <button
             onClick={handleAddToCart}
             className={`btn btn-secondary h-10 text-[13px] ${isClothing || hasVariants ? 'col-span-2' : ''}`}
             aria-live="polite"
-            disabled={cartState === 'adding' || soldOut || selectedVariantSoldOut}
+            disabled={cartState === 'adding' || optionUnavailable}
           >
             {cartState === 'adding' ? (
               <><Loader2 className="w-4 h-4 animate-spin" /> Adding</>

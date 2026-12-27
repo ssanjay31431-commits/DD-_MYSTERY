@@ -26,10 +26,22 @@ const variantSchema = new mongoose.Schema({
   active: { type: Boolean, default: true }
 });
 
+const sizeStockSchema = new mongoose.Schema(
+  {
+    size: { type: String, required: true, trim: true, maxlength: 32 },
+    stock: { type: Number, min: 0, default: 0 }
+  },
+  { _id: false }
+);
+
 const colorOptionSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 40 },
-    hex: { type: String, default: '#111111', trim: true, maxlength: 20 }
+    hex: { type: String, default: '#111111', trim: true, maxlength: 20 },
+    image: { type: String, default: '' },
+    hasImage: { type: Boolean, default: false },
+    stock: { type: Number, min: 0, default: null },
+    sizeStocks: { type: [sizeStockSchema], default: [] }
   },
   { _id: false }
 );
@@ -79,6 +91,9 @@ productSchema.pre('validate', function syncGalleryCounts() {
   this.galleryCount = Array.isArray(this.galleryImages) ? this.galleryImages.length : 0;
   (this.variants || []).forEach((variant) => {
     variant.galleryCount = Array.isArray(variant.gallery) ? variant.gallery.length : 0;
+  });
+  (this.availableColors || []).forEach((color) => {
+    color.hasImage = Boolean(color.image);
   });
 });
 

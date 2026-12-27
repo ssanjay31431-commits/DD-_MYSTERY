@@ -15,6 +15,7 @@ const {
   releaseExpiredReservations,
   reservationExpiry
 } = require('../utils/variantStock');
+const { checkClothOptionStock, deductClothStockForOrder } = require('../utils/clothStock');
 const { isObjectId, isOrderReference, isPlainString, sameId } = require('../middleware/securityMiddleware');
 
 const MAX_CHECKOUT_ITEMS = 20;
@@ -163,6 +164,8 @@ const finalizePaidOrder = async (orderIdOrCashfreeId, transactionId = '', rawDat
     await recordCouponUse(payment.couponCode).catch((error) => logPaymentError('Coupon Usage Update Warning', error));
   }
 
+  await deductClothStockForOrder(Product, payment.items).catch((error) => logPaymentError('Cloth Stock Deduct Warning', error));
+
   // Update Payment record link
   payment.order = createdOrder._id;
   payment.status = 'PAID';
@@ -298,6 +301,22 @@ const createCashfreeOrder = async (req, res, next) => {
         : '';
       const rawCustomization = item.customization || item.customizationSnapshot || {};
       const customization = rawCustomization && typeof rawCustomization === 'object' && !Array.isArray(rawCustomization) ? rawCustomization : {};
+      if (!variant) {
+        const clothStock = checkClothOptionStock(dbProduct, customization);
+        if (clothStock.tracked) {
+          if (clothStock.error) {
+            return res.status(400).json({ message: clothStock.error });
+          }
+          if (clothStock.available < quantity) {
+            const desc = [clothStock.colorName, clothStock.size].filter(Boolean).join(' - ');
+            return res.status(400).json({
+              message: clothStock.available > 0
+                ? `Only ${clothStock.available} left of ${dbProduct.name} (${desc})`
+                : `${dbProduct.name} (${desc}) is out of stock`
+            });
+          }
+        }
+      }
       const selectedSize = isPlainString(String(customization.selectedSize || ''), 40) ? String(customization.selectedSize).trim() : '';
       const selectedColor = isPlainString(String(customization.selectedColor || ''), 40) ? String(customization.selectedColor).trim() : '';
       const selectedAttrs = [selectedSize && `Size ${selectedSize}`, selectedColor].filter(Boolean).join(' • ');
@@ -307,12 +326,19 @@ const createCashfreeOrder = async (req, res, next) => {
           ? `${dbProduct.name} (${selectedAttrs})`
           : (dbProduct.name || 'DD Mystery Box');
 
+      const colorImgIndex = !variant && (selectedColor || customization.favoriteColor) && Array.isArray(dbProduct.availableColors)
+        ? dbProduct.availableColors.findIndex((c) => String(c.name || '').trim().toLowerCase() === String(selectedColor || customization.favoriteColor).trim().toLowerCase())
+        : -1;
+      const colorImageUrl = colorImgIndex >= 0 && (dbProduct.availableColors[colorImgIndex]?.hasImage || dbProduct.availableColors[colorImgIndex]?.image)
+        ? `${req.protocol}://${req.get('host')}/api/products/${dbProduct._id}/image/color/${colorImgIndex}`
+        : '';
+
       orderItems.push({
         product: dbProduct._id,
         productSnapshot: {
-          // The variant or selected size/colour is part of the name so every order view shows the exact choice.
+          // The variant or selected size/colour is part of the name/image so every order view shows the exact choice.
           name: snapshotName,
-          image: variant ? variantImage : (dbProduct.image || ''),
+          image: variant ? variantImage : (colorImageUrl || dbProduct.image || ''),
           price: unitPrice,
           description: dbProduct.description || '',
           contents: dbProduct.contents || []

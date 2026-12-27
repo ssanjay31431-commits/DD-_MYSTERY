@@ -32,26 +32,40 @@ export const ProductDetails = () => {
   const selectedVariant = hasVariants
     ? (findVariant(product, searchParams.get('variant')) || getDefaultVariant(product))
     : null;
-  const availableStock = selectedVariant ? Math.max(0, selectedVariant.stock || 0) : null;
-  const isSelectedSoldOut = Boolean(selectedVariant) && availableStock <= 0;
-  const maxQuantity = selectedVariant ? Math.min(MAX_QUANTITY, availableStock) : MAX_QUANTITY;
+  const availableColors = Array.isArray(product?.availableColors) ? product.availableColors : [];
+  const selectedColorObj = availableColors.find((c) => c.name === selectedColor) || availableColors[0] || null;
+  const getColorSizeStock = (colorObj, sz) => {
+    if (!colorObj) return null;
+    if (Array.isArray(colorObj.sizeStocks) && colorObj.sizeStocks.length > 0 && sz) {
+      const entry = colorObj.sizeStocks.find((s) => String(s.size).toLowerCase() === String(sz).toLowerCase());
+      return entry ? Math.max(0, Number(entry.stock) || 0) : 0;
+    }
+    if (colorObj.stock !== null && colorObj.stock !== undefined) {
+      return Math.max(0, Number(colorObj.stock) || 0);
+    }
+    return null;
+  };
+  const clothOptionStock = !hasVariants ? getColorSizeStock(selectedColorObj, selectedSize) : null;
+  const availableStock = selectedVariant ? Math.max(0, selectedVariant.stock || 0) : clothOptionStock;
+  const isSelectedSoldOut = availableStock !== null && availableStock <= 0;
+  const maxQuantity = availableStock !== null ? Math.min(MAX_QUANTITY, Math.max(1, availableStock)) : MAX_QUANTITY;
 
-  // Photos to swipe through. With a variant chosen, ONLY that variant's photos
-  // (its main photo + front/back/side views), never another variant's or the product's.
+  // Photos to swipe through. With a variant chosen, ONLY that variant's photos;
+  // with a colour photo chosen, show that colour's photo first alongside product photos.
   const views = useMemo(() => {
     if (!product) return [];
     const photos = selectedVariant
       ? [selectedVariant.image, ...(selectedVariant.gallery || [])]
-      : [product.image, ...(Array.isArray(product.galleryImages) ? product.galleryImages : [])];
+      : [selectedColorObj?.image, product.image, ...(Array.isArray(product.galleryImages) ? product.galleryImages : [])];
     return [...new Set(photos.filter(Boolean))];
-  }, [product, selectedVariant]);
+  }, [product, selectedVariant, selectedColorObj]);
 
-  // Keep the quantity within the chosen variant's stock.
+  // Keep the quantity within the chosen variant/cloth option's stock.
   useEffect(() => {
     if (!product) return;
-    setQuantity((current) => Math.max(1, Math.min(current, selectedVariant ? Math.max(1, availableStock) : MAX_QUANTITY)));
+    setQuantity((current) => Math.max(1, Math.min(current, availableStock !== null ? Math.max(1, availableStock) : MAX_QUANTITY)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product, selectedVariant?._id]);
+  }, [product, selectedVariant?._id, selectedColor, selectedSize]);
 
   const selectVariant = (variantId) => {
     const next = new URLSearchParams(searchParams);
@@ -114,9 +128,13 @@ export const ProductDetails = () => {
         ? ([selectedSize && `Size: ${selectedSize}`, selectedColor && `Colour: ${selectedColor}`].filter(Boolean).join(' • ') || `Order for ${targetProduct?.name}`)
         : `Happy Birthday! Enjoy your ${targetProduct?.name} surprise!`
     };
+    const sanitizedBuyNowProduct = sanitizeProduct(targetProduct);
+    if (!selectedVariant && selectedColorObj?.image) {
+      sanitizedBuyNowProduct.image = selectedColorObj.image;
+    }
     const buyNowItem = {
       _id: `buynow_${Date.now()}`,
-      product: sanitizeProduct(targetProduct),
+      product: sanitizedBuyNowProduct,
       customization: customizationDefault,
       quantity: quantity,
       unitPrice: selectedVariant ? variantPrice(targetProduct, selectedVariant) : (targetProduct.price || 499),
@@ -264,28 +282,49 @@ export const ProductDetails = () => {
               </div>
             )}
 
-            {!hasVariants && Array.isArray(currentProduct.availableSizes) && currentProduct.availableSizes.length > 0 && (
+            {Array.isArray(currentProduct.availableColors) && currentProduct.availableColors.length > 0 && (
               <div className="mt-4 space-y-2.5">
-                <p className="text-xs font-medium text-neutral-600">
-                  Select Size: <span className="text-[#111111] font-semibold">{selectedSize}</span>
-                </p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choose a size">
-                  {currentProduct.availableSizes.map((sz) => {
-                    const active = selectedSize === sz;
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-xs font-medium text-neutral-600">
+                    Select Colour: <span className="text-[#111111] font-semibold">{selectedColor}</span>
+                  </p>
+                  {selectedColorObj && selectedColorObj.stock !== null && selectedColorObj.stock !== undefined && (
+                    <span className={`text-xs font-semibold ${selectedColorObj.stock > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {selectedColorObj.stock > 0 ? `${selectedColorObj.stock} available in ${selectedColor}` : 'Out of stock'}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choose a colour">
+                  {currentProduct.availableColors.map((color) => {
+                    const active = selectedColor === color.name;
+                    const colOut = color.stock !== null && color.stock !== undefined && color.stock <= 0;
                     return (
                       <button
-                        key={sz}
+                        key={color.name}
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        onClick={() => setSelectedSize(sz)}
-                        className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                        onClick={() => {
+                          setSelectedColor(color.name);
+                          if (Array.isArray(color.sizeStocks) && color.sizeStocks.length > 0) {
+                            const ok = color.sizeStocks.some((s) => String(s.size).toLowerCase() === String(selectedSize).toLowerCase() && Number(s.stock) > 0);
+                            if (!ok) {
+                              const first = color.sizeStocks.find((s) => Number(s.stock) > 0);
+                              if (first) setSelectedSize(first.size);
+                            }
+                          }
+                        }}
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-semibold transition-all ${
                           active
                             ? 'border-[#111111] bg-[#111111] text-white'
                             : 'border-[#F3BFD1] bg-[#FFF7FA] text-neutral-700 hover:border-[#111111]'
-                        }`}
+                        } ${colOut ? 'opacity-50' : ''}`}
                       >
-                        {sz}
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-neutral-300 shrink-0"
+                          style={{ backgroundColor: color.hex || '#111111' }}
+                        />
+                        {color.name}
                       </button>
                     );
                   })}
@@ -293,32 +332,43 @@ export const ProductDetails = () => {
               </div>
             )}
 
-            {Array.isArray(currentProduct.availableColors) && currentProduct.availableColors.length > 0 && (
+            {!hasVariants && Array.isArray(currentProduct.availableSizes) && currentProduct.availableSizes.length > 0 && (
               <div className="mt-4 space-y-2.5">
-                <p className="text-xs font-medium text-neutral-600">
-                  Select Colour: <span className="text-[#111111] font-semibold">{selectedColor}</span>
-                </p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choose a colour">
-                  {currentProduct.availableColors.map((color) => {
-                    const active = selectedColor === color.name;
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-xs font-medium text-neutral-600">
+                    Select Size: <span className="text-[#111111] font-semibold">{selectedSize}</span>
+                  </p>
+                  {availableStock !== null && (
+                    <p
+                      className={`text-xs font-semibold ${
+                        isSelectedSoldOut ? 'text-rose-600' : availableStock <= 5 ? 'text-amber-600' : 'text-emerald-600'
+                      }`}
+                      aria-live="polite"
+                    >
+                      {isSelectedSoldOut ? 'Out of stock' : availableStock <= 5 ? `Only ${availableStock} left` : `${availableStock} in stock`}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Choose a size">
+                  {currentProduct.availableSizes.map((sz) => {
+                    const active = selectedSize === sz;
+                    const szStock = getColorSizeStock(selectedColorObj, sz);
+                    const out = szStock !== null && szStock <= 0;
                     return (
                       <button
-                        key={color.name}
+                        key={sz}
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        onClick={() => setSelectedColor(color.name)}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-semibold transition-all ${
+                        disabled={out}
+                        onClick={() => setSelectedSize(sz)}
+                        className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
                           active
                             ? 'border-[#111111] bg-[#111111] text-white'
                             : 'border-[#F3BFD1] bg-[#FFF7FA] text-neutral-700 hover:border-[#111111]'
-                        }`}
+                        } ${out ? 'opacity-40 line-through cursor-not-allowed' : ''}`}
                       >
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-neutral-300 shrink-0"
-                          style={{ backgroundColor: color.hex || '#111111' }}
-                        />
-                        {color.name}
+                        {sz}
                       </button>
                     );
                   })}
