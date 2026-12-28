@@ -27,8 +27,9 @@ app.use(helmet({
       formAction: ["'none'"]
     }
   },
-  // Product images are embedded by the storefront on another origin.
+  // Product images are embedded by the storefront on another origin; OAuth popups postMessage back.
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true }
 }));
 

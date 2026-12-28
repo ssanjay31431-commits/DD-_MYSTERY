@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { registerUser, loginUser, googleAuth, getUserProfile, updateUserProfile } = require('../controllers/authController');
+const { registerUser, loginUser, googleAuth, getGoogleConfig, getUserProfile, updateUserProfile } = require('../controllers/authController');
 const { protect, admin } = require('../middleware/authMiddleware');
 const { loginLimiter, authLimiter, isObjectId } = require('../middleware/securityMiddleware');
 const { sendNotification } = require('../utils/emailService');
@@ -8,6 +8,7 @@ const Order = require('../models/Order');
 
 router.post('/register', authLimiter, registerUser);
 router.post('/login', loginLimiter, loginUser);
+router.get('/google-config', getGoogleConfig);
 router.post('/google', authLimiter, googleAuth);
 router.get('/profile', protect, getUserProfile);
 router.put('/profile', protect, updateUserProfile);

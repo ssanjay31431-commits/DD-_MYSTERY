@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+      },
       proxy: apiUrl ? {
         '/api': {
           target: apiUrl.replace(/\/api\/?$/, '').replace(/\/$/, ''),
@@ -30,6 +33,9 @@ export default defineConfig(({ mode }) => {
       } : {}
     },
     preview: {
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+      },
       proxy: {
         '/api': {
           target: previewApiTarget,

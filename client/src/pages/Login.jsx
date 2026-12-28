@@ -10,6 +10,7 @@ export const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [showConfigModal, setShowConfigModal] = useState(false);
 
   const { login, googleLogin } = useAuth();
@@ -22,32 +23,34 @@ export const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setAuthError('');
     setLoading(true);
     try {
       await login(email, password);
       sessionStorage.removeItem('dd_redirect_after_login');
       navigate(redirect);
     } catch (err) {
-      console.error(err);
+      setAuthError(err?.message || 'Login failed. Please check your email and password.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleSuccess = async (credentialResponse) => {
-    if (!credentialResponse.credential) return;
+    if (!credentialResponse?.credential) return;
+    setAuthError('');
     try {
       await googleLogin(credentialResponse.credential);
       sessionStorage.removeItem('dd_redirect_after_login');
       navigate(redirect);
     } catch (err) {
-      console.error(err);
+      setAuthError(err?.message || 'Google sign-in could not be verified. Please try again.');
     }
   };
 
   const handleGoogleError = () => {
-    setShowConfigModal(true);
-    addToast('Google Client ID configuration required (Error 401)', 'info');
+    setAuthError('Google sign-in window could not complete. Please try again or sign in with email & password.');
+    addToast('Google Sign-In did not complete. You can also sign in with email.', 'info');
   };
 
   return (
@@ -69,6 +72,14 @@ export const Login = () => {
             Sign in to access your surprise boxes, saved addresses, and lucky rewards.
           </p>
         </div>
+
+        {/* Inline Auth Error Alert */}
+        {authError && (
+          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-left flex items-start gap-2" role="alert">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+            <span>{authError}</span>
+          </div>
+        )}
 
         {/* Email & Password Form */}
         <form onSubmit={handleSubmit} className="space-y-4 text-left">
@@ -133,6 +144,7 @@ export const Login = () => {
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={handleGoogleError}
+            use_fedcm_for_prompt={false}
             theme="outline"
             shape="pill"
             text="continue_with"
