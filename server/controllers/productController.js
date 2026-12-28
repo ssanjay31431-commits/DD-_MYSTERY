@@ -1,7 +1,10 @@
 const Product = require('../models/Product');
 const mongoose = require('mongoose');
+const path = require('path');
+const fs = require('fs');
 const sharp = require('sharp');
 const { computeTotalClothStock } = require('../utils/clothStock');
+const PUBLIC_MODELS_DIR = path.resolve(__dirname, '../public_models');
 const PRODUCT_QUERY_MAX_TIME_MS = 5000;
 const MAX_PRODUCT_PAGE_SIZE = 48;
 const IMAGE_CHUNK_SIZE = 256 * 1024;
@@ -19,7 +22,7 @@ const PRODUCT_RESPONSE_FIELDS = [
   'productType', 'variants._id', 'variants.name', 'variants.price', 'variants.stock',
   'variants.sku', 'variants.isDefault', 'variants.sortOrder', 'variants.active',
   'availableSizes', 'availableColors.name', 'availableColors.hex', 'availableColors.hasImage', 'availableColors.stock', 'availableColors.sizeStocks',
-  'galleryCount', 'variants.galleryCount'
+  'galleryCount', 'variants.galleryCount', 'hasModel3d'
 ].join(' ');
 
 const MAX_VARIANTS = 30;
@@ -149,6 +152,8 @@ const serializeProduct = (product, req) => {
   delete result.galleryCount;
 
   result.productType = result.productType === 'VARIANT' ? 'VARIANT' : 'SINGLE';
+  result.hasModel3d = Boolean(result.hasModel3d || result.model3d);
+  result.model3d = result.hasModel3d ? `${req.protocol}://${req.get('host')}/api/products/${result._id}/model` : '';
   if (result.productType === 'VARIANT') {
     result.variants = (result.variants || [])
       .filter((variant) => variant.active !== false)
@@ -212,6 +217,43 @@ const validateImageSource = (value) => {
     // fall through
   }
   return 'Image must be an https URL or an uploaded PNG, JPEG, WebP or GIF';
+};
+
+const validateModelSource = (value) => {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') return '3D model must be a .glb file or URL';
+
+  const dataUri = /^data:(model\/gltf-binary|application\/octet-stream|application\/gltf-binary);base64,([A-Za-z0-9+/=\s]+)$/.exec(value);
+  if (dataUri) {
+    if (value.length > MAX_IMAGE_SOURCE_SIZE) return '3D .glb file exceeds 9 MB upload limit';
+    const head = Buffer.from(dataUri[2].slice(0, 16), 'base64');
+    // glTF binary magic header = "glTF" (0x67 0x6C 0x54 0x46)
+    if (head.length < 4 || head[0] !== 0x67 || head[1] !== 0x6c || head[2] !== 0x54 || head[3] !== 0x46) {
+      return 'Uploaded 3D file is not a valid binary .glb model';
+    }
+    return null;
+  }
+
+  if (value.length > 2048) return '3D model URL is too long';
+  if (/^\/models\/[a-zA-Z0-9._-]+\.glb$/.test(value)) return null;
+  try {
+    const url = new URL(value, 'http://localhost');
+    if (url.origin === 'http://localhost' && /^\/api\/products\/[0-9a-fA-F]{24}\/model$/.test(url.pathname)) return null;
+    if (url.protocol === 'https:' && !url.username && !url.password) return null;
+  } catch {
+    // fall through
+  }
+  return '3D model must be a valid .glb file or https URL';
+};
+
+const isProductModelReference = (value, productId) => {
+  if (typeof value !== 'string' || !productId) return false;
+  try {
+    const url = new URL(value, 'http://localhost');
+    return url.pathname === `/api/products/${productId}/model`;
+  } catch {
+    return false;
+  }
 };
 
 const findInvalidProductImage = (image, contents, productId, variants, availableColors) => {
@@ -279,6 +321,7 @@ const buildGallery = (input, stored, referencePath, label) => {
 const imageBytes = (value) => (typeof value === 'string' ? value.length : 0);
 const totalImageBytes = (product) =>
   imageBytes(product.image) +
+  imageBytes(product.model3d) +
   (product.galleryImages || []).reduce((sum, value) => sum + imageBytes(value), 0) +
   (product.contents || []).reduce((sum, item) => sum + imageBytes(item?.image), 0) +
   (product.availableColors || []).reduce((sum, color) => sum + imageBytes(color?.image), 0) +
@@ -600,6 +643,91 @@ const getProductImage = async (req, res, next) => {
   }
 };
 
+// @desc Stream product 3D .glb model
+// @route GET /api/products/:id/model
+const getProductModel = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(404).json({ message: '3D model not found' });
+    }
+
+    const fallbackExpression = { $ifNull: ['$model3d', ''] };
+    const [metadata] = await Product.aggregate([
+      { $match: { _id: new mongoose.Types.ObjectId(id) } },
+      {
+        $project: {
+          status: 1,
+          sourceLength: { $strLenBytes: fallbackExpression },
+          prefix: { $substrBytes: [fallbackExpression, 0, 96] }
+        }
+      }
+    ]).option({ maxTimeMS: PRODUCT_QUERY_MAX_TIME_MS });
+
+    if (!metadata || !metadata.sourceLength) {
+      return res.status(404).json({ message: '3D model not found' });
+    }
+    if (metadata.sourceLength > MAX_IMAGE_SOURCE_SIZE) {
+      return res.status(413).json({ message: '3D model exceeds the supported size' });
+    }
+
+    res.set({
+      'Cache-Control': metadata.status === 'ACTIVE' ? 'public, max-age=300' : 'private, no-store',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'X-Content-Type-Options': 'nosniff'
+    });
+
+    const dataUriMatch = /^data:(model\/gltf-binary|application\/octet-stream|application\/gltf-binary);base64,/.exec(metadata.prefix);
+    if (!dataUriMatch) {
+      const source = await readImageChunk(id, '$model3d', 0, metadata.sourceLength);
+      if (/^\/models\/([a-zA-Z0-9._-]+\.glb)$/.test(source)) {
+        const filename = path.basename(source);
+        const filePath = path.join(PUBLIC_MODELS_DIR, filename);
+        if (filePath.startsWith(PUBLIC_MODELS_DIR) && fs.existsSync(filePath)) {
+          res.type('model/gltf-binary');
+          return res.sendFile(filePath);
+        }
+        return res.status(404).json({ message: 'Built-in 3D model file not found' });
+      }
+      let target;
+      try {
+        target = new URL(source);
+      } catch {
+        return res.status(415).json({ message: 'Unsupported 3D model URL' });
+      }
+      if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
+        return res.status(415).json({ message: 'Unsupported 3D model URL' });
+      }
+      return res.redirect(302, target.toString());
+    }
+
+    const encodedChunks = [];
+    for (let offset = 0; offset < metadata.sourceLength; offset += IMAGE_CHUNK_SIZE * 4) {
+      const offsets = [];
+      for (let batchOffset = offset; batchOffset < metadata.sourceLength && batchOffset < offset + IMAGE_CHUNK_SIZE * 4; batchOffset += IMAGE_CHUNK_SIZE) {
+        offsets.push(batchOffset);
+      }
+      const chunks = await Promise.all(offsets.map((chunkOffset) => readImageChunk(
+        id,
+        '$model3d',
+        chunkOffset,
+        Math.min(IMAGE_CHUNK_SIZE, metadata.sourceLength - chunkOffset)
+      )));
+      encodedChunks.push(...chunks);
+    }
+
+    const encodedModel = encodedChunks.join('').slice(dataUriMatch[0].length);
+    const glbBuffer = Buffer.from(encodedModel, 'base64');
+    if (glbBuffer.length < 12) {
+      return res.status(422).json({ message: '3D model data is invalid' });
+    }
+    res.type('model/gltf-binary');
+    return res.send(glbBuffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc Get all products (Filter ACTIVE for customer, All for admin)
 // @route GET /api/products
 const getProducts = async (req, res, next) => {
@@ -715,6 +843,7 @@ const createProduct = async (req, res) => {
       features,
       image,
       galleryImages,
+      model3d,
       categoryName,
       status = 'ACTIVE',
       isFeatured = true,
@@ -736,6 +865,10 @@ const createProduct = async (req, res) => {
     if (imageError) {
       return res.status(400).json({ message: imageError });
     }
+    const modelError = validateModelSource(model3d);
+    if (modelError) {
+      return res.status(400).json({ message: modelError });
+    }
 
     let variants = [];
     if (productType === 'VARIANT') {
@@ -746,7 +879,7 @@ const createProduct = async (req, res) => {
 
     const galleryResult = buildGallery(galleryImages || [], [], null, 'Product photos');
     if (galleryResult.error) return res.status(400).json({ message: galleryResult.error });
-    if (totalImageBytes({ image, contents, galleryImages: galleryResult.images, variants, availableColors: normalizedColors }) > MAX_TOTAL_IMAGE_BYTES) {
+    if (totalImageBytes({ image, model3d: model3d || '', contents, galleryImages: galleryResult.images, variants, availableColors: normalizedColors }) > MAX_TOTAL_IMAGE_BYTES) {
       return res.status(413).json({ message: TOO_MANY_IMAGE_BYTES });
     }
 
@@ -767,6 +900,7 @@ const createProduct = async (req, res) => {
       features: Array.isArray(features) ? features : [],
       image,
       galleryImages: galleryResult.images,
+      model3d: model3d || '',
       categoryName: categoryName || 'Mystery Box',
       status,
       isFeatured,
@@ -809,6 +943,11 @@ const updateProduct = async (req, res) => {
       );
       if (imageError) {
         return res.status(400).json({ message: imageError });
+      }
+      if (req.body.model3d !== undefined && !isProductModelReference(req.body.model3d, product._id)) {
+        const modelError = validateModelSource(req.body.model3d);
+        if (modelError) return res.status(400).json({ message: modelError });
+        product.model3d = req.body.model3d || '';
       }
 
       // Variants change only when the variant form sends them; the classic form leaves them alone.
@@ -923,6 +1062,7 @@ const duplicateProduct = async (req, res) => {
       features: sourceProduct.features,
       image: sourceProduct.image,
       galleryImages: sourceProduct.galleryImages,
+      model3d: sourceProduct.model3d || '',
       categoryName: sourceProduct.categoryName,
       status: 'DRAFT',
       isFeatured: false,
@@ -967,6 +1107,7 @@ module.exports = {
   getProducts,
   getProductById,
   getProductImage,
+  getProductModel,
   createProduct,
   updateProduct,
   duplicateProduct,

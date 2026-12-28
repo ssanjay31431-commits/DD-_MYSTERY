@@ -119,6 +119,11 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
           {product.tag ? (
             <span className="badge badge-new uppercase">{product.tag}</span>
           ) : null}
+          {(product.hasModel3d || /pant|trouser/i.test(`${product.tag || ''} ${product.name || ''}`)) && (
+            <span className="px-2 py-0.5 rounded-full bg-[#111111]/90 text-amber-300 text-[10px] font-bold uppercase tracking-wider shadow-sm">
+              3D View
+            </span>
+          )}
           {discount > 0 && <span className="badge badge-sale">-{discount}%</span>}
           {soldOut && <span className="badge badge-muted">Sold out</span>}
         </div>

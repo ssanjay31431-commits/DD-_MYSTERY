@@ -6,6 +6,7 @@ import { AdminSidebar } from '../components/AdminSidebar';
 import { useToast } from '../context/ToastContext';
 import { ImageUploader } from '../components/ImageUploader';
 import { MultiImageUploader } from '../components/MultiImageUploader';
+import { Model3dUploader } from '../components/Model3dUploader';
 
 const CLOTH_TYPES = ['T-Shirt', 'Hoodie', 'Shirt', 'Pant', 'Jacket', 'Sweatshirt', 'Co-ord Set'];
 const TOP_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
@@ -87,6 +88,7 @@ export const ClothingForm = () => {
   const [description, setDescription] = useState('');
   const [image, setImage] = useState('');
   const [galleryImages, setGalleryImages] = useState([]);
+  const [model3d, setModel3d] = useState('');
   const [status, setStatus] = useState('ACTIVE');
   const [stock, setStock] = useState(100);
   const [sku, setSku] = useState('');
@@ -126,6 +128,7 @@ export const ClothingForm = () => {
         setDescription(data.description || '');
         setImage(data.image || '');
         setGalleryImages(Array.isArray(data.galleryImages) ? data.galleryImages : []);
+        setModel3d(data.model3d || '');
         setStatus(data.status || 'ACTIVE');
         setStock(data.stock ?? 100);
         setSku(data.sku || '');
@@ -272,6 +275,9 @@ export const ClothingForm = () => {
           { name: 'Olive Green', hex: '#556B2F' }
         ].map((c) => buildColorEntry(c, DEFAULT_PANT_SIZES, 10))
       );
+      if (!model3d) {
+        setModel3d('/models/DD_Pant_Rack_Boutique.glb');
+      }
     } else if (clothType !== 'Pant' && !isEdit && availableSizes.every((s) => PANT_SIZES.includes(s))) {
       applySizes(DEFAULT_TOP_SIZES);
     }
@@ -346,6 +352,7 @@ export const ClothingForm = () => {
       fullDescription: description.trim(),
       image,
       galleryImages,
+      model3d,
       status,
       weight: weight.trim() || '350g',
       deliveryCharge: Number(deliveryCharge) || 0,
@@ -546,6 +553,12 @@ export const ClothingForm = () => {
               hint="Customers can swipe through these photos on the product page."
               value={galleryImages}
               onChange={setGalleryImages}
+            />
+
+            <Model3dUploader
+              label="3D Boutique Rack / Pant Model (.GLB) — Optional"
+              value={model3d}
+              onChange={setModel3d}
             />
 
             <div>
