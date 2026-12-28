@@ -115,10 +115,24 @@ export const ProductDetails = () => {
     API.get(`/products/${id}`, { signal: controller.signal })
       .then(({ data }) => {
         setProduct(data);
-        setColorPicked(false);
+        const requestedColor = searchParams.get('color');
+        const colorsList = Array.isArray(data?.availableColors) ? data.availableColors : [];
+        const matchedReq = requestedColor
+          ? colorsList.find((c) => {
+              const cn = String(c.name || '').toLowerCase().trim();
+              const rq = requestedColor.toLowerCase().trim();
+              return cn === rq || cn.includes(rq) || rq.includes(cn);
+            })
+          : null;
+        if (matchedReq) {
+          setSelectedColor(matchedReq.name);
+          setColorPicked(true);
+        } else {
+          setColorPicked(false);
+          setSelectedColor(colorsList.length > 0 ? (colorsList[0]?.name || '') : '');
+        }
         setViewMode('photos');
         setSelectedSize(Array.isArray(data?.availableSizes) && data.availableSizes.length > 0 ? data.availableSizes[0] : '');
-        setSelectedColor(Array.isArray(data?.availableColors) && data.availableColors.length > 0 ? (data.availableColors[0]?.name || '') : '');
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
@@ -276,7 +290,8 @@ export const ProductDetails = () => {
                   activeColor={selectedColor}
                   onSelectPantColor={handleRackPantSelect}
                   heightClass="h-[390px] sm:h-[440px]"
-                  title={`${currentProduct.name} · Studio 3D View`}
+                  title="DDMARKET"
+                  priceLabel={`₹${price}`}
                   compact
                 />
               </Suspense>
