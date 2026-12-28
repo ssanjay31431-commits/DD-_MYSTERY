@@ -68,6 +68,8 @@ const productSchema = new mongoose.Schema(
     image: { type: String, required: true },
     galleryImages: [{ type: String }], // extra views of the product (back, side, ...)
     galleryCount: { type: Number, default: 0 }, // kept in sync on save
+    model3d: { type: String, default: '' }, // optional .glb 3D model (rack or product)
+    hasModel3d: { type: Boolean, default: false },
     categoryName: { type: String, default: 'Mystery Box' },
     status: {
       type: String,
@@ -89,6 +91,7 @@ const productSchema = new mongoose.Schema(
 // Photo counts let product lists build gallery URLs without loading the base64 images.
 productSchema.pre('validate', function syncGalleryCounts() {
   this.galleryCount = Array.isArray(this.galleryImages) ? this.galleryImages.length : 0;
+  this.hasModel3d = Boolean(this.model3d);
   (this.variants || []).forEach((variant) => {
     variant.galleryCount = Array.isArray(variant.gallery) ? variant.gallery.length : 0;
   });

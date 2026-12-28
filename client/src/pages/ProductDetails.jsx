@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Sparkles, Check, Gift, Heart, Star, ArrowLeft, ShoppingBag, Zap, Award, ShieldCheck } from 'lucide-react';
+import { Sparkles, Check, Gift, Heart, Star, ArrowLeft, ShoppingBag, Zap, Award, ShieldCheck, Box, Image as ImageIcon } from 'lucide-react';
 import API from '../services/api';
 import { CardSkeleton } from '../components/common/SkeletonLoader';
 import { OptimizedImage } from '../components/common/OptimizedImage';
@@ -9,6 +9,10 @@ import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { safeSetSessionItem, sanitizeProduct } from '../utils/storage';
 import { isVariantProduct, findVariant, getDefaultVariant, variantPrice, toCartVariant } from '../utils/variants';
+
+const BoutiqueRack3DViewer = lazy(() =>
+  import('../components/product/BoutiqueRack3DViewer').then((m) => ({ default: m.BoutiqueRack3DViewer }))
+);
 
 const MAX_QUANTITY = 20;
 
@@ -22,6 +26,7 @@ export const ProductDetails = () => {
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [colorPicked, setColorPicked] = useState(false);
+  const [viewMode, setViewMode] = useState('photos');
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -67,6 +72,27 @@ export const ProductDetails = () => {
     return [...new Set(photos.filter(Boolean))];
   }, [product, selectedVariant, selectedColorObj, colorPicked, availableColors]);
 
+  const isPantProduct = Boolean(
+    product && /pant|trouser|chino|jeans|cargo/i.test(`${product.tag || ''} ${product.name || ''}`)
+  );
+  const has3dModel = Boolean(product && (product.hasModel3d || product.model3d || isPantProduct));
+  const resolvedModelUrl = useMemo(() => {
+    if (!product) return '';
+    if (
+      product.model3d &&
+      (/^\/models\//i.test(product.model3d) || /^https?:\/\//i.test(product.model3d) || /^\/api\//i.test(product.model3d))
+    ) {
+      return product.model3d;
+    }
+    if (product.hasModel3d || (product.model3d && product.model3d.startsWith('data:'))) {
+      return `${API.defaults.baseURL}/products/${product._id}/model`;
+    }
+    if (isPantProduct) {
+      return '/models/DD_Pant_Rack_Boutique.glb';
+    }
+    return '';
+  }, [product, isPantProduct]);
+
   // Keep the quantity within the chosen variant/cloth option's stock.
   useEffect(() => {
     if (!product) return;
@@ -90,6 +116,7 @@ export const ProductDetails = () => {
       .then(({ data }) => {
         setProduct(data);
         setColorPicked(false);
+        setViewMode('photos');
         setSelectedSize(Array.isArray(data?.availableSizes) && data.availableSizes.length > 0 ? data.availableSizes[0] : '');
         setSelectedColor(Array.isArray(data?.availableColors) && data.availableColors.length > 0 ? (data.availableColors[0]?.name || '') : '');
       })
@@ -168,6 +195,26 @@ export const ProductDetails = () => {
 
   const currentProduct = product;
   const isClothing = currentProduct.categoryName === 'DD Clothing';
+
+  const handleRackPantSelect = (clickedColor) => {
+    if (!clickedColor || !Array.isArray(currentProduct.availableColors) || currentProduct.availableColors.length === 0) return;
+    const token = clickedColor.toLowerCase().trim();
+    const matched = currentProduct.availableColors.find((c) => {
+      const name = String(c.name || '').toLowerCase().trim();
+      return name === token || name.includes(token) || token.includes(name);
+    });
+    if (!matched) return;
+    setSelectedColor(matched.name);
+    setColorPicked(true);
+    if (Array.isArray(matched.sizeStocks) && matched.sizeStocks.length > 0) {
+      const ok = matched.sizeStocks.some((s) => String(s.size).toLowerCase() === String(selectedSize).toLowerCase() && Number(s.stock) > 0);
+      if (!ok) {
+        const first = matched.sizeStocks.find((s) => Number(s.stock) > 0);
+        if (first) setSelectedSize(first.size);
+      }
+    }
+  };
+
   const isWishlisted = isInWishlist(currentProduct._id);
   const contents = currentProduct.contents || [];
   const price = selectedVariant ? variantPrice(currentProduct, selectedVariant) : (currentProduct.price || 499);
@@ -180,28 +227,82 @@ export const ProductDetails = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 bg-white p-4 sm:p-8 rounded-3xl border border-neutral-200 shadow-[var(--shadow-sm)]">
         
-        {/* Left Column: Product Image & Highlights */}
-        <div className="space-y-6">
-          <ProductGallery
-            images={views}
-            alt={selectedVariant ? `${currentProduct.name} – ${selectedVariant.name}` : currentProduct.name}
-            resetKey={selectedVariant?._id || (colorPicked ? `${currentProduct._id}-${selectedColor}` : currentProduct._id)}
-            contain={isClothing}
-          >
-            {currentProduct.tag && (
-              <span className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-white/95 border border-neutral-200 text-[#111111] font-semibold text-xs uppercase tracking-wider shadow-sm pointer-events-none">
-                {currentProduct.tag}
+        {/* Left Column: Product Image / 3D Boutique View & Highlights */}
+        <div className="space-y-4">
+          {has3dModel && resolvedModelUrl && (
+            <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-2xl bg-[#FFF7FA] border border-[#F3BFD1]">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('photos')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    viewMode === 'photos'
+                      ? 'bg-[#111111] !text-white shadow-sm'
+                      : 'text-neutral-700 hover:text-[#111111]'
+                  }`}
+                >
+                  <ImageIcon className="w-3.5 h-3.5" /> Photos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('3d')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    viewMode === '3d'
+                      ? 'bg-[#111111] !text-white shadow-sm'
+                      : 'text-[#B03A6C] hover:bg-pink-100/70'
+                  }`}
+                >
+                  <Box className="w-3.5 h-3.5" /> 3D Boutique Rack (HDRI)
+                </button>
+              </div>
+              <span className="text-[11px] font-medium text-neutral-500 pr-2">
+                {viewMode === '3d' ? 'Tap pant colour on rack' : '360° 3D available'}
               </span>
-            )}
+            </div>
+          )}
 
-            <button
-              onClick={() => toggleWishlist(currentProduct._id)}
-              className="absolute top-4 right-4 p-3 rounded-full bg-white/90 backdrop-blur-md border border-neutral-200 text-neutral-600 hover:text-rose-500 shadow-sm"
-              title="Save to Wishlist"
+          {viewMode === '3d' && has3dModel && resolvedModelUrl ? (
+            <div className="space-y-2">
+              <Suspense
+                fallback={
+                  <div className="h-[390px] sm:h-[440px] rounded-3xl bg-[#1a1019] border border-[#E69CB6] flex flex-col items-center justify-center gap-2 text-pink-100 text-xs font-semibold">
+                    <div className="w-8 h-8 rounded-full border-2 border-pink-400 border-t-transparent animate-spin" />
+                    Loading 3D Boutique Showroom...
+                  </div>
+                }
+              >
+                <BoutiqueRack3DViewer
+                  modelUrl={resolvedModelUrl}
+                  activeColor={selectedColor}
+                  onSelectPantColor={handleRackPantSelect}
+                  heightClass="h-[390px] sm:h-[440px]"
+                  title={`${currentProduct.name} · Studio 3D View`}
+                  compact
+                />
+              </Suspense>
+            </div>
+          ) : (
+            <ProductGallery
+              images={views}
+              alt={selectedVariant ? `${currentProduct.name} – ${selectedVariant.name}` : currentProduct.name}
+              resetKey={selectedVariant?._id || (colorPicked ? `${currentProduct._id}-${selectedColor}` : currentProduct._id)}
+              contain={isClothing}
             >
-              <Heart className={`w-5 h-5 ${isWishlisted ? 'text-rose-500 fill-rose-500' : ''}`} />
-            </button>
-          </ProductGallery>
+              {currentProduct.tag && (
+                <span className="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-white/95 border border-neutral-200 text-[#111111] font-semibold text-xs uppercase tracking-wider shadow-sm pointer-events-none">
+                  {currentProduct.tag}
+                </span>
+              )}
+
+              <button
+                onClick={() => toggleWishlist(currentProduct._id)}
+                className="absolute top-4 right-4 p-3 rounded-full bg-white/90 backdrop-blur-md border border-neutral-200 text-neutral-600 hover:text-rose-500 shadow-sm"
+                title="Save to Wishlist"
+              >
+                <Heart className={`w-5 h-5 ${isWishlisted ? 'text-rose-500 fill-rose-500' : ''}`} />
+              </button>
+            </ProductGallery>
+          )}
 
           {/* Highlights Checklist */}
           {currentProduct.highlights && currentProduct.highlights.length > 0 && (

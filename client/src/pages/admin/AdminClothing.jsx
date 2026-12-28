@@ -54,6 +54,7 @@ export const AdminClothing = () => {
   const [tagline, setTagline] = useState('Premium Everyday Wear');
   const [description, setDescription] = useState('');
   const [image, setImage] = useState('');
+  const [model3d, setModel3d] = useState('');
   const [stock, setStock] = useState(100);
   const [useSizes, setUseSizes] = useState(false);
   const [availableSizes, setAvailableSizes] = useState(DEFAULT_TOP_SIZES);
@@ -100,6 +101,7 @@ export const AdminClothing = () => {
       setTagline(prod.tagline || '');
       setDescription(prod.description);
       setImage(prod.image);
+      setModel3d(prod.model3d || '');
       setStock(prod.stock || 100);
       const loadedSizes = Array.isArray(prod.availableSizes) ? prod.availableSizes : [];
       setAvailableSizes(loadedSizes);
@@ -156,6 +158,28 @@ export const AdminClothing = () => {
     reader.readAsDataURL(file);
   };
 
+  const handleModelUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!/\.glb$/i.test(file.name)) {
+      addToast('Please select a .glb file', 'error');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      addToast('GLB file must be 8 MB or smaller', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const base64Part = reader.result.split(',')[1] || '';
+        setModel3d(`data:model/gltf-binary;base64,${base64Part}`);
+        addToast(`3D Model "${file.name}" ready!`);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!image) {
@@ -174,6 +198,7 @@ export const AdminClothing = () => {
       description: description.trim(),
       fullDescription: description.trim(),
       image,
+      model3d,
       ...(useSizes
         ? {
             variants: sizes
@@ -359,6 +384,43 @@ export const AdminClothing = () => {
               <label className="block font-bold text-[#111111]">Main Photo (Upload file or paste URL) *</label>
               <input type="file" accept="image/*" onChange={handleImageUpload} className="block text-xs text-neutral-600" />
               <input type="url" value={image.startsWith('data:') ? '' : image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-[#111111]" />
+            </div>
+
+            <div className="space-y-2 p-3 rounded-xl border border-amber-200 bg-amber-50/60">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="font-bold text-[#111111]">3D Boutique Rack / Pant Model (.GLB)</label>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setModel3d('/models/DD_Pant_Rack_Boutique.glb')}
+                    className="px-2 py-1 rounded-lg bg-[#111111] text-white font-bold text-[10px]"
+                  >
+                    Use 3D Pant Rack
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModel3d('/models/DD_Lycra_Pant_Single.glb')}
+                    className="px-2 py-1 rounded-lg bg-white border border-neutral-300 text-[#111111] font-bold text-[10px]"
+                  >
+                    Use Single 3D Pant
+                  </button>
+                  {model3d && (
+                    <button
+                      type="button"
+                      onClick={() => setModel3d('')}
+                      className="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px]"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+              <input type="file" accept=".glb" onChange={handleModelUpload} className="block text-xs text-neutral-600" />
+              {model3d && (
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  3D Model attached ({model3d.startsWith('data:') ? 'Uploaded GLB' : model3d})
+                </p>
+              )}
             </div>
 
             <div className="space-y-3">

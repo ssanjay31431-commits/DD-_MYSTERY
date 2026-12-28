@@ -125,6 +125,11 @@ export const AdminClothing = () => {
                         {prod.tag}
                       </span>
                     )}
+                    {prod.hasModel3d && (
+                      <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-amber-400/90 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow">
+                        3D GLB
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex justify-between items-start gap-2 mb-1">

@@ -4,6 +4,7 @@ const {
   getProducts,
   getProductById,
   getProductImage,
+  getProductModel,
   createProduct,
   updateProduct,
   duplicateProduct,
@@ -21,6 +22,7 @@ router.get('/:id/image/gallery/:galleryIndex', getProductImage);
 router.get('/:id/image/color/:colorIndex', getProductImage);
 router.get('/:id/image/variant/:variantId', getProductImage);
 router.get('/:id/image/variant/:variantId/gallery/:galleryIndex', getProductImage);
+router.get('/:id/model', getProductModel);
 
 router.route('/:id')
   .get(getProductById)

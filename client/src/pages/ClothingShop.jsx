@@ -1,9 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { Shirt, Search, Sparkles } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Shirt, Search, Sparkles, Box, ArrowDown } from 'lucide-react';
 import API from '../services/api';
 import { ProductCard } from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/common/SkeletonLoader';
 import { EmptyState } from '../components/common/EmptyState';
+
+const BoutiqueRack3DViewer = lazy(() =>
+  import('../components/product/BoutiqueRack3DViewer').then((m) => ({ default: m.BoutiqueRack3DViewer }))
+);
+
+const RACK_SHOWROOM_COLORS = [
+  { name: 'Black', hex: '#161618' },
+  { name: 'Olive Green', hex: '#4F5E32' },
+  { name: 'Grey', hex: '#8D939A' },
+  { name: 'Beige', hex: '#CAB69B' },
+  { name: 'Brown', hex: '#5C3F2E' },
+  { name: 'Charcoal', hex: '#333840' },
+  { name: 'Navy Blue', hex: '#192A4C' }
+];
 
 const CLOTH_FILTERS = ['All', 'T-Shirt', 'Hoodie', 'Shirt', 'Pant', 'Jacket', 'Co-ord'];
 
@@ -15,6 +29,7 @@ export const ClothingShop = () => {
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
   const [error, setError] = useState('');
+  const [rackColor, setRackColor] = useState('Black');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,8 +89,85 @@ export const ClothingShop = () => {
         </p>
       </div>
 
+      {/* Interactive 3D Boutique Pant Rack Showroom */}
+      <section className="rounded-3xl bg-white/95 border border-[#F3BFD1] p-4 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF7FA] border border-[#F3BFD1] text-[11px] font-bold uppercase tracking-wider text-[#B03A6C]">
+              <Box className="w-3.5 h-3.5" /> Interactive 3D Boutique Showroom
+            </span>
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#111111]">
+              Luxury Pant Rack — Spin, Inspect &amp; Shop Colours
+            </h2>
+            <p className="text-xs sm:text-sm text-neutral-600">
+              Preview our 7 tailored trouser shades under studio spotlights. Tap a shade on the rack or below to inspect.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveFilter('Pant');
+              setPage(1);
+              document.getElementById('clothing-catalog-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#111111] hover:bg-[#2a2a2a] text-white text-xs font-semibold transition-colors shrink-0"
+          >
+            Browse All Pants <ArrowDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <Suspense
+          fallback={
+            <div className="h-[360px] sm:h-[430px] rounded-3xl bg-[#1a1019] border border-[#E69CB6] flex flex-col items-center justify-center gap-2 text-pink-100 text-xs font-semibold">
+              <div className="w-8 h-8 rounded-full border-2 border-pink-400 border-t-transparent animate-spin" />
+              Preparing 3D Boutique Pant Rack...
+            </div>
+          }
+        >
+          <BoutiqueRack3DViewer
+            modelUrl="/models/DD_Pant_Rack_Boutique.glb"
+            activeColor={rackColor}
+            onSelectPantColor={(colorLabel) => setRackColor(colorLabel)}
+            heightClass="h-[360px] sm:h-[430px]"
+            title="DDMarket Boutique Rack · HDRI & Volumetric Lighting"
+          />
+        </Suspense>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-neutral-600 mr-1">Selected Rack Shade:</span>
+            {RACK_SHOWROOM_COLORS.map((col) => {
+              const selected = rackColor.toLowerCase() === col.name.toLowerCase();
+              return (
+                <button
+                  key={col.name}
+                  type="button"
+                  onClick={() => setRackColor(col.name)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all ${
+                    selected
+                      ? 'bg-[#111111] text-white border-[#111111] shadow-sm'
+                      : 'bg-[#FFF7FA] text-neutral-700 border-[#F3BFD1] hover:border-[#111111]'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-neutral-300"
+                    style={{ backgroundColor: col.hex }}
+                  />
+                  {col.name}
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="text-xs font-semibold text-[#B03A6C]">
+            Highlighting: {rackColor}
+          </span>
+        </div>
+      </section>
+
       {/* Search + Category Filter Pills */}
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div id="clothing-catalog-grid" className="max-w-2xl mx-auto space-y-4 scroll-mt-6">
         <div className="max-w-md mx-auto relative">
           <Search className="w-4 h-4 text-neutral-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
