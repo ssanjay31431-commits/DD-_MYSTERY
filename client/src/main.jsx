@@ -1,10 +1,37 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import App from './App';
+import API from './services/api';
 import './index.css';
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '637646427248-vqdpama7cu5e8tn0q91od64h8j2e46cu.apps.googleusercontent.com';
+const DEFAULT_GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+  '637646427248-vqdpama7cu5e8tn0q91od64h8j2e46cu.apps.googleusercontent.com';
+
+const RootWithGoogleOAuth = () => {
+  const [clientId, setClientId] = useState(DEFAULT_GOOGLE_CLIENT_ID);
+
+  useEffect(() => {
+    let active = true;
+    API.get('/auth/google-config', { timeout: 4000 })
+      .then(({ data }) => {
+        if (active && data?.clientId && data.clientId !== clientId) {
+          setClientId(data.clientId);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <GoogleOAuthProvider key={clientId} clientId={clientId}>
+      <App />
+    </GoogleOAuthProvider>
+  );
+};
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -47,9 +74,7 @@ class ErrorBoundary extends React.Component {
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-        <App />
-      </GoogleOAuthProvider>
+      <RootWithGoogleOAuth />
     </ErrorBoundary>
   </React.StrictMode>
 );

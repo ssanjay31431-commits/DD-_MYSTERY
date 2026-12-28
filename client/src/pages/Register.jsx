@@ -13,6 +13,7 @@ export const Register = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
 
   const { register, googleLogin } = useAuth();
   const { addToast } = useToast();
@@ -22,7 +23,9 @@ export const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setAuthError('');
     if (password !== confirmPassword) {
+      setAuthError('Passwords do not match');
       addToast('Passwords do not match', 'error');
       return;
     }
@@ -31,23 +34,25 @@ export const Register = () => {
       await register({ name, email, phone, password });
       navigate(redirect);
     } catch (err) {
-      console.error(err);
+      setAuthError(err?.message || 'Registration failed.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleSuccess = async (credentialResponse) => {
-    if (!credentialResponse.credential) return;
+    if (!credentialResponse?.credential) return;
+    setAuthError('');
     try {
       await googleLogin(credentialResponse.credential);
       navigate(redirect);
     } catch (err) {
-      console.error(err);
+      setAuthError(err?.message || 'Google sign-in could not be verified. Please try again.');
     }
   };
 
   const handleGoogleError = () => {
+    setAuthError('Google Sign-In failed. Please try again or register with email.');
     addToast('Google Sign-In failed. Please try again.', 'error');
   };
 
@@ -71,11 +76,18 @@ export const Register = () => {
           </p>
         </div>
 
+        {authError && (
+          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-left" role="alert">
+            {authError}
+          </div>
+        )}
+
         {/* Continue with Google */}
         <div className="flex justify-center w-full">
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={handleGoogleError}
+            use_fedcm_for_prompt={false}
             theme="outline"
             shape="pill"
             text="signup_with"

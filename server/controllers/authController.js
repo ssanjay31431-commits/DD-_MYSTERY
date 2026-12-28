@@ -3,7 +3,24 @@ const generateToken = require('../utils/generateToken');
 const { OAuth2Client } = require('google-auth-library');
 const { isEmail, isPlainString } = require('../middleware/securityMiddleware');
 
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const cleanClientId = (raw) => String(raw || '').trim().replace(/^["']|["']$/g, '').trim();
+
+const getAllowedGoogleAudiences = () => {
+  const combined = [process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_IDS]
+    .filter(Boolean)
+    .join(',');
+  return [...new Set(combined.split(',').map(cleanClientId).filter(Boolean))];
+};
+
+let cachedClient = null;
+let cachedClientId = '';
+const getGoogleClient = (primaryClientId) => {
+  if (!cachedClient || cachedClientId !== primaryClientId) {
+    cachedClient = new OAuth2Client(primaryClientId);
+    cachedClientId = primaryClientId;
+  }
+  return cachedClient;
+};
 
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
@@ -147,6 +164,14 @@ const loginUser = async (req, res) => {
   }
 };
 
+// @desc Public Google OAuth Client ID so frontend always requests tokens matching backend audience
+// @route GET /api/auth/google-config
+const getGoogleConfig = (req, res) => {
+  const audiences = getAllowedGoogleAudiences();
+  res.set('Cache-Control', 'no-store');
+  res.json({ clientId: audiences[0] || '' });
+};
+
 // @desc Authenticate with Google OAuth 2.0 / ID Token
 // @route POST /api/auth/google
 const googleAuth = async (req, res) => {
@@ -158,7 +183,8 @@ const googleAuth = async (req, res) => {
       return res.status(400).json({ message: 'Google credential / ID token is required' });
     }
 
-    if (!process.env.GOOGLE_CLIENT_ID) {
+    const audiences = getAllowedGoogleAudiences();
+    if (audiences.length === 0) {
       console.error('[Auth] Google sign-in attempted but GOOGLE_CLIENT_ID is not configured');
       return res.status(503).json({ message: 'Google sign-in is not available right now' });
     }
@@ -166,14 +192,26 @@ const googleAuth = async (req, res) => {
     // Only a token whose signature, issuer, audience and expiry Google's library accepts is trusted.
     let payload = null;
     try {
-      const ticket = await googleClient.verifyIdToken({
+      const client = getGoogleClient(audiences[0]);
+      const ticket = await client.verifyIdToken({
         idToken: tokenToVerify,
-        audience: process.env.GOOGLE_CLIENT_ID
+        audience: audiences.length === 1 ? audiences[0] : audiences
       });
       payload = ticket.getPayload();
     } catch (err) {
-      console.warn('[Auth] Google ID token rejected', { name: err?.name || 'Error' });
-      return res.status(401).json({ message: 'Google sign-in could not be verified. Please try again.' });
+      const msg = String(err?.message || '');
+      const reason = /audience|recipient/i.test(msg)
+        ? 'audience_mismatch'
+        : /late|expired|exp/i.test(msg)
+          ? 'token_expired'
+          : /signature|pem|jwt/i.test(msg)
+            ? 'invalid_signature'
+            : 'verification_error';
+      console.warn('[Auth] Google ID token rejected', { name: err?.name || 'Error', reason });
+      const userMessage = reason === 'token_expired'
+        ? 'Google sign-in session expired. Please click Continue with Google again.'
+        : 'Google sign-in could not be verified. Please try again.';
+      return res.status(401).json({ message: userMessage });
     }
 
     if (!payload || !payload.email || !payload.sub) {
@@ -321,4 +359,4 @@ const updateUserProfile = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, googleAuth, getUserProfile, updateUserProfile };
+module.exports = { registerUser, loginUser, googleAuth, getGoogleConfig, getUserProfile, updateUserProfile };
