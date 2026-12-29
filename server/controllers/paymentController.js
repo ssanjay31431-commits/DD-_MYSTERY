@@ -15,7 +15,7 @@ const {
   releaseExpiredReservations,
   reservationExpiry
 } = require('../utils/variantStock');
-const { checkClothOptionStock, deductClothStockForOrder } = require('../utils/clothStock');
+const { checkClothOptionStock, deductClothStockForOrder, resolveClothOptionPrice } = require('../utils/clothStock');
 const { isObjectId, isOrderReference, isPlainString, sameId } = require('../middleware/securityMiddleware');
 
 const MAX_CHECKOUT_ITEMS = 20;
@@ -290,7 +290,9 @@ const createCashfreeOrder = async (req, res, next) => {
         reservationLines.push({ product: dbProduct._id, variantId: variant._id, quantity });
       }
 
-      const unitPrice = variant && variant.price > 0 ? Number(variant.price) : Number(dbProduct.price);
+      const rawCustomization = item.customization || item.customizationSnapshot || {};
+      const customization = rawCustomization && typeof rawCustomization === 'object' && !Array.isArray(rawCustomization) ? rawCustomization : {};
+      const unitPrice = variant && variant.price > 0 ? Number(variant.price) : resolveClothOptionPrice(dbProduct, customization);
       if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
         return res.status(400).json({ message: `${dbProduct.name} cannot be purchased right now` });
       }
@@ -299,8 +301,6 @@ const createCashfreeOrder = async (req, res, next) => {
       const variantImage = variant
         ? `${req.protocol}://${req.get('host')}/api/products/${dbProduct._id}/image/variant/${variant._id}`
         : '';
-      const rawCustomization = item.customization || item.customizationSnapshot || {};
-      const customization = rawCustomization && typeof rawCustomization === 'object' && !Array.isArray(rawCustomization) ? rawCustomization : {};
       if (!variant) {
         const clothStock = checkClothOptionStock(dbProduct, customization);
         if (clothStock.tracked) {

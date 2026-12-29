@@ -55,6 +55,14 @@ export const ProductDetails = () => {
   const availableStock = selectedVariant ? Math.max(0, selectedVariant.stock || 0) : clothOptionStock;
   const isSelectedSoldOut = availableStock !== null && availableStock <= 0;
   const maxQuantity = availableStock !== null ? Math.min(MAX_QUANTITY, Math.max(1, availableStock)) : MAX_QUANTITY;
+  const selectedSizePriceObj = !hasVariants && selectedSize && Array.isArray(product?.sizePrices)
+    ? product.sizePrices.find((sp) => String(sp.size || '').trim().toLowerCase() === String(selectedSize).trim().toLowerCase())
+    : null;
+  const hasDistinctSizePrices = useMemo(() => {
+    const list = Array.isArray(product?.sizePrices) ? product.sizePrices : [];
+    const prices = list.map((s) => Number(s.price)).filter((n) => n > 0);
+    return prices.length > 0 && new Set([...prices, Number(product?.price)]).size > 1;
+  }, [product?.sizePrices, product?.price]);
 
   // Photos to swipe through:
   // On initial page load (`!colorPicked`), keep the Main Photo (`product.image`) first.
@@ -181,12 +189,17 @@ export const ProductDetails = () => {
     if (!selectedVariant && selectedColorObj?.image) {
       sanitizedBuyNowProduct.image = selectedColorObj.image;
     }
+    const buyNowUnitPrice = selectedVariant
+      ? variantPrice(targetProduct, selectedVariant)
+      : (selectedSizePriceObj && Number(selectedSizePriceObj.price) > 0
+          ? Number(selectedSizePriceObj.price)
+          : (targetProduct.price || 499));
     const buyNowItem = {
       _id: `buynow_${Date.now()}`,
       product: sanitizedBuyNowProduct,
       customization: customizationDefault,
       quantity: quantity,
-      unitPrice: selectedVariant ? variantPrice(targetProduct, selectedVariant) : (targetProduct.price || 499),
+      unitPrice: buyNowUnitPrice,
       variant: toCartVariant(selectedVariant)
     };
     safeSetSessionItem('dd_buynow_item', buyNowItem);
@@ -231,7 +244,14 @@ export const ProductDetails = () => {
 
   const isWishlisted = isInWishlist(currentProduct._id);
   const contents = currentProduct.contents || [];
-  const price = selectedVariant ? variantPrice(currentProduct, selectedVariant) : (currentProduct.price || 499);
+  const price = selectedVariant
+    ? variantPrice(currentProduct, selectedVariant)
+    : (selectedSizePriceObj && Number(selectedSizePriceObj.price) > 0
+        ? Number(selectedSizePriceObj.price)
+        : (currentProduct.price || 499));
+  const compareOriginalPrice = !selectedVariant && selectedSizePriceObj && Number(selectedSizePriceObj.originalPrice) > price
+    ? Number(selectedSizePriceObj.originalPrice)
+    : (Number(currentProduct.originalPrice) > price ? Number(currentProduct.originalPrice) : 0);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -357,8 +377,8 @@ export const ProductDetails = () => {
 
             <div className="flex items-center gap-4 mt-3 pb-4 border-b border-neutral-200">
               <span className="text-4xl font-bold text-[#111111]">₹{price}</span>
-              {currentProduct.originalPrice > price && (
-                <span className="text-lg text-neutral-400 line-through">₹{currentProduct.originalPrice}</span>
+              {compareOriginalPrice > price && (
+                <span className="text-lg text-neutral-400 line-through">₹{compareOriginalPrice}</span>
               )}
               <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                 Full Online Payment
@@ -480,6 +500,8 @@ export const ProductDetails = () => {
                     const active = selectedSize === sz;
                     const szStock = getColorSizeStock(selectedColorObj, sz);
                     const out = szStock !== null && szStock <= 0;
+                    const sp = (currentProduct.sizePrices || []).find((p) => String(p.size || '').trim().toLowerCase() === String(sz).trim().toLowerCase());
+                    const szPrice = sp && Number(sp.price) > 0 ? Number(sp.price) : Number(currentProduct.price);
                     return (
                       <button
                         key={sz}
@@ -494,7 +516,7 @@ export const ProductDetails = () => {
                             : 'border-[#F3BFD1] bg-[#FFF7FA] text-neutral-700 hover:border-[#111111]'
                         } ${out ? 'opacity-40 line-through cursor-not-allowed' : ''}`}
                       >
-                        {sz}
+                        {sz}{hasDistinctSizePrices ? ` · ₹${szPrice}` : ''}
                       </button>
                     );
                   })}

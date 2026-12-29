@@ -34,6 +34,15 @@ const sizeStockSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const sizePriceSchema = new mongoose.Schema(
+  {
+    size: { type: String, required: true, trim: true, maxlength: 32 },
+    price: { type: Number, min: 1, required: true },
+    originalPrice: { type: Number, min: 0, default: null }
+  },
+  { _id: false }
+);
+
 const colorOptionSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 40 },
@@ -53,6 +62,7 @@ const productSchema = new mongoose.Schema(
     productType: { type: String, enum: ['SINGLE', 'VARIANT'], default: 'SINGLE' },
     variants: { type: [variantSchema], default: [] },
     availableSizes: { type: [String], default: [] },
+    sizePrices: { type: [sizePriceSchema], default: [] },
     availableColors: { type: [colorOptionSchema], default: [] },
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },

@@ -115,8 +115,25 @@ const deductClothStockForOrder = async (Product, orderItems = []) => {
   }
 };
 
+const resolveClothOptionPrice = (product, customization = {}) => {
+  const basePrice = Number(product?.price) || 0;
+  if (!product || product.productType === 'VARIANT') return basePrice;
+  const sizePrices = Array.isArray(product.sizePrices) ? product.sizePrices : [];
+  if (sizePrices.length === 0) return basePrice;
+
+  const requestedSize = String(customization?.selectedSize || '').trim().toLowerCase();
+  if (!requestedSize) return basePrice;
+
+  const match = sizePrices.find((sp) => String(sp.size || '').trim().toLowerCase() === requestedSize);
+  if (match && Number.isFinite(Number(match.price)) && Number(match.price) > 0) {
+    return Number(match.price);
+  }
+  return basePrice;
+};
+
 module.exports = {
   checkClothOptionStock,
   computeTotalClothStock,
-  deductClothStockForOrder
+  deductClothStockForOrder,
+  resolveClothOptionPrice
 };

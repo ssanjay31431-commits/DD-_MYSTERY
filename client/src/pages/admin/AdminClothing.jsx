@@ -23,6 +23,18 @@ const buildModalColor = (c, nextSizes = [], fallbackQty = 10) => {
   return { name: c.name, hex: c.hex || '#111111', image: c.image || '', stock, sizeStocks };
 };
 
+const syncModalSizePrices = (prev = [], nextSizes = [], fallbackPrice = 599) => {
+  const map = new Map((prev || []).map((p) => [String(p.size).toLowerCase(), p]));
+  return nextSizes.map((sz) => {
+    const existing = map.get(String(sz).toLowerCase());
+    return {
+      size: sz,
+      price: existing && Number(existing.price) > 0 ? existing.price : fallbackPrice,
+      originalPrice: existing && existing.originalPrice ? existing.originalPrice : ''
+    };
+  });
+};
+
 const COLOR_PRESETS = [
   { name: 'Black', hex: '#111111' },
   { name: 'White', hex: '#FFFFFF' },
@@ -58,6 +70,7 @@ export const AdminClothing = () => {
   const [stock, setStock] = useState(100);
   const [useSizes, setUseSizes] = useState(false);
   const [availableSizes, setAvailableSizes] = useState(DEFAULT_TOP_SIZES);
+  const [sizePrices, setSizePrices] = useState(() => syncModalSizePrices([], DEFAULT_TOP_SIZES, 599));
   const [availableColors, setAvailableColors] = useState(() =>
     [
       { name: 'Black', hex: '#111111' },
@@ -105,6 +118,7 @@ export const AdminClothing = () => {
       setStock(prod.stock || 100);
       const loadedSizes = Array.isArray(prod.availableSizes) ? prod.availableSizes : [];
       setAvailableSizes(loadedSizes);
+      setSizePrices(syncModalSizePrices(prod.sizePrices || [], loadedSizes, prod.price || 599));
       setAvailableColors(
         Array.isArray(prod.availableColors)
           ? prod.availableColors.map((c) => buildModalColor(c, loadedSizes, c.stock ?? 0))
@@ -136,6 +150,7 @@ export const AdminClothing = () => {
       setStock(100);
       setUseSizes(false);
       setAvailableSizes(DEFAULT_TOP_SIZES);
+      setSizePrices(syncModalSizePrices([], DEFAULT_TOP_SIZES, 599));
       setAvailableColors(
         [
           { name: 'Black', hex: '#111111' },
@@ -218,6 +233,12 @@ export const AdminClothing = () => {
               : Math.max(0, Number(stock) || 0),
             contents: [],
             availableSizes,
+            sizePrices: availableSizes.map((sz) => {
+              const found = sizePrices.find((p) => String(p.size).toLowerCase() === String(sz).toLowerCase());
+              const szPrice = found && Number(found.price) > 0 ? Number(found.price) : Number(price);
+              const szOrig = found && Number(found.originalPrice) > 0 ? Number(found.originalPrice) : null;
+              return { size: sz, price: szPrice, ...(szOrig ? { originalPrice: szOrig } : {}) };
+            }),
             availableColors: availableColors.map((c) => ({
               name: c.name,
               hex: c.hex,
@@ -447,11 +468,13 @@ export const AdminClothing = () => {
                       <button type="button" onClick={() => {
                         const next = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
                         setAvailableSizes(next);
+                        setSizePrices((prev) => syncModalSizePrices(prev, next, Number(price) || 599));
                         setAvailableColors((prev) => prev.map((c) => buildModalColor(c, next, 10)));
                       }} className="px-2 py-0.5 rounded bg-pink-100 text-pink-800 font-bold">Full Top (XS-XXL)</button>
                       <button type="button" onClick={() => {
                         const next = ['28', '30', '32', '34', '36', '38', '40'];
                         setAvailableSizes(next);
+                        setSizePrices((prev) => syncModalSizePrices(prev, next, Number(price) || 599));
                         setAvailableColors((prev) => prev.map((c) => buildModalColor(c, next, 10)));
                       }} className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Full Pant (28-40)</button>
                     </div>
@@ -468,6 +491,7 @@ export const AdminClothing = () => {
                               ? availableSizes.filter((x) => x !== sz)
                               : [...availableSizes, sz];
                             setAvailableSizes(next);
+                            setSizePrices((prev) => syncModalSizePrices(prev, next, Number(price) || 599));
                             setAvailableColors((prev) => prev.map((c) => buildModalColor(c, next, 10)));
                           }}
                           className={`px-2 py-1 rounded-lg font-bold border ${active ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-neutral-700 border-neutral-300'}`}
@@ -477,6 +501,44 @@ export const AdminClothing = () => {
                       );
                     })}
                   </div>
+
+                  {availableSizes.length > 0 && (
+                    <div className="space-y-1.5 pt-2 border-t border-neutral-200">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#111111]">Price per Size (₹)</span>
+                        <button
+                          type="button"
+                          onClick={() => setSizePrices(availableSizes.map((sz) => ({ size: sz, price: Number(price) || 599, originalPrice: '' })))}
+                          className="px-2 py-0.5 rounded bg-neutral-200 text-[#111111] font-bold text-[10px]"
+                        >
+                          Copy Base (₹{price})
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                        {availableSizes.map((sz) => {
+                          const entry = sizePrices.find((p) => String(p.size).toLowerCase() === String(sz).toLowerCase());
+                          return (
+                            <div key={sz} className="p-1.5 rounded-lg bg-white border border-neutral-200">
+                              <span className="block text-[10px] font-bold text-neutral-600">{sz}</span>
+                              <input
+                                type="number"
+                                min="1"
+                                value={entry ? entry.price : price}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setSizePrices((prev) => {
+                                    const synced = syncModalSizePrices(prev, availableSizes, Number(price) || 599);
+                                    return synced.map((p) => (String(p.size).toLowerCase() === String(sz).toLowerCase() ? { ...p, price: val } : p));
+                                  });
+                                }}
+                                className="w-full px-1.5 py-0.5 rounded border border-neutral-200 text-[#111111] font-bold"
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
                     <span className="font-bold text-[#111111]">Quick Colours ({availableColors.length})</span>

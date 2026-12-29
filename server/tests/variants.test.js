@@ -422,3 +422,88 @@ describe('Extra photos (front, back, side views)', () => {
     assert.equal(tooMany.status, 400);
   });
 });
+
+describe('Per-size clothing pricing', () => {
+  let pantProduct;
+
+  test('each size stores and updates its own selling price, and cart & checkout charge the exact DB size price', async () => {
+    const created = await request(app).post('/api/products').set(auth(adminToken)).send({
+      name: 'Cargo Jogger Pant Size Pricing',
+      categoryName: 'DD Clothing',
+      tag: 'Pant',
+      price: 1099,
+      originalPrice: 1500,
+      description: 'Cargo trouser with per-size price',
+      image: PNG,
+      productType: 'SINGLE',
+      availableSizes: ['28', '38 to 42', '46 to 50'],
+      sizePrices: [
+        { size: '28', price: 1099, originalPrice: 1500 },
+        { size: '38 to 42', price: 1199, originalPrice: 1600 },
+        { size: '46 to 50', price: 1299, originalPrice: 1700 }
+      ],
+      availableColors: [
+        {
+          name: 'Black',
+          hex: '#111111',
+          sizeStocks: [
+            { size: '28', stock: 5 },
+            { size: '38 to 42', stock: 5 },
+            { size: '46 to 50', stock: 5 }
+          ]
+        }
+      ]
+    });
+    assert.equal(created.status, 201, created.body.message);
+    pantProduct = created.body;
+    assert.equal(pantProduct.sizePrices.length, 3);
+    assert.equal(pantProduct.sizePrices[2].price, 1299);
+
+    const cartRes = await request(app).post('/api/cart/add').set(auth(customerToken)).send({
+      productId: pantProduct._id,
+      quantity: 1,
+      customization: {
+        recipientName: 'DD Clothing Order',
+        birthdayDate: '2026-12-29',
+        favoriteColor: 'Black',
+        theme: 'Size 46 to 50',
+        selectedSize: '46 to 50',
+        selectedColor: 'Black'
+      }
+    });
+    assert.equal(cartRes.status, 201, cartRes.body.message);
+    const addedLine = cartRes.body.items[cartRes.body.items.length - 1];
+    assert.equal(addedLine.unitPrice, 1299);
+
+    const payRes = await checkout([
+      {
+        product: { _id: pantProduct._id },
+        quantity: 1,
+        unitPrice: 1,
+        customization: { selectedSize: '38 to 42', selectedColor: 'Black' }
+      }
+    ]);
+    assert.equal(payRes.status, 201, payRes.body.message);
+    assert.equal(payRes.body.amount, 1199, 'checkout must enforce size price from database');
+
+    const updated = await request(app).put(`/api/products/${pantProduct._id}`).set(auth(adminToken)).send({
+      sizePrices: [
+        { size: '28', price: 1099 },
+        { size: '38 to 42', price: 1349 },
+        { size: '46 to 50', price: 1499 }
+      ]
+    });
+    assert.equal(updated.status, 200, updated.body.message);
+    assert.equal(updated.body.sizePrices.find((s) => s.size === '46 to 50').price, 1499);
+
+    const payUpdated = await checkout([
+      {
+        product: { _id: pantProduct._id },
+        quantity: 1,
+        customization: { selectedSize: '46 to 50', selectedColor: 'Black' }
+      }
+    ]);
+    assert.equal(payUpdated.status, 201, payUpdated.body.message);
+    assert.equal(payUpdated.body.amount, 1499);
+  });
+});

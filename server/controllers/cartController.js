@@ -1,7 +1,7 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const { isObjectId } = require('../middleware/securityMiddleware');
-const { checkClothOptionStock } = require('../utils/clothStock');
+const { checkClothOptionStock, resolveClothOptionPrice } = require('../utils/clothStock');
 
 const MAX_CART_QUANTITY = 20;
 const toQuantity = (value) => Math.min(MAX_CART_QUANTITY, Math.max(1, parseInt(value, 10) || 1));
@@ -80,7 +80,7 @@ const addToCart = async (req, res) => {
       product: product._id,
       customization,
       quantity,
-      unitPrice: variant && variant.price > 0 ? variant.price : product.price,
+      unitPrice: variant && variant.price > 0 ? variant.price : resolveClothOptionPrice(product, customization),
       ...(colorImage ? { colorImage } : {}),
       ...(variant ? {
         variantId: variant._id,

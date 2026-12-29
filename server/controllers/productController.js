@@ -21,7 +21,7 @@ const PRODUCT_RESPONSE_FIELDS = [
   // Variant data without the (large) image strings; images are served by URL.
   'productType', 'variants._id', 'variants.name', 'variants.price', 'variants.stock',
   'variants.sku', 'variants.isDefault', 'variants.sortOrder', 'variants.active',
-  'availableSizes', 'availableColors.name', 'availableColors.hex', 'availableColors.hasImage', 'availableColors.stock', 'availableColors.sizeStocks',
+  'availableSizes', 'sizePrices', 'availableColors.name', 'availableColors.hex', 'availableColors.hasImage', 'availableColors.stock', 'availableColors.sizeStocks',
   'galleryCount', 'variants.galleryCount', 'hasModel3d'
 ].join(' ');
 
@@ -49,6 +49,32 @@ const normalizeAvailableSizes = (input) => {
     if (sizes.length >= MAX_CLOTH_OPTIONS) break;
   }
   return sizes;
+};
+
+const normalizeSizePrices = (input) => {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set();
+  const entries = [];
+  for (const raw of input) {
+    if (!raw || typeof raw !== 'object') continue;
+    const size = typeof raw.size === 'string' ? raw.size.trim().slice(0, 32) : '';
+    if (!size) continue;
+    const key = size.toLowerCase();
+    if (seen.has(key)) continue;
+    const price = Number(raw.price);
+    if (!Number.isFinite(price) || price <= 0) continue;
+    seen.add(key);
+    const orig = raw.originalPrice !== undefined && raw.originalPrice !== null && raw.originalPrice !== ''
+      ? Number(raw.originalPrice)
+      : null;
+    entries.push({
+      size,
+      price,
+      originalPrice: Number.isFinite(orig) && orig > 0 ? orig : null
+    });
+    if (entries.length >= MAX_CLOTH_OPTIONS) break;
+  }
+  return entries;
 };
 
 const normalizeAvailableColors = (input, existingProduct = null) => {
@@ -172,11 +198,13 @@ const serializeProduct = (product, req) => {
         gallery: galleryUrls(variant.galleryCount, `${base}/variant/${variant._id}`)
       }));
     result.availableSizes = Array.isArray(result.availableSizes) ? result.availableSizes : [];
+    result.sizePrices = Array.isArray(result.sizePrices) ? result.sizePrices : [];
     result.availableColors = serializeAvailableColors(result.availableColors, base);
     // The listing's stock is the total across variants.
     result.stock = result.variants.reduce((sum, variant) => sum + variant.stock, 0);
   } else {
     result.availableSizes = Array.isArray(result.availableSizes) ? result.availableSizes : [];
+    result.sizePrices = Array.isArray(result.sizePrices) ? result.sizePrices : [];
     result.availableColors = serializeAvailableColors(result.availableColors, base);
     result.variants = [];
   }
@@ -913,6 +941,7 @@ const createProduct = async (req, res) => {
       productType,
       variants,
       availableSizes: normalizeAvailableSizes(req.body.availableSizes),
+      sizePrices: normalizeSizePrices(req.body.sizePrices),
       availableColors: normalizedColors
     });
 
@@ -1007,6 +1036,9 @@ const updateProduct = async (req, res) => {
       if (req.body.availableSizes !== undefined) {
         product.availableSizes = normalizeAvailableSizes(req.body.availableSizes);
       }
+      if (req.body.sizePrices !== undefined) {
+        product.sizePrices = normalizeSizePrices(req.body.sizePrices);
+      }
       if (normalizedColors !== undefined) {
         product.availableColors = normalizedColors;
       }
@@ -1072,6 +1104,7 @@ const duplicateProduct = async (req, res) => {
       deliveryCharge: sourceProduct.deliveryCharge,
       productType: sourceProduct.productType || 'SINGLE',
       availableSizes: Array.isArray(sourceProduct.availableSizes) ? sourceProduct.availableSizes : [],
+      sizePrices: Array.isArray(sourceProduct.sizePrices) ? sourceProduct.sizePrices : [],
       availableColors: Array.isArray(sourceProduct.availableColors) ? sourceProduct.availableColors : [],
       // New ids for the copy's variants so the two products never share stock.
       variants: (sourceProduct.variants || []).map((variant) => {

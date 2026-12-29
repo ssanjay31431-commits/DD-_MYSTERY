@@ -166,9 +166,14 @@ export const AdminClothing = () => {
                       </div>
                       {(prod.availableSizes?.length > 0 || prod.availableColors?.length > 0) && (
                         <div className="flex flex-wrap gap-1">
-                          {(prod.availableSizes || []).map((sz) => (
-                            <span key={sz} className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200">{sz}</span>
-                          ))}
+                          {(prod.availableSizes || []).map((sz) => {
+                            const sp = (prod.sizePrices || []).find((p) => String(p.size).toLowerCase() === String(sz).toLowerCase());
+                            return (
+                              <span key={sz} className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-200">
+                                {sz}{sp && sp.price > 0 && sp.price !== prod.price ? ` · ₹${sp.price}` : ''}
+                              </span>
+                            );
+                          })}
                           {(prod.availableColors || []).map((col) => (
                             <span key={col.name} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-pink-200">
                               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.hex || '#111111' }} />
