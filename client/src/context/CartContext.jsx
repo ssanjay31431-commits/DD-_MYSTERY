@@ -57,12 +57,20 @@ export const CartProvider = ({ children }) => {
       ? (product.availableColors.find((c) => String(c.name || '').toLowerCase() === String(chosenColorName).toLowerCase())?.image || '')
       : '';
 
+    const selectedSizeKey = String(customization?.selectedSize || '').trim().toLowerCase();
+    const matchedSizePrice = !variant && selectedSizeKey && Array.isArray(product.sizePrices)
+      ? product.sizePrices.find((sp) => String(sp.size || '').trim().toLowerCase() === selectedSizeKey)
+      : null;
+    const resolvedUnitPrice = variant
+      ? (variant.effectivePrice || variant.price || product.price)
+      : (matchedSizePrice && Number(matchedSizePrice.price) > 0 ? Number(matchedSizePrice.price) : (product.price || 499));
+
     const newItem = sanitizeItem({
       _id: `item_${Date.now()}`,
       product,
       customization,
       quantity,
-      unitPrice: variant ? (variant.effectivePrice || variant.price || product.price) : (product.price || 499),
+      unitPrice: resolvedUnitPrice,
       variant,
       colorImage
     });

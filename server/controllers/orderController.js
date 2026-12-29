@@ -11,6 +11,7 @@ const { sendNotification } = require('../utils/emailService');
 // @route POST /api/orders
 const { findUsableCoupon } = require('../utils/coupons');
 const { isObjectId, isOrderReference, isPlainString, sameId } = require('../middleware/securityMiddleware');
+const { resolveClothOptionPrice } = require('../utils/clothStock');
 
 const canViewOrder = (user, order) =>
   Boolean(user) && (user.role === 'admin' || (Boolean(order.user) && sameId(order.user, user._id)));
@@ -50,7 +51,7 @@ const createOrder = async (req, res) => {
           return res.status(400).json({ message: `Please choose an available option for ${dbProduct.name}` });
         }
       }
-      const unitPrice = variant && variant.price > 0 ? Number(variant.price) : (Number(dbProduct.price) || 0);
+      const unitPrice = variant && variant.price > 0 ? Number(variant.price) : resolveClothOptionPrice(dbProduct, item.customization || item.customizationSnapshot || {});
       pricedItems.push({ item, dbProduct, quantity, unitPrice, variant });
     }
 

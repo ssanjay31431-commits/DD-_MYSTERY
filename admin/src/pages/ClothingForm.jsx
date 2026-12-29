@@ -36,6 +36,21 @@ const buildColorEntry = (preset, sizes = [], defaultQty = 10) => {
 const syncColorsWithSizes = (colors, nextSizes) =>
   colors.map((c) => buildColorEntry(c, nextSizes, 10));
 
+const syncSizePrices = (prevPrices = [], nextSizes = [], fallbackPrice = 599) => {
+  const existingMap = new Map(
+    prevPrices.map((p) => [String(p.size).toLowerCase(), p])
+  );
+  return nextSizes.map((sz) => {
+    const existing = existingMap.get(String(sz).toLowerCase());
+    const resolvedPrice = existing && Number(existing.price) > 0 ? existing.price : fallbackPrice;
+    return {
+      size: sz,
+      price: resolvedPrice,
+      originalPrice: existing && existing.originalPrice ? existing.originalPrice : ''
+    };
+  });
+};
+
 const COLOR_PRESETS = [
   { name: 'Black', hex: '#111111' },
   { name: 'White', hex: '#FFFFFF' },
@@ -96,6 +111,8 @@ export const ClothingForm = () => {
   const [deliveryCharge, setDeliveryCharge] = useState(0);
 
   const [availableSizes, setAvailableSizes] = useState(DEFAULT_TOP_SIZES);
+  const [sizePrices, setSizePrices] = useState(() => syncSizePrices([], DEFAULT_TOP_SIZES, 599));
+  const [bulkSizePrice, setBulkSizePrice] = useState('');
   const [availableColors, setAvailableColors] = useState(() =>
     [
       { name: 'Black', hex: '#111111' },
@@ -135,10 +152,12 @@ export const ClothingForm = () => {
         setWeight(data.weight || '350g');
         setDeliveryCharge(data.deliveryCharge ?? 0);
         const loadedSizes = Array.isArray(data.availableSizes) ? data.availableSizes : [];
+        const loadedSizePrices = Array.isArray(data.sizePrices) ? data.sizePrices : [];
         const loadedColors = Array.isArray(data.availableColors)
           ? data.availableColors.map((c) => buildColorEntry(c, loadedSizes, c.stock ?? 0))
           : [];
         setAvailableSizes(loadedSizes);
+        setSizePrices(syncSizePrices(loadedSizePrices, loadedSizes, data.price ?? 599));
         setAvailableColors(loadedColors);
 
         if (data.productType === 'VARIANT' && Array.isArray(data.variants) && data.variants.length > 0) {
@@ -185,7 +204,24 @@ export const ClothingForm = () => {
 
   const applySizes = (nextSizes) => {
     setAvailableSizes(nextSizes);
+    setSizePrices((prev) => syncSizePrices(prev, nextSizes, Number(price) || 599));
     setAvailableColors((prev) => syncColorsWithSizes(prev, nextSizes));
+  };
+
+  const updateSingleSizePrice = (sz, field, val) => {
+    setSizePrices((prev) => {
+      const exists = prev.some((p) => String(p.size).toLowerCase() === String(sz).toLowerCase());
+      const list = exists ? prev : syncSizePrices(prev, availableSizes, Number(price) || 599);
+      return list.map((p) =>
+        String(p.size).toLowerCase() === String(sz).toLowerCase() ? { ...p, [field]: val } : p
+      );
+    });
+  };
+
+  const applyAllSizesPrice = (targetPrice) => {
+    const num = Number(targetPrice);
+    if (!Number.isFinite(num) || num <= 0) return;
+    setSizePrices((prev) => syncSizePrices(prev, availableSizes, num).map((p) => ({ ...p, price: num })));
   };
 
   const toggleEasySize = (size) => {
@@ -267,6 +303,7 @@ export const ClothingForm = () => {
     setTag(clothType);
     if (clothType === 'Pant' && !isEdit) {
       setAvailableSizes(DEFAULT_PANT_SIZES);
+      setSizePrices((prev) => syncSizePrices(prev, DEFAULT_PANT_SIZES, Number(price) || 599));
       setAvailableColors(
         [
           { name: 'Black', hex: '#111111' },
@@ -374,6 +411,12 @@ export const ClothingForm = () => {
             sku: sku.trim(),
             contents: [],
             availableSizes,
+            sizePrices: availableSizes.map((sz) => {
+              const found = sizePrices.find((p) => String(p.size).toLowerCase() === String(sz).toLowerCase());
+              const szPrice = found && Number(found.price) > 0 ? Number(found.price) : Number(price);
+              const szOrig = found && Number(found.originalPrice) > 0 ? Number(found.originalPrice) : null;
+              return { size: sz, price: szPrice, ...(szOrig ? { originalPrice: szOrig } : {}) };
+            }),
             availableColors: availableColors.map((c) => ({
               name: c.name,
               hex: c.hex,
@@ -716,13 +759,81 @@ export const ClothingForm = () => {
                   </div>
 
                   {availableSizes.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {availableSizes.map((sz) => (
-                        <span key={sz} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950 border border-pink-500/30 text-pink-200 font-bold text-[11px]">
-                          {sz}
-                          <button type="button" onClick={() => toggleEasySize(sz)} className="text-slate-400 hover:text-white ml-0.5">×</button>
-                        </span>
-                      ))}
+                    <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                      <div className="flex flex-wrap gap-1.5">
+                        {availableSizes.map((sz) => (
+                          <span key={sz} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950 border border-pink-500/30 text-pink-200 font-bold text-[11px]">
+                            {sz}
+                            <button type="button" onClick={() => toggleEasySize(sz)} className="text-slate-400 hover:text-white ml-0.5">×</button>
+                          </span>
+                        ))}
+                      </div>
+
+                      {/* Price per Size (Easy Add & Update) */}
+                      <div className="p-3 rounded-xl bg-slate-950/80 border border-emerald-500/25 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-bold text-emerald-300 text-xs block">
+                              Price for Each Size (₹) — Easy Add &amp; Update
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              Different sizes can have different prices (or keep the main price ₹{price || 0}).
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <input
+                              type="number"
+                              min="1"
+                              placeholder={`₹${price || 599}`}
+                              value={bulkSizePrice}
+                              onChange={(e) => setBulkSizePrice(e.target.value)}
+                              className="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white text-[11px]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => applyAllSizesPrice(bulkSizePrice || price)}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-[10px] hover:bg-emerald-500/30"
+                            >
+                              {bulkSizePrice ? 'Apply to All Sizes' : `Copy Base (₹${price || 0})`}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                          {availableSizes.map((sz) => {
+                            const entry = sizePrices.find((p) => String(p.size).toLowerCase() === String(sz).toLowerCase());
+                            const szPrice = entry ? entry.price : price;
+                            const szOrig = entry ? entry.originalPrice : '';
+                            return (
+                              <div key={sz} className="p-2 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+                                <label className="block text-[10px] font-bold text-amber-300">Size {sz}</label>
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[10px] text-slate-400">₹</span>
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    value={szPrice}
+                                    onChange={(e) => updateSingleSizePrice(sz, 'price', e.target.value)}
+                                    className="w-full px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-bold"
+                                    title={`Selling price for Size ${sz}`}
+                                  />
+                                </div>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  placeholder={`MRP ${originalPrice || price || ''}`}
+                                  value={szOrig}
+                                  onChange={(e) => updateSingleSizePrice(sz, 'originalPrice', e.target.value)}
+                                  className="w-full px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 text-[10px]"
+                                  title={`Optional M.R.P. for Size ${sz}`}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>

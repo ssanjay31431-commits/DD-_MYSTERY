@@ -34,7 +34,12 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
   const hasClothChoices = !hasVariants && (availableSizes.length > 0 || availableColors.length > 0);
   const hasOptions = hasVariants || hasClothChoices;
 
-  const displayPrice = product.price;
+  const sizePrices = Array.isArray(product.sizePrices) ? product.sizePrices : [];
+  const clothPriceVals = sizePrices.map((sp) => Number(sp.price)).filter((n) => Number.isFinite(n) && n > 0);
+  const clothPriceRange = clothPriceVals.length > 0
+    ? { min: Math.min(...clothPriceVals), max: Math.max(...clothPriceVals) }
+    : null;
+  const displayPrice = clothPriceRange ? clothPriceRange.min : product.price;
   // Front card ALWAYS displays the Main Product Photo (`product.image`).
   const displayImage = product.image;
   const range = priceRange(product);
@@ -200,7 +205,9 @@ export const ProductCard = ({ product, imageLoading = 'lazy' }) => {
         <div className="mt-auto pt-4">
           <div className="flex items-baseline gap-2">
             <span className="text-xl font-bold text-[#111111] tracking-[-0.02em]">
-              {hasVariants && range.min !== range.max && <span className="text-sm font-medium text-neutral-500">From </span>}
+              {((hasVariants && range.min !== range.max) || (clothPriceRange && clothPriceRange.min !== clothPriceRange.max)) && (
+                <span className="text-sm font-medium text-neutral-500">From </span>
+              )}
               ₹{hasVariants ? range.min : displayPrice}
             </span>
             {discount > 0 && (
